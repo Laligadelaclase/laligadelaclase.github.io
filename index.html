@@ -895,7 +895,12 @@
 
       const pulled = await pullDeviceSync(false);
       if (!pulled) {
-        await pushDeviceSync(true);
+        const pushed = await pushDeviceSync(true);
+        if (!pushed) {
+          updateDeviceSyncBadge('Red bloqueada', false);
+          showToast('Esta red bloquea la sincronización directa. Usa Almacenamiento o Pasar Datos', 'negative');
+          return;
+        }
       } else {
         showToast(`📱 Conectado con código "${rawInput}"`, 'positive');
       }
@@ -911,6 +916,16 @@
       }, 600);
     }
 
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function pushDeviceSync(notify = false) {
       const code = getDeviceRoomCode();
       if (!code) return false;
@@ -922,20 +937,23 @@
           soundEnabled: appState.soundEnabled !== undefined ? appState.soundEnabled : true,
           students: appState.students
         };
-        lastDeviceHash = JSON.stringify(payload.students) + '|' + (payload.weekLabel || '');
-        const res = await fetch(getDeviceSyncEndpoint(code), {
+        const candidateHash = JSON.stringify(payload.students) + '|' + (payload.weekLabel || '');
+        const res = await fetchWithTimeout(getDeviceSyncEndpoint(code), {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
-        });
+        }, 6000);
         if (!res.ok) {
+          updateDeviceSyncBadge('Error Sync', false);
           if (notify) showToast('No se pudo enviar al otro dispositivo en esta red', 'negative');
           return false;
         }
+        lastDeviceHash = candidateHash;
         updateDeviceSyncBadge(`Sync: ${code.slice(0, 10)}`, true);
         if (notify) showToast('📱 Datos enviados para el otro dispositivo', 'positive');
         return true;
       } catch (e) {
+        updateDeviceSyncBadge('Error Sync', false);
         if (notify) showToast('Sin acceso a la red de sincronización desde este dispositivo', 'negative');
         return false;
       }
@@ -951,9 +969,9 @@
         return true;
       }
       try {
-        const res = await fetch(`${getDeviceSyncEndpoint(code)}/json?poll=1&since=all&_=${Date.now()}`, {
+        const res = await fetchWithTimeout(`${getDeviceSyncEndpoint(code)}/json?since=all&_=${Date.now()}`, {
           cache: 'no-store'
-        });
+        }, 6000);
         if (!res.ok) {
           if (notify) showToast('Aún no hay datos guardados con ese código', 'info');
           return false;
@@ -1002,6 +1020,7 @@
         updateDeviceSyncBadge(`Sync: ${code.slice(0, 10)}`, true);
         return true;
       } catch (e) {
+        updateDeviceSyncBadge('Error Sync', false);
         if (notify) showToast('No se pudo consultar el otro dispositivo en esta red', 'negative');
         return false;
       }
@@ -1034,6 +1053,14 @@
       } catch (e) {
         return null;
       }
+    }
+
+    function getEncodedGhPath(filePath) {
+      return String(filePath || 'datos_liga.json')
+        .split('/')
+        .filter(Boolean)
+        .map(part => encodeURIComponent(part))
+        .join('/');
     }
 
     function updateGithubCloudBadge(text, connected) {
@@ -1093,12 +1120,17 @@
 
       const cfg = { token, repo, branch: 'main', path };
       localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(cfg));
+      ghFileSha = null;
       closeGithubCloudModal();
       updateGithubCloudBadge('Conectando GitHub...', true);
 
       const pulled = await pullFromGithubCloud(false);
       if (!pulled) {
-        await pushToGithubCloud(true);
+        const pushed = await pushToGithubCloud(true);
+        if (!pushed) {
+          updateGithubCloudBadge('Revisar Token', false);
+          return;
+        }
       } else {
         showToast('☁️ Conectado y sincronizado con GitHub', 'positive');
       }
@@ -1125,14 +1157,15 @@
         return true;
       }
 
-      const url = `https://api.github.com/repos/${cfg.repo}/contents/${encodeURIComponent(cfg.path)}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`;
+      const safePath = getEncodedGhPath(cfg.path);
+      const url = `https://api.github.com/repos/${cfg.repo}/contents/${safePath}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`;
       try {
-        const res = await fetch(url, {
+        const res = await fetchWithTimeout(url, {
           headers: {
             'Authorization': `Bearer ${cfg.token}`,
             'Accept': 'application/vnd.github+json'
           }
-        });
+        }, 7000);
 
         if (res.status === 404) {
           updateGithubCloudBadge('GitHub listo', true);
@@ -1142,7 +1175,7 @@
 
         if (!res.ok) {
           updateGithubCloudBadge('Error GitHub', false);
-          if (notify) showToast('Revisa el token o el nombre del repositorio en GitHub', 'negative');
+          if (notify) showToast(`Error ${res.status} en GitHub. Revisa el token o el repositorio`, 'negative');
           return false;
         }
 
@@ -1195,15 +1228,16 @@
       const cfg = getGhConfig();
       if (!cfg) return false;
 
-      const url = `https://api.github.com/repos/${cfg.repo}/contents/${encodeURIComponent(cfg.path)}`;
+      const safePath = getEncodedGhPath(cfg.path);
+      const url = `https://api.github.com/repos/${cfg.repo}/contents/${safePath}`;
       try {
         if (!ghFileSha) {
-          const getRes = await fetch(`${url}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`, {
+          const getRes = await fetchWithTimeout(`${url}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`, {
             headers: {
               'Authorization': `Bearer ${cfg.token}`,
               'Accept': 'application/vnd.github+json'
             }
-          });
+          }, 7000);
           if (getRes.ok) {
             const getJson = await getRes.json();
             ghFileSha = getJson.sha || null;
@@ -1224,7 +1258,7 @@
           binaryStr += String.fromCharCode(utf8Bytes[i]);
         }
         const encodedContent = btoa(binaryStr);
-        lastGhHash = JSON.stringify(payloadObj.students) + '|' + (payloadObj.weekLabel || '');
+        const candidateHash = JSON.stringify(payloadObj.students) + '|' + (payloadObj.weekLabel || '');
 
         const body = {
           message: `Actualizar clasificación - ${appState.weekLabel}`,
@@ -1233,7 +1267,7 @@
         };
         if (ghFileSha) body.sha = ghFileSha;
 
-        const putRes = await fetch(url, {
+        const putRes = await fetchWithTimeout(url, {
           method: 'PUT',
           headers: {
             'Authorization': `Bearer ${cfg.token}`,
@@ -1241,31 +1275,32 @@
             'Content-Type': 'application/json'
           },
           body: JSON.stringify(body)
-        });
+        }, 7000);
 
         if (putRes.ok) {
           const putJson = await putRes.json();
           if (putJson && putJson.content && putJson.content.sha) {
             ghFileSha = putJson.content.sha;
           }
+          lastGhHash = candidateHash;
           updateGithubCloudBadge('GitHub conectado', true);
           if (notify) showToast('☁️ Guardado correctamente en tu GitHub', 'positive');
           return true;
         } else {
           if (putRes.status === 409 || putRes.status === 422) {
             ghFileSha = null;
-            const latestRes = await fetch(`${url}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`, {
+            const latestRes = await fetchWithTimeout(`${url}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`, {
               headers: {
                 'Authorization': `Bearer ${cfg.token}`,
                 'Accept': 'application/vnd.github+json'
               }
-            });
+            }, 7000);
             if (latestRes.ok) {
               const latestJson = await latestRes.json();
               ghFileSha = latestJson.sha || null;
               if (ghFileSha) {
                 body.sha = ghFileSha;
-                const retryRes = await fetch(url, {
+                const retryRes = await fetchWithTimeout(url, {
                   method: 'PUT',
                   headers: {
                     'Authorization': `Bearer ${cfg.token}`,
@@ -1273,10 +1308,11 @@
                     'Content-Type': 'application/json'
                   },
                   body: JSON.stringify(body)
-                });
+                }, 7000);
                 if (retryRes.ok) {
                   const retryJson = await retryRes.json();
                   if (retryJson && retryJson.content && retryJson.content.sha) ghFileSha = retryJson.content.sha;
+                  lastGhHash = candidateHash;
                   updateGithubCloudBadge('GitHub conectado', true);
                   if (notify) showToast('☁️ Guardado correctamente en tu GitHub', 'positive');
                   return true;
@@ -1285,7 +1321,7 @@
             }
           }
           updateGithubCloudBadge('Error GitHub', false);
-          if (notify) showToast('Error al guardar en GitHub. Comprueba los permisos del token', 'negative');
+          if (notify) showToast(`Error ${putRes.status} al guardar en GitHub. Revisa el token y permisos`, 'negative');
           return false;
         }
       } catch (e) {
@@ -1398,37 +1434,52 @@
     // =========================================================================
     // CÁLCULO DE OBJETIVO MÍNIMO (D>=4, E>=3, O>=5), RACHA Y NIVELES
     // =========================================================================
+    function normalizeHabitState(val) {
+      const num = Number(val);
+      if (num === 1 || num === -1 || num === 0) return num;
+      return 0;
+    }
+
     function getStudentMetrics(student) {
       let posD = 0, posE = 0, posO = 0;
       let habitPoints = 0;
 
       DAYS.forEach(day => {
         const dObj = (student.days && student.days[day]) || { D: 0, E: 0, O: 0 };
-        if (dObj.D === 1) { posD++; habitPoints += 10; }
-        else if (dObj.D === -1) { habitPoints -= 10; }
+        const dVal = normalizeHabitState(dObj.D);
+        const eVal = normalizeHabitState(dObj.E);
+        const oVal = normalizeHabitState(dObj.O);
 
-        if (dObj.E === 1) { posE++; habitPoints += 15; }
-        else if (dObj.E === -1) { habitPoints -= 15; }
+        if (dVal === 1) { posD++; habitPoints += 10; }
+        else if (dVal === -1) { habitPoints -= 10; }
 
-        if (dObj.O === 1) { posO++; habitPoints += 5; }
-        else if (dObj.O === -1) { habitPoints -= 5; }
+        if (eVal === 1) { posE++; habitPoints += 15; }
+        else if (eVal === -1) { habitPoints -= 15; }
+
+        if (oVal === 1) { posO++; habitPoints += 5; }
+        else if (oVal === -1) { habitPoints -= 5; }
       });
 
       const goalMet = posD >= 4 && posE >= 3 && posO >= 5;
-      const hasStreak = student.streakManual !== null ? !!student.streakManual : goalMet;
-      const adjust = typeof student.manualAdjust === 'number' ? student.manualAdjust : 0;
+      const hasStreak = student.streakManual !== null && student.streakManual !== undefined
+        ? !!student.streakManual
+        : goalMet;
+      const adjust = Number(student.manualAdjust) || 0;
+      const pastPoints = Number(student.pastGeneralPoints) || 0;
 
       const rawWeekly = habitPoints + (hasStreak ? STREAK_BONUS : 0) + adjust;
       const weeklyPoints = Math.max(0, Math.min(MAX_WEEKLY_GOAL, rawWeekly));
-      const generalPoints = (student.pastGeneralPoints || 0) + weeklyPoints;
+      const generalPoints = Math.max(0, pastPoints + weeklyPoints);
 
       return {
         posD,
         posE,
         posO,
+        habitPoints,
         goalMet,
         hasStreak,
         adjust,
+        rawWeekly,
         weeklyPoints,
         generalPoints
       };
@@ -1496,8 +1547,21 @@
     function adjustManualPoints(studentId, delta) {
       const student = appState.students.find(s => s.id === studentId);
       if (!student) return;
-      student.manualAdjust = (student.manualAdjust || 0) + delta;
-      playClickSound(delta > 0 ? 1 : -1, false);
+      const before = getStudentMetrics(student);
+      const nextAdjust = (Number(student.manualAdjust) || 0) + Number(delta);
+      const nextRaw = before.habitPoints + (before.hasStreak ? STREAK_BONUS : 0) + nextAdjust;
+
+      if (nextRaw < 0) {
+        student.manualAdjust = -(before.habitPoints + (before.hasStreak ? STREAK_BONUS : 0));
+        showToast('La puntuación semanal no puede bajar de 0 puntos', 'info');
+      } else if (nextRaw > MAX_WEEKLY_GOAL) {
+        student.manualAdjust = MAX_WEEKLY_GOAL - (before.habitPoints + (before.hasStreak ? STREAK_BONUS : 0));
+        showToast(`Máximo semanal alcanzado (${MAX_WEEKLY_GOAL} puntos)`, 'info');
+      } else {
+        student.manualAdjust = nextAdjust;
+        playClickSound(delta > 0 ? 1 : -1, false);
+      }
+
       saveState();
       renderAll();
     }
@@ -1724,7 +1788,8 @@
                       class="w-7 h-7 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center transition cursor-pointer">
                 −5
               </button>
-              <span class="inline-block min-w-[3.4rem] px-2.5 py-1 rounded-xl font-display font-extrabold text-sm sm:text-base ${m.goalMet ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white border-emerald-600 shadow-xs' : 'bg-gradient-to-r from-blue-50 to-indigo-100 text-indigo-900 border-indigo-200'} border">
+              <span title="Hábitos: ${m.habitPoints} p | Racha: ${m.hasStreak ? '+20' : '0'} p | Ajuste: ${m.adjust >= 0 ? '+' + m.adjust : m.adjust} p"
+                    class="inline-block min-w-[3.4rem] px-2.5 py-1 rounded-xl font-display font-extrabold text-sm sm:text-base ${(m.goalMet && m.weeklyPoints >= MIN_WEEKLY_GOAL) ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white border-emerald-600 shadow-xs' : 'bg-gradient-to-r from-blue-50 to-indigo-100 text-indigo-900 border-indigo-200'} border">
                 ${m.weeklyPoints} p
               </span>
               <button onclick="adjustManualPoints('${student.id}', 5)" title="Sumar 5 puntos"
