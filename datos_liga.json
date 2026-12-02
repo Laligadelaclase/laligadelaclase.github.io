@@ -1,0 +1,790 @@
+{
+  "currentTab": "daily",
+  "weekLabel": "Semana 1 — Lunes a Viernes",
+  "privacyMode": false,
+  "soundEnabled": true,
+  "students": [
+    {
+      "id": "st_mx6fjwd8a2qa",
+      "name": "Leonidas",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 1,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 1,
+          "E": 1,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd88asi",
+      "name": "Boutayna",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd85wb3",
+      "name": "Damian",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd8qc15",
+      "name": "Leire",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd8nvov",
+      "name": "Aina",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd8jbi0",
+      "name": "Andreu",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd8gcx6",
+      "name": "Madisson",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd8says",
+      "name": "Hamza",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd8kc1c",
+      "name": "Eliana",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd8ghqn",
+      "name": "Andy",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd8q640",
+      "name": "Danna",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd8g748",
+      "name": "Aaron",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd8k0fz",
+      "name": "Gael",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd89pw0",
+      "name": "Laia",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd84fer",
+      "name": "Jeidhel",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd85ouq",
+      "name": "Anahy",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd83lno",
+      "name": "Kloe",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd8ea1k",
+      "name": "Aryan",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd8q5wn",
+      "name": "Marianna",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd8h2u6",
+      "name": "Elsa",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd8or3h",
+      "name": "Erick",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd898je",
+      "name": "Dulce",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    },
+    {
+      "id": "st_mx6fjwd8gq1v",
+      "name": "Alexis",
+      "days": {
+        "Lunes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Martes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Miércoles": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Jueves": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "Viernes": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        }
+      },
+      "racha": false,
+      "manualAdj": 0,
+      "generalBase": 0
+    }
+  ]
+}
