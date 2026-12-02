@@ -1,5 +1,5 @@
 {
-  "currentTab": "daily",
+  "updatedAt": "2026-12-02T20:02:06.629Z",
   "weekLabel": "Semana 1 — Lunes a Viernes",
   "privacyMode": false,
   "soundEnabled": true,
@@ -8,783 +8,783 @@
       "id": "st_mx6fjwd8a2qa",
       "name": "Leonidas",
       "days": {
-        "Lunes": {
-          "D": 0,
-          "E": 1,
-          "O": 0
-        },
-        "Martes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
-          "D": 1,
+        "M": {
+          "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
-          "D": 1,
-          "E": 1,
+        "X": {
+          "D": 0,
+          "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "J": {
+          "D": 0,
+          "E": 0,
+          "O": 0
+        },
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd88asi",
       "name": "Boutayna",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd85wb3",
       "name": "Damian",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd8qc15",
       "name": "Leire",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd8nvov",
       "name": "Aina",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd8jbi0",
       "name": "Andreu",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd8gcx6",
       "name": "Madisson",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd8says",
       "name": "Hamza",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd8kc1c",
       "name": "Eliana",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd8ghqn",
       "name": "Andy",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd8q640",
       "name": "Danna",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd8g748",
       "name": "Aaron",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd8k0fz",
       "name": "Gael",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd89pw0",
       "name": "Laia",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd84fer",
       "name": "Jeidhel",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd85ouq",
       "name": "Anahy",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd83lno",
       "name": "Kloe",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd8ea1k",
       "name": "Aryan",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd8q5wn",
       "name": "Marianna",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd8h2u6",
       "name": "Elsa",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd8or3h",
       "name": "Erick",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd898je",
       "name": "Dulce",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     },
     {
       "id": "st_mx6fjwd8gq1v",
       "name": "Alexis",
       "days": {
-        "Lunes": {
+        "L": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Martes": {
+        "M": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Miércoles": {
+        "X": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Jueves": {
+        "J": {
           "D": 0,
           "E": 0,
           "O": 0
         },
-        "Viernes": {
+        "V": {
           "D": 0,
           "E": 0,
           "O": 0
         }
       },
-      "racha": false,
-      "manualAdj": 0,
-      "generalBase": 0
+      "streakManual": null,
+      "manualAdjust": 0,
+      "pastGeneralPoints": 0
     }
   ]
 }
