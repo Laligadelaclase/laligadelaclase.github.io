@@ -88,13 +88,27 @@
           </button>
         </div>
 
-        <!-- Utilidades de la Barra Superior (Limpia: Código de Clase + Nombres/Iniciales + Añadir alumnos) -->
+        <!-- Utilidades de la Barra Superior -->
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <button onclick="openClassCodeModal()" id="btn-class-code"
-                  title="Conectar móvil y ordenador usando una palabra clave fácil"
+          <button onclick="openGithubCloudModal()" id="btn-github-cloud"
+                  title="Conectar y guardar automáticamente en tu almacenamiento de GitHub"
                   class="px-3.5 py-2 rounded-xl border border-blue-300 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-            <i class="fa-solid fa-cloud"></i>
-            <span id="class-code-label">Código de Clase</span>
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <span id="github-cloud-label">Almacenamiento</span>
+          </button>
+
+          <button onclick="openDeviceSyncModal()" id="btn-device-sync"
+                  title="Sincronizar en tiempo real con otro dispositivo usando un Código de Clase"
+                  class="px-3 py-2 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-mobile-screen-button text-sky-600"></i>
+            <span id="device-sync-label">Sincronizar Dispositivo</span>
+          </button>
+
+          <button onclick="openBackupModal()" id="btn-backup-code"
+                  title="Guardar o pasar los datos manualmente entre móvil y ordenador"
+                  class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-key text-slate-500"></i>
+            <span>Pasar / Guardar Datos</span>
           </button>
 
           <button onclick="togglePrivacyMode()" id="btn-privacy"
@@ -108,6 +122,13 @@
                   class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
             <i class="fa-solid fa-user-plus"></i>
             <span>Añadir alumnos</span>
+          </button>
+
+          <button onclick="copyWebCode()"
+                  title="Copiar todo el código HTML para pegarlo en GitHub"
+                  class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-copy text-indigo-600"></i>
+            <span>Copiar Código</span>
           </button>
 
           <button onclick="toggleSound()" id="btn-sound" title="Activar o silenciar sonidos"
@@ -212,8 +233,7 @@
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="text-xs uppercase tracking-wider border-b border-slate-200">
-                <th class="py-3.5 px-2.5 font-bold w-9 text-center bg-slate-100 text-slate-600">#</th>
-                <th class="py-3.5 px-3 font-bold min-w-[175px] sticky left-0 bg-slate-100 text-slate-800 z-10">Alumno / a</th>
+                <th class="py-3.5 px-3 font-bold min-w-[190px] sticky left-0 bg-slate-100 text-slate-800 z-10">Alumno / a</th>
                 <th class="py-3.5 px-1.5 font-bold text-center border-l border-blue-200 bg-blue-100/80 text-blue-900" data-day-col="L">Lunes</th>
                 <th class="py-3.5 px-1.5 font-bold text-center border-l border-emerald-200 bg-emerald-100/80 text-emerald-900" data-day-col="M">Martes</th>
                 <th class="py-3.5 px-1.5 font-bold text-center border-l border-amber-200 bg-amber-100/80 text-amber-900" data-day-col="X">Miércoles</th>
@@ -455,7 +475,7 @@
 
   <!-- Pie de página -->
   <footer class="max-w-7xl mx-auto px-4 py-4 text-center text-xs text-slate-400">
-    Guardado automático en este dispositivo y sincronizado por <strong>Código de Clase</strong> entre móvil y ordenador.
+    Guardado automático en este dispositivo. Conecta <strong>Almacenamiento</strong> para guardar en tu repositorio entre móvil y ordenador.
   </footer>
 
   <!-- Contenedor Toast -->
@@ -488,24 +508,31 @@
   <div id="add-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-200 animate-pop">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="font-display text-lg font-bold text-slate-900">Añadir alumnos al grupo</h3>
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-base">
+            <i class="fa-solid fa-user-plus"></i>
+          </div>
+          <div>
+            <h3 class="font-display text-lg font-bold text-slate-900">Añadir alumnos</h3>
+            <p class="text-xs text-slate-500">Escribe uno por línea o separados por comas</p>
+          </div>
+        </div>
         <button onclick="closeAddModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <p class="text-xs text-slate-500 mb-3">Escribe o pega los nombres separados por líneas o comas:</p>
-      <textarea id="bulk-names-textarea" rows="5" placeholder="Ejemplo:&#10;Leónidas&#10;Boutayna&#10;Mateo"
-                class="w-full p-3 rounded-2xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm"></textarea>
-      <label class="flex items-center gap-2 mt-3 text-xs font-medium text-slate-700 cursor-pointer">
-        <input type="checkbox" id="sort-alpha-checkbox" checked class="rounded text-blue-600" />
-        <span>Ordenar la clase alfabéticamente</span>
+      <textarea id="bulk-names-textarea" rows="5" placeholder="Ej. Sofía&#10;Mateo&#10;Valeria"
+                class="w-full p-3 rounded-2xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm text-slate-700 mb-3"></textarea>
+      <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 mb-4 cursor-pointer">
+        <input type="checkbox" id="sort-alpha-checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+        <span>Ordenar lista alfabéticamente (A–Z)</span>
       </label>
-      <div class="flex justify-end gap-2 mt-5">
+      <div class="flex justify-end gap-2">
         <button onclick="closeAddModal()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
           Cancelar
         </button>
         <button onclick="handleBulkAdd()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer">
-          Añadir a la clase
+          Guardar alumnos
         </button>
       </div>
     </div>
@@ -514,11 +541,17 @@
   <!-- Modal Editar Alumno -->
   <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-slate-200 animate-pop">
-      <h3 class="font-display text-lg font-bold text-slate-900 mb-3">Editar nombre del alumno</h3>
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-display text-lg font-bold text-slate-900">Editar nombre</h3>
+        <button onclick="closeEditModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
       <input type="hidden" id="edit-student-id" />
-      <input type="text" id="edit-student-input" onkeypress="if(event.key === 'Enter') saveEditStudent()"
-             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
-      <div class="flex justify-end gap-2 mt-5">
+      <input type="text" id="edit-student-input"
+             onkeypress="if(event.key === 'Enter') saveEditStudent()"
+             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm font-semibold text-slate-800 mb-4" />
+      <div class="flex justify-end gap-2">
         <button onclick="closeEditModal()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
           Cancelar
         </button>
@@ -529,39 +562,96 @@
     </div>
   </div>
 
-  <!-- Modal Código de Clase Fácil (Sincronización Móvil y Ordenador) -->
-  <div id="class-code-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-200 animate-pop">
+  <!-- Modal Nube GitHub (Token / Contraseña del Repositorio) -->
+  <div id="github-cloud-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-xl border border-slate-200 animate-pop">
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-base">
-            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <i class="fa-brands fa-github"></i>
           </div>
           <div>
-            <h3 class="font-display text-lg font-bold text-slate-900">Código de Clase</h3>
-            <p class="text-xs text-slate-500">Conecta tu móvil y el ordenador de clase</p>
+            <h3 class="font-display text-lg font-bold text-slate-900">Almacenamiento en tu GitHub</h3>
+            <p class="text-xs text-slate-500">Guarda los puntos en <code>datos_liga.json</code> dentro de tu repositorio</p>
+          </div>
+  <!-- Modal Sincronizar con Otro Dispositivo -->
+  <div id="device-sync-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-xl border border-slate-200 animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-base">
+            <i class="fa-solid fa-mobile-screen-button"></i>
+          </div>
+          <div>
+            <h3 class="font-display text-lg font-bold text-slate-900">Sincronizar con Otro Dispositivo</h3>
+            <p class="text-xs text-slate-500">Usa el mismo código en el ordenador y en el móvil</p>
           </div>
         </div>
-        <button onclick="closeClassCodeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+        <button onclick="closeDeviceSyncModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <p class="text-xs text-slate-600 leading-relaxed mb-3">
-        Inventa una palabra fácil para tu clase (por ejemplo: <strong>primaria23</strong>). Pon la misma palabra en tu móvil y en el ordenador para compartir los puntos automáticamente:
-      </p>
-      <input type="text" id="class-code-input" placeholder="Ejemplo: primaria23"
-             onkeypress="if(event.key === 'Enter') saveClassCode()"
-             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-base font-bold text-slate-800 mb-4" />
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <button onclick="pullFromCloud(true)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
-          <i class="fa-solid fa-rotate mr-1"></i> Actualizar ahora
+
+      <div class="space-y-3 text-xs text-slate-600">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Código de sincronización (igual en ambos dispositivos)</label>
+          <input type="text" id="device-room-input" placeholder="Ej. clase3primaria-miquel"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none text-sm font-semibold text-slate-800" />
+        </div>
+        <p id="device-sync-status" class="text-[11px] text-slate-600 bg-sky-50/70 p-2.5 rounded-xl border border-sky-200">
+          Escribe el mismo código en los dos dispositivos. Se enviarán y comprobarán cambios automáticamente. Si tu red escolar bloquea la nube externa, usa <strong>Almacenamiento</strong> o <strong>Pasar / Guardar Datos</strong>.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-5">
+        <button onclick="disconnectDeviceSync()" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
+          Desconectar
         </button>
         <div class="flex items-center gap-2">
-          <button onclick="closeClassCodeModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
-            Cancelar
+          <button onclick="pullDeviceSync(true)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+            Traer del otro dispositivo
           </button>
-          <button onclick="saveClassCode()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer">
-            Conectar Clase
+          <button onclick="saveDeviceSyncConfig()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+            Activar sincronización
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Pasar / Guardar Datos entre Móvil y Ordenador -->
+  <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-xl border border-slate-200 animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-base">
+            <i class="fa-solid fa-key"></i>
+          </div>
+          <div>
+            <h3 class="font-display text-lg font-bold text-slate-900">Pasar Datos entre Móvil y Ordenador</h3>
+            <p class="text-xs text-slate-500">Funciona siempre sin depender de servidores externos</p>
+          </div>
+        </div>
+        <button onclick="closeBackupModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed mb-2">
+        1. Pulsa <strong>Copiar datos</strong> en el dispositivo donde tienes los puntos.<br>
+        2. Pégalos aquí en el otro dispositivo y pulsa <strong>Cargar datos</strong>.
+      </p>
+      <textarea id="backup-code-textarea" rows="4" placeholder="Aquí aparece o pega tu código de datos..."
+                class="w-full p-3 rounded-2xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-xs font-mono text-slate-700 mb-3"></textarea>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button onclick="copyBackupData()" class="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-bold cursor-pointer">
+          <i class="fa-solid fa-copy mr-1"></i> Copiar datos
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeBackupModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+            Cerrar
+          </button>
+          <button onclick="importBackupData()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer">
+            Cargar datos
           </button>
         </div>
       </div>
@@ -573,65 +663,48 @@
     // CONFIGURACIÓN Y CLAVE ÚNICA DE LOCALSTORAGE PARA ESTE GRUPO
     // =========================================================================
     const STORAGE_KEY = 'liga_del_estudio_grupo_primaria_23_v2';
-    const CLASS_CODE_KEY = 'liga_del_estudio_class_code_v2';
-    const CLOUD_RELAY_URL = 'https://ntfy.sh';
-    let cloudSyncTimer = null;
-    let cloudPollInterval = null;
-    let lastRemoteHash = '';
-    let lastLocalEditTime = 0;
+    const GH_CONFIG_KEY = 'liga_del_estudio_gh_cloud_v1';
+    const DEVICE_SYNC_KEY = 'liga_del_estudio_device_room_v1';
     let broadcastChannel = null;
+    let ghSyncTimer = null;
+    let ghPollInterval = null;
+    let ghFileSha = null;
+    let lastGhHash = '';
+    let lastLocalEditTime = 0;
+    let devicePushTimer = null;
+    let devicePollInterval = null;
+    let lastDeviceHash = '';
 
     const DEFAULT_NAMES = [
-      'Leonidas', 'Boutayna', 'Damian', 'Leire', 'Aina', 'Andreu',
-      'Madisson', 'Hamza', 'Eliana', 'Andy', 'Danna', 'Aaron',
+      'Mateo', 'Sofía', 'Lucas', 'Valentina', 'Hugo', 'Martina',
+      'Leo', 'Lucía', 'Daniel', 'Julia', 'Alejandro', 'Emma',
       'Gael', 'Laia', 'Jeidhel', 'Anahy', 'Kloe', 'Aryan',
       'Marianna', 'Elsa', 'Erick', 'Dulce', 'Alexis'
     ];
 
     const DAYS = ['L', 'M', 'X', 'J', 'V'];
+
     const HABITS = [
-      { key: 'D', label: 'D', title: 'Deberes: 1 toque +10 | 2 toques −10 | 3 toques vacío', points: 10 },
-      { key: 'E', label: 'E', title: 'Estudio: 1 toque +15 | 2 toques −15 | 3 toques vacío', points: 15 },
-      { key: 'O', label: 'O', title: 'Orden: 1 toque +5 | 2 toques −5 | 3 toques vacío', points: 5 }
+      { key: 'D', label: 'D', points: 10, title: 'Deberes: 1 toque = +10, 2 toques = −10, 3 toques = 0' },
+      { key: 'E', label: 'E', points: 15, title: 'Estudio: 1 toque = +15, 2 toques = −15, 3 toques = 0' },
+      { key: 'O', label: 'O', points: 5, title: 'Orden: 1 toque = +5, 2 toques = −5, 3 toques = 0' }
     ];
 
     const MIN_WEEKLY_GOAL = 110;
     const MAX_WEEKLY_GOAL = 170;
     const STREAK_BONUS = 20;
 
-    let appState = {
-      currentTab: 'daily',
-      weekLabel: 'Semana 1 — Lunes a Viernes',
-      privacyMode: false,
-      soundEnabled: true,
-      students: []
-    };
-
     function createEmptyDays() {
-      return {
-        L: { D: 0, E: 0, O: 0 },
-        M: { D: 0, E: 0, O: 0 },
-        X: { D: 0, E: 0, O: 0 },
-        J: { D: 0, E: 0, O: 0 },
-        V: { D: 0, E: 0, O: 0 }
-      };
-    }
-
-    function normalizeDayObj(rawDay) {
-      const res = { D: 0, E: 0, O: 0 };
-      if (!rawDay) return res;
-      ['D', 'E', 'O'].forEach(k => {
-        const val = rawDay[k];
-        if (val === true || val === 1) res[k] = 1;
-        else if (val === -1) res[k] = -1;
-        else res[k] = 0;
+      const days = {};
+      DAYS.forEach(d => {
+        days[d] = { D: 0, E: 0, O: 0 };
       });
-      return res;
+      return days;
     }
 
-    function createStudent(name) {
+    function createStudent(name, idx = 0) {
       return {
-        id: 'stu_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6),
+        id: `stu_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
         name: name.trim(),
         days: createEmptyDays(),
         streakManual: null,
@@ -640,116 +713,272 @@
       };
     }
 
+    function createDefaultState() {
+      return {
+        currentTab: 'daily',
+        weekLabel: 'Semana 1 — Lunes a Viernes',
+        privacyMode: false,
+        soundEnabled: true,
+        students: DEFAULT_NAMES.map((n, i) => createStudent(n, i))
+      };
+    }
+
+    let appState = createDefaultState();
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          appState.weekLabel = parsed.weekLabel || 'Semana 1 — Lunes a Viernes';
-          appState.privacyMode = !!parsed.privacyMode;
-          appState.soundEnabled = parsed.soundEnabled !== undefined ? parsed.soundEnabled : true;
-          if (Array.isArray(parsed.students) && parsed.students.length > 0) {
-            appState.students = parsed.students.map(s => {
-              const days = createEmptyDays();
-              if (s.days) {
-                DAYS.forEach(d => { days[d] = normalizeDayObj(s.days[d]); });
-              }
-              return {
-                id: s.id || createStudent(s.name || 'Alumno').id,
-                name: s.name || 'Alumno',
-                days,
-                streakManual: s.streakManual !== undefined ? s.streakManual : null,
-                manualAdjust: typeof s.manualAdjust === 'number' ? s.manualAdjust : 0,
-                pastGeneralPoints: typeof s.pastGeneralPoints === 'number' ? s.pastGeneralPoints : 0
-              };
-            });
-          }
+        if (!raw) {
+          appState = createDefaultState();
+          return;
         }
-        if (appState.students.length === 0) {
-          appState.students = DEFAULT_NAMES.map(name => createStudent(name));
-          saveState(false);
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.students)) {
+          appState = createDefaultState();
+          return;
         }
+        appState = {
+          currentTab: parsed.currentTab || 'daily',
+          weekLabel: parsed.weekLabel || 'Semana 1 — Lunes a Viernes',
+          privacyMode: !!parsed.privacyMode,
+          soundEnabled: parsed.soundEnabled !== undefined ? !!parsed.soundEnabled : true,
+          students: parsed.students.map((s, idx) => ({
+            id: s.id || `stu_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+            name: (s.name || `Alumno ${idx + 1}`).trim(),
+            days: {
+              L: { D: (s.days && s.days.L && s.days.L.D) || 0, E: (s.days && s.days.L && s.days.L.E) || 0, O: (s.days && s.days.L && s.days.L.O) || 0 },
+              M: { D: (s.days && s.days.M && s.days.M.D) || 0, E: (s.days && s.days.M && s.days.M.E) || 0, O: (s.days && s.days.M && s.days.M.O) || 0 },
+              X: { D: (s.days && s.days.X && s.days.X.D) || 0, E: (s.days && s.days.X && s.days.X.E) || 0, O: (s.days && s.days.X && s.days.X.O) || 0 },
+              J: { D: (s.days && s.days.J && s.days.J.D) || 0, E: (s.days && s.days.J && s.days.J.E) || 0, O: (s.days && s.days.J && s.days.J.O) || 0 },
+              V: { D: (s.days && s.days.V && s.days.V.D) || 0, E: (s.days && s.days.V && s.days.V.E) || 0, O: (s.days && s.days.V && s.days.V.O) || 0 }
+            },
+            streakManual: s.streakManual !== undefined ? s.streakManual : null,
+            manualAdjust: typeof s.manualAdjust === 'number' ? s.manualAdjust : 0,
+            pastGeneralPoints: typeof s.pastGeneralPoints === 'number' ? s.pastGeneralPoints : 0
+          }))
+        };
+        const weekInput = document.getElementById('week-label-input');
+        if (weekInput) weekInput.value = appState.weekLabel;
       } catch (e) {
-        console.error('Error cargando localStorage:', e);
-        appState.students = DEFAULT_NAMES.map(name => createStudent(name));
+        console.error('Error cargando estado:', e);
+        appState = createDefaultState();
       }
-      document.getElementById('week-label-input').value = appState.weekLabel;
     }
 
-    function saveState(syncCloud = true) {
+    function saveState() {
+      lastLocalEditTime = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {
         console.error('Error guardando en localStorage:', e);
       }
-      if (syncCloud) {
-        lastLocalEditTime = Date.now();
-        notifySameBrowserTabs();
-        scheduleCloudPush();
-      }
+      notifySameBrowserTabs();
+      scheduleGithubCloudPush();
+      scheduleDeviceSyncPush();
     }
 
     // =========================================================================
-    // SINCRONIZACIÓN FÁCIL POR CÓDIGO DE CLASE (MÓVIL Y ORDENADOR)
+    // SINCRONIZACIÓN ENTRE DISPOSITIVOS POR CÓDIGO DE CLASE
     // =========================================================================
-    function getClassCode() {
-      return (localStorage.getItem(CLASS_CODE_KEY) || '').trim().toLowerCase();
-    }
-
-    function normalizeCode(raw) {
-      return raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
-    }
-
-    function getRelayTopic(code) {
-      return `liga_estudio_aula_${code}`;
-    }
-
-    function setupBroadcastChannel() {
-      if (typeof BroadcastChannel === 'undefined') return;
-      if (broadcastChannel) broadcastChannel.close();
-      broadcastChannel = new BroadcastChannel('liga_estudio_sync_channel');
-      broadcastChannel.onmessage = (event) => {
-        const data = event.data;
-        if (!data || !data.code || data.code !== getClassCode() || !data.state) return;
-        applyRemoteState(data.state, false, data.code);
-      };
-    }
-
-    function notifySameBrowserTabs() {
-      const code = getClassCode();
-      if (!code || !broadcastChannel) return;
-      broadcastChannel.postMessage({ code, state: appState });
-    }
-
-    function applyRemoteState(remoteState, notify, code) {
-      if (!remoteState || !Array.isArray(remoteState.students)) return false;
-      const incomingHash = JSON.stringify(remoteState.students) + '|' + (remoteState.weekLabel || '');
-      if (incomingHash !== lastRemoteHash) {
-        lastRemoteHash = incomingHash;
-        appState = {
-          currentTab: appState.currentTab || 'daily',
-          weekLabel: remoteState.weekLabel || appState.weekLabel,
-          privacyMode: !!remoteState.privacyMode,
-          soundEnabled: remoteState.soundEnabled !== undefined ? remoteState.soundEnabled : true,
-          students: remoteState.students
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        const weekInput = document.getElementById('week-label-input');
-        if (weekInput) weekInput.value = appState.weekLabel;
-        updatePrivacyButton();
-        updateSoundIcon();
-        renderAll();
+    function getDeviceRoomCode() {
+      try {
+        const raw = localStorage.getItem(DEVICE_SYNC_KEY);
+        if (!raw) return '';
+        return String(raw).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 48);
+      } catch (e) {
+        return '';
       }
-      updateClassCodeBadge(`Clase: ${code}`, true);
-      if (notify) showToast(`☁️ Puntos actualizados (${code})`, 'positive');
-      return true;
     }
 
-    function updateClassCodeBadge(statusText, connected) {
-      const btn = document.getElementById('btn-class-code');
-      const label = document.getElementById('class-code-label');
+    function getDeviceSyncEndpoint(roomCode) {
+      const safeRoom = encodeURIComponent(`liga-estudio-${roomCode}`);
+      return `https://kvdb.io/A2x9K4mP7nR2vL8qT5wY1z/${safeRoom}`;
+    }
+
+    function updateDeviceSyncBadge(text, active) {
+      const btn = document.getElementById('btn-device-sync');
+      const label = document.getElementById('device-sync-label');
       if (!btn || !label) return;
-      label.textContent = statusText;
+      label.textContent = text;
+      if (active) {
+        btn.className = 'px-3 py-2 rounded-xl border border-sky-300 bg-sky-100 hover:bg-sky-200 text-sky-950 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer';
+      } else {
+        btn.className = 'px-3 py-2 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer';
+      }
+    }
+
+    function openDeviceSyncModal() {
+      const code = getDeviceRoomCode();
+      document.getElementById('device-room-input').value = code;
+      const statusEl = document.getElementById('device-sync-status');
+      if (statusEl) {
+        statusEl.textContent = code
+          ? `Sincronización activa con el código "${code}". Abre la web en el otro dispositivo y pon exactamente el mismo código.`
+          : 'Escribe el mismo código en los dos dispositivos para enviar y recibir cambios.';
+      }
+      const modal = document.getElementById('device-sync-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('device-room-input').focus(), 50);
+    }
+
+    function closeDeviceSyncModal() {
+      const modal = document.getElementById('device-sync-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function disconnectDeviceSync() {
+      localStorage.removeItem(DEVICE_SYNC_KEY);
+      lastDeviceHash = '';
+      clearTimeout(devicePushTimer);
+      clearInterval(devicePollInterval);
+      updateDeviceSyncBadge('Sincronizar Dispositivo', false);
+      closeDeviceSyncModal();
+      showToast('Sincronización por dispositivo desactivada', 'info');
+    }
+
+    async function saveDeviceSyncConfig() {
+      const rawInput = document.getElementById('device-room-input').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 48);
+      if (!rawInput) {
+        showToast('Escribe un código para sincronizar (ej. clase3a)', 'negative');
+        return;
+      }
+      localStorage.setItem(DEVICE_SYNC_KEY, rawInput);
+      closeDeviceSyncModal();
+      updateDeviceSyncBadge('Sincronizando...', true);
+
+      const pulled = await pullDeviceSync(false);
+      if (!pulled) {
+        await pushDeviceSync(true);
+      } else {
+        showToast(`📱 Conectado con código "${rawInput}"`, 'positive');
+      }
+      startDeviceSyncPolling();
+    }
+
+    function scheduleDeviceSyncPush() {
+      const code = getDeviceRoomCode();
+      if (!code) return;
+      clearTimeout(devicePushTimer);
+      devicePushTimer = setTimeout(() => {
+        pushDeviceSync(false);
+      }, 600);
+    }
+
+    async function pushDeviceSync(notify = false) {
+      const code = getDeviceRoomCode();
+      if (!code) return false;
+      try {
+        const payload = {
+          updatedAt: Date.now(),
+          weekLabel: appState.weekLabel,
+          privacyMode: !!appState.privacyMode,
+          soundEnabled: appState.soundEnabled !== undefined ? appState.soundEnabled : true,
+          students: appState.students
+        };
+        lastDeviceHash = JSON.stringify(payload.students) + '|' + (payload.weekLabel || '');
+        const res = await fetch(getDeviceSyncEndpoint(code), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          if (notify) showToast('No se pudo enviar al otro dispositivo en esta red', 'negative');
+          return false;
+        }
+        updateDeviceSyncBadge(`Sync: ${code.slice(0, 10)}`, true);
+        if (notify) showToast('📱 Datos enviados para el otro dispositivo', 'positive');
+        return true;
+      } catch (e) {
+        if (notify) showToast('Sin acceso a la red de sincronización desde este dispositivo', 'negative');
+        return false;
+      }
+    }
+
+    async function pullDeviceSync(notify = false) {
+      const code = getDeviceRoomCode();
+      if (!code) {
+        if (notify) openDeviceSyncModal();
+        return false;
+      }
+      if (!notify && (Date.now() - lastLocalEditTime < 2200)) {
+        return true;
+      }
+      try {
+        const res = await fetch(`${getDeviceSyncEndpoint(code)}?_=${Date.now()}`, {
+          cache: 'no-store'
+        });
+        if (!res.ok) {
+          if (notify) showToast('Aún no hay datos guardados con ese código', 'info');
+          return false;
+        }
+        const remoteData = await res.json();
+        if (!remoteData || !Array.isArray(remoteData.students)) return false;
+
+        const incomingHash = JSON.stringify(remoteData.students) + '|' + (remoteData.weekLabel || '');
+        if (incomingHash !== lastDeviceHash) {
+          lastDeviceHash = incomingHash;
+          lastLocalEditTime = 0;
+          appState = {
+            currentTab: appState.currentTab || 'daily',
+            weekLabel: remoteData.weekLabel || appState.weekLabel,
+            privacyMode: !!remoteData.privacyMode,
+            soundEnabled: remoteData.soundEnabled !== undefined ? remoteData.soundEnabled : true,
+            students: remoteData.students
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          const weekInput = document.getElementById('week-label-input');
+          if (weekInput) weekInput.value = appState.weekLabel;
+          updatePrivacyButton();
+          updateSoundIcon();
+          renderAll();
+          if (notify) showToast('📱 Datos recibidos del otro dispositivo', 'positive');
+        } else if (notify) {
+          showToast('Ya tienes los últimos datos sincronizados', 'info');
+        }
+        updateDeviceSyncBadge(`Sync: ${code.slice(0, 10)}`, true);
+        return true;
+      } catch (e) {
+        if (notify) showToast('No se pudo consultar el otro dispositivo en esta red', 'negative');
+        return false;
+      }
+    }
+
+    function startDeviceSyncPolling() {
+      clearInterval(devicePollInterval);
+      const code = getDeviceRoomCode();
+      if (!code) return;
+      devicePollInterval = setInterval(() => {
+        pullDeviceSync(false);
+      }, 6000);
+    }
+
+    // =========================================================================
+    // NUBE DIRECTA EN REPOSITORIO DE GITHUB (CON TOKEN / CONTRASEÑA)
+    // =========================================================================
+    function getGhConfig() {
+      try {
+        const raw = localStorage.getItem(GH_CONFIG_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.token) return null;
+        return {
+          token: parsed.token.trim(),
+          repo: (parsed.repo || 'miquelangelferragut-sudo/SeguimientoAlumnos').trim().replace(/^\/+|\/+$/g, ''),
+          branch: (parsed.branch || 'main').trim(),
+          path: (parsed.path || 'datos_liga.json').trim().replace(/^\/+/, '')
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function updateGithubCloudBadge(text, connected) {
+      const btn = document.getElementById('btn-github-cloud');
+      const label = document.getElementById('github-cloud-label');
+      if (!btn || !label) return;
+      label.textContent = text;
       if (connected) {
         btn.className = 'px-3.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer';
       } else {
@@ -757,121 +986,341 @@
       }
     }
 
-    function openClassCodeModal() {
-      document.getElementById('class-code-input').value = getClassCode();
-      const modal = document.getElementById('class-code-modal');
+    function openGithubCloudModal() {
+      const cfg = getGhConfig();
+      document.getElementById('gh-token-input').value = cfg ? cfg.token : '';
+      document.getElementById('gh-repo-input').value = cfg ? cfg.repo : 'miquelangelferragut-sudo/SeguimientoAlumnos';
+      document.getElementById('gh-file-input').value = cfg ? cfg.path : 'datos_liga.json';
+      const statusEl = document.getElementById('gh-status-text');
+      if (statusEl) {
+        statusEl.textContent = cfg
+          ? `Conectado a ${cfg.repo} (${cfg.path}). Los cambios se guardan en tu repositorio.`
+          : 'Introduce tu token de GitHub (con permiso repo) para guardar los puntos en tu repositorio.';
+      }
+      const modal = document.getElementById('github-cloud-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      setTimeout(() => document.getElementById('class-code-input').focus(), 50);
+      setTimeout(() => document.getElementById('gh-token-input').focus(), 50);
     }
 
-    function closeClassCodeModal() {
-      const modal = document.getElementById('class-code-modal');
+    function closeGithubCloudModal() {
+      const modal = document.getElementById('github-cloud-modal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
 
-    async function saveClassCode() {
-      const cleanCode = normalizeCode(document.getElementById('class-code-input').value);
-      if (!cleanCode) {
-        localStorage.removeItem(CLASS_CODE_KEY);
-        updateClassCodeBadge('Código de Clase', false);
-        closeClassCodeModal();
-        showToast('Sincronización desconectada', 'info');
+    function disconnectGithubCloud() {
+      localStorage.removeItem(GH_CONFIG_KEY);
+      ghFileSha = null;
+      clearInterval(ghPollInterval);
+      clearTimeout(ghSyncTimer);
+      updateGithubCloudBadge('Almacenamiento', false);
+      closeGithubCloudModal();
+      showToast('Almacenamiento de GitHub desconectado', 'info');
+    }
+
+    async function saveGithubCloudConfig() {
+      const token = document.getElementById('gh-token-input').value.trim();
+      const repo = document.getElementById('gh-repo-input').value.trim().replace(/^\/+|\/+$/g, '') || 'miquelangelferragut-sudo/SeguimientoAlumnos';
+      const path = document.getElementById('gh-file-input').value.trim().replace(/^\/+/, '') || 'datos_liga.json';
+
+      if (!token) {
+        showToast('Escribe primero tu token / contraseña de GitHub', 'negative');
         return;
       }
-      localStorage.setItem(CLASS_CODE_KEY, cleanCode);
-      setupBroadcastChannel();
-      closeClassCodeModal();
-      updateClassCodeBadge(`Conectando (${cleanCode})...`, true);
-      const foundExisting = await pullFromCloud(false);
-      if (!foundExisting) {
-        await pushToCloud(true);
+
+      const cfg = { token, repo, branch: 'main', path };
+      localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(cfg));
+      closeGithubCloudModal();
+      updateGithubCloudBadge('Conectando GitHub...', true);
+
+      const pulled = await pullFromGithubCloud(false);
+      if (!pulled) {
+        await pushToGithubCloud(true);
       } else {
-        showToast(`☁️ Conectado a la clase "${cleanCode}"`, 'positive');
+        showToast('☁️ Conectado y sincronizado con GitHub', 'positive');
       }
-      startAutoPolling();
+      startGithubAutoPolling();
     }
 
-    function scheduleCloudPush() {
-      const code = getClassCode();
-      if (!code) return;
-      updateClassCodeBadge(`Guardando (${code})...`, true);
-      clearTimeout(cloudSyncTimer);
-      cloudSyncTimer = setTimeout(() => {
-        pushToCloud(false);
-      }, 450);
+    function scheduleGithubCloudPush() {
+      const cfg = getGhConfig();
+      if (!cfg) return;
+      updateGithubCloudBadge('Guardando GitHub...', true);
+      clearTimeout(ghSyncTimer);
+      ghSyncTimer = setTimeout(() => {
+        pushToGithubCloud(false);
+      }, 800);
     }
 
-    async function pullFromCloud(notify = false) {
-      const code = getClassCode();
-      if (!code) return false;
-
-      if (!notify && (Date.now() - lastLocalEditTime < 2000)) {
+    async function pullFromGithubCloud(notify = false) {
+      const cfg = getGhConfig();
+      if (!cfg) {
+        if (notify) openGithubCloudModal();
+        return false;
+      }
+      if (!notify && (Date.now() - lastLocalEditTime < 2500)) {
         return true;
       }
 
-      const topic = getRelayTopic(code);
+      const url = `https://api.github.com/repos/${cfg.repo}/contents/${encodeURIComponent(cfg.path)}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`;
       try {
-        const res = await fetch(`${CLOUD_RELAY_URL}/${encodeURIComponent(topic)}/json?poll=1&since=48h`, {
-          method: 'GET',
-          cache: 'no-store'
-        });
-        if (res.ok) {
-          const rawText = await res.text();
-          const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
-          for (let i = lines.length - 1; i >= 0; i--) {
-            try {
-              const entry = JSON.parse(lines[i]);
-              if (entry && entry.event === 'message' && typeof entry.message === 'string') {
-                const candidate = JSON.parse(entry.message);
-                if (candidate && Array.isArray(candidate.students)) {
-                  return applyRemoteState(candidate, notify, code);
-                }
-              }
-            } catch (e) {}
+        const res = await fetch(url, {
+          headers: {
+            'Authorization': `Bearer ${cfg.token}`,
+            'Accept': 'application/vnd.github+json'
           }
-        }
-      } catch (e) {}
+        });
 
-      updateClassCodeBadge(`Clase: ${code}`, true);
-      if (notify) showToast(`Clase "${code}" al día`, 'info');
+        if (res.status === 404) {
+          updateGithubCloudBadge('GitHub listo', true);
+          if (notify) showToast('Aún no existe el archivo en GitHub; se creará al guardar', 'info');
+          return false;
+        }
+
+        if (!res.ok) {
+          updateGithubCloudBadge('Error GitHub', false);
+          if (notify) showToast('Revisa el token o el nombre del repositorio en GitHub', 'negative');
+          return false;
+        }
+
+        const json = await res.json();
+        ghFileSha = json.sha || ghFileSha;
+        if (!json.content) return false;
+
+        const cleanBase64 = json.content.replace(/\n/g, '');
+        const decodedStr = decodeURIComponent(escape(atob(cleanBase64)));
+        const remoteData = JSON.parse(decodedStr);
+
+        if (remoteData && Array.isArray(remoteData.students)) {
+          const incomingHash = JSON.stringify(remoteData.students) + '|' + (remoteData.weekLabel || '');
+          if (incomingHash !== lastGhHash) {
+            lastGhHash = incomingHash;
+            appState = {
+              currentTab: appState.currentTab || 'daily',
+              weekLabel: remoteData.weekLabel || appState.weekLabel,
+              privacyMode: !!remoteData.privacyMode,
+              soundEnabled: remoteData.soundEnabled !== undefined ? remoteData.soundEnabled : true,
+              students: remoteData.students
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            const weekInput = document.getElementById('week-label-input');
+            if (weekInput) weekInput.value = appState.weekLabel;
+            updatePrivacyButton();
+            updateSoundIcon();
+            renderAll();
+            if (notify) showToast('☁️ Datos descargados desde GitHub', 'positive');
+          } else if (notify) {
+            showToast('Ya tienes los últimos datos de GitHub', 'info');
+          }
+          updateGithubCloudBadge('GitHub conectado', true);
+          return true;
+        }
+      } catch (e) {
+        console.error('Error leyendo de GitHub:', e);
+        updateGithubCloudBadge('Error GitHub', false);
+        if (notify) showToast('No se pudo conectar con la API de GitHub', 'negative');
+      }
       return false;
     }
 
-    async function pushToCloud(notify = false) {
-      const code = getClassCode();
-      if (!code) return;
-      const topic = getRelayTopic(code);
-      const payloadStr = JSON.stringify(appState);
-      lastRemoteHash = JSON.stringify(appState.students) + '|' + (appState.weekLabel || '');
+    async function pushToGithubCloud(notify = false) {
+      const cfg = getGhConfig();
+      if (!cfg) return false;
 
+      const url = `https://api.github.com/repos/${cfg.repo}/contents/${encodeURIComponent(cfg.path)}`;
       try {
-        const res = await fetch(`${CLOUD_RELAY_URL}/${encodeURIComponent(topic)}`, {
-          method: 'POST',
-          body: payloadStr
-        });
-        updateClassCodeBadge(`Clase: ${code}`, true);
-        if (notify) {
-          showToast(
-            res.ok ? `☁️ ¡Clase "${code}" conectada en móvil y PC!` : `Clase "${code}" guardada en este dispositivo`,
-            res.ok ? 'positive' : 'info'
-          );
+        if (!ghFileSha) {
+          const getRes = await fetch(`${url}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`, {
+            headers: {
+              'Authorization': `Bearer ${cfg.token}`,
+              'Accept': 'application/vnd.github+json'
+            }
+          });
+          if (getRes.ok) {
+            const getJson = await getRes.json();
+            ghFileSha = getJson.sha || null;
+          }
         }
-        return res.ok;
+
+        const payloadObj = {
+          updatedAt: new Date().toISOString(),
+          weekLabel: appState.weekLabel,
+          privacyMode: !!appState.privacyMode,
+          soundEnabled: appState.soundEnabled !== undefined ? appState.soundEnabled : true,
+          students: appState.students
+        };
+
+        const encodedContent = btoa(unescape(encodeURIComponent(JSON.stringify(payloadObj, null, 2))));
+        lastGhHash = JSON.stringify(payloadObj.students) + '|' + (payloadObj.weekLabel || '');
+
+        const body = {
+          message: `Actualizar clasificación - ${appState.weekLabel}`,
+          content: encodedContent,
+          branch: cfg.branch
+        };
+        if (ghFileSha) body.sha = ghFileSha;
+
+        const putRes = await fetch(url, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${cfg.token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(body)
+        });
+
+        if (putRes.ok) {
+          const putJson = await putRes.json();
+          if (putJson && putJson.content && putJson.content.sha) {
+            ghFileSha = putJson.content.sha;
+          }
+          updateGithubCloudBadge('GitHub conectado', true);
+          if (notify) showToast('☁️ Guardado correctamente en tu GitHub', 'positive');
+          return true;
+        } else {
+          if (putRes.status === 409 || putRes.status === 422) {
+            ghFileSha = null;
+            const latestRes = await fetch(`${url}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`, {
+              headers: {
+                'Authorization': `Bearer ${cfg.token}`,
+                'Accept': 'application/vnd.github+json'
+              }
+            });
+            if (latestRes.ok) {
+              const latestJson = await latestRes.json();
+              ghFileSha = latestJson.sha || null;
+              if (ghFileSha) {
+                body.sha = ghFileSha;
+                const retryRes = await fetch(url, {
+                  method: 'PUT',
+                  headers: {
+                    'Authorization': `Bearer ${cfg.token}`,
+                    'Accept': 'application/vnd.github+json',
+                    'Content-Type': 'application/json'
+                  },
+                  body: JSON.stringify(body)
+                });
+                if (retryRes.ok) {
+                  const retryJson = await retryRes.json();
+                  if (retryJson && retryJson.content && retryJson.content.sha) ghFileSha = retryJson.content.sha;
+                  updateGithubCloudBadge('GitHub conectado', true);
+                  if (notify) showToast('☁️ Guardado correctamente en tu GitHub', 'positive');
+                  return true;
+                }
+              }
+            }
+          }
+          updateGithubCloudBadge('Error GitHub', false);
+          if (notify) showToast('Error al guardar en GitHub. Comprueba los permisos del token', 'negative');
+          return false;
+        }
       } catch (e) {
-        updateClassCodeBadge(`Clase: ${code}`, true);
-        if (notify) showToast(`Clase "${code}" guardada en este dispositivo`, 'info');
+        console.error('Error guardando en GitHub:', e);
+        updateGithubCloudBadge('Error GitHub', false);
+        if (notify) showToast('Error de red al guardar en GitHub', 'negative');
         return false;
       }
     }
 
-    function startAutoPolling() {
-      clearInterval(cloudPollInterval);
-      if (!getClassCode()) return;
-      cloudPollInterval = setInterval(() => {
-        pullFromCloud(false);
-      }, 4000);
+    function startGithubAutoPolling() {
+      clearInterval(ghPollInterval);
+      if (!getGhConfig()) return;
+      ghPollInterval = setInterval(() => {
+        pullFromGithubCloud(false);
+      }, 15000);
+    }
+
+    // =========================================================================
+    // RESPALDO Y PASO DE DATOS SIN ERRORES DE RED (COPIAR / PEGAR)
+    // =========================================================================
+    function setupBroadcastChannel() {
+      if (typeof BroadcastChannel === 'undefined') return;
+      if (broadcastChannel) broadcastChannel.close();
+      broadcastChannel = new BroadcastChannel('liga_estudio_sync_channel');
+      broadcastChannel.onmessage = (event) => {
+        const data = event.data;
+        if (!data || !Array.isArray(data.students)) return;
+        appState = {
+          currentTab: appState.currentTab || 'daily',
+          weekLabel: data.weekLabel || appState.weekLabel,
+          privacyMode: !!data.privacyMode,
+          soundEnabled: data.soundEnabled !== undefined ? data.soundEnabled : true,
+          students: data.students
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        const weekInput = document.getElementById('week-label-input');
+        if (weekInput) weekInput.value = appState.weekLabel;
+        updatePrivacyButton();
+        updateSoundIcon();
+        renderAll();
+      };
+    }
+
+    function notifySameBrowserTabs() {
+      if (!broadcastChannel) return;
+      broadcastChannel.postMessage(appState);
+    }
+
+    function openBackupModal() {
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(appState))));
+      document.getElementById('backup-code-textarea').value = encoded;
+      const modal = document.getElementById('backup-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBackupModal() {
+      const modal = document.getElementById('backup-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyBackupData() {
+      const area = document.getElementById('backup-code-textarea');
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(appState))));
+      area.value = encoded;
+      area.focus();
+      area.select();
+      try {
+        document.execCommand('copy');
+        showToast('📋 Datos copiados. Pégalos en el otro dispositivo', 'positive');
+      } catch (e) {
+        showToast('Selecciona el texto y cópialo manualmente', 'info');
+      }
+    }
+
+    function importBackupData() {
+      const raw = document.getElementById('backup-code-textarea').value.trim();
+      if (!raw) {
+        showToast('Pega primero un código de datos', 'negative');
+        return;
+      }
+      try {
+        const decodedStr = decodeURIComponent(escape(atob(raw)));
+        const parsed = JSON.parse(decodedStr);
+        if (!parsed || !Array.isArray(parsed.students)) {
+          showToast('El código no es válido', 'negative');
+          return;
+        }
+        appState = {
+          currentTab: appState.currentTab || 'daily',
+          weekLabel: parsed.weekLabel || 'Semana 1 — Lunes a Viernes',
+          privacyMode: !!parsed.privacyMode,
+          soundEnabled: parsed.soundEnabled !== undefined ? parsed.soundEnabled : true,
+          students: parsed.students
+        };
+        document.getElementById('week-label-input').value = appState.weekLabel;
+        saveState();
+        updatePrivacyButton();
+        updateSoundIcon();
+        renderAll();
+        closeBackupModal();
+        showToast('✅ Datos cargados correctamente', 'positive');
+      } catch (e) {
+        showToast('No se pudo leer el código pegado', 'negative');
+      }
     }
 
     // =========================================================================
@@ -1177,10 +1626,10 @@
           : 'bg-amber-50/50 hover:bg-amber-100 text-amber-600/70 border-amber-200';
 
         tr.innerHTML = `
-          <td class="py-2.5 px-2.5 text-center text-xs font-bold text-slate-400">${idx + 1}</td>
           <td class="py-2.5 px-3 font-bold text-slate-800 sticky left-0 bg-white/95 z-10">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-extrabold text-slate-400">${idx + 1}.</span>
                 <span>${escapeHtml(displayName)}</span>
                 ${m.goalMet ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500 text-white font-bold shadow-2xs">Objetivo</span>' : ''}
               </div>
@@ -1503,7 +1952,7 @@
         showToast('Escribe al menos un nombre', 'negative');
         return;
       }
-      names.forEach(n => appState.students.push(createStudent(n)));
+      names.forEach((n, i) => appState.students.push(createStudent(n, i)));
       if (sortAlpha) {
         appState.students.sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
       }
@@ -1601,12 +2050,43 @@
       showToast('Archivo CSV descargado', 'positive');
     }
 
+    function copyWebCode() {
+      const clonedDoc = document.documentElement.cloneNode(true);
+      clonedDoc.querySelectorAll('[data-bard-client-injected="true"]').forEach(el => el.remove());
+      const htmlContent = '<!DOCTYPE html>\n' + clonedDoc.outerHTML;
+
+      const textArea = document.createElement('textarea');
+      textArea.value = htmlContent;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-9999px';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('📋 ¡Código HTML copiado! Ya puedes pegarlo en GitHub', 'positive');
+      } catch (err) {
+        showToast('No se pudo copiar automáticamente; usa el botón Code arriba', 'negative');
+      }
+      document.body.removeChild(textArea);
+    }
+
     // =========================================================================
     // INICIALIZACIÓN AL CARGAR LA PÁGINA
     // =========================================================================
     window.onload = function () {
       loadState();
       setupBroadcastChannel();
+      if (getDeviceRoomCode()) {
+        updateDeviceSyncBadge(`Sync: ${getDeviceRoomCode().slice(0, 10)}`, true);
+        pullDeviceSync(false);
+        startDeviceSyncPolling();
+      }
+      if (getGhConfig()) {
+        updateGithubCloudBadge('GitHub conectado', true);
+        pullFromGithubCloud(false);
+        startGithubAutoPolling();
+      }
       document.getElementById('week-label-input').addEventListener('change', (e) => {
         appState.weekLabel = e.target.value.trim() || 'Semana 1 — Lunes a Viernes';
         saveState();
@@ -1614,12 +2094,6 @@
       updatePrivacyButton();
       updateSoundIcon();
       switchTab(appState.currentTab || 'daily');
-      const savedCode = getClassCode();
-      if (savedCode) {
-        updateClassCodeBadge(`Clase: ${savedCode}`, true);
-        pullFromCloud(false);
-        startAutoPolling();
-      }
     };
   </script>
 </body>
