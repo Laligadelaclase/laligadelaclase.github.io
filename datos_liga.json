@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-03T13:03:21.279Z",
+  "updatedAt": "2026-12-03T13:03:26.908Z",
   "weekLabel": "Semana 1 — Lunes a Viernes",
   "privacyMode": false,
   "soundEnabled": true,
@@ -43,7 +43,7 @@
       "name": "Boutayna",
       "days": {
         "L": {
-          "D": 0,
+          "D": 1,
           "E": 1,
           "O": 1
         },
