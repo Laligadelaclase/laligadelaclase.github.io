@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-03T05:08:49.114Z",
+  "updatedAt": "2026-12-03T05:08:55.036Z",
   "weekLabel": "Semana 1 — Lunes a Viernes",
   "privacyMode": false,
   "soundEnabled": true,
@@ -48,7 +48,7 @@
           "O": 0
         },
         "M": {
-          "D": 0,
+          "D": 1,
           "E": 0,
           "O": 0
         },
