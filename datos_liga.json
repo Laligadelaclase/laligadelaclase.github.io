@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-03T12:12:00.624Z",
+  "updatedAt": "2026-12-03T13:01:36.975Z",
   "weekLabel": "Semana 1 — Lunes a Viernes",
   "privacyMode": false,
   "soundEnabled": true,
@@ -9,9 +9,9 @@
       "name": "Leonidas",
       "days": {
         "L": {
-          "D": 1,
-          "E": 1,
-          "O": 1
+          "D": 0,
+          "E": 0,
+          "O": -1
         },
         "M": {
           "D": 1,
