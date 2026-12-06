@@ -87,8 +87,8 @@
               </div>
               <div class="flex items-center gap-1 mt-1">
                 <i class="fa-regular fa-calendar text-slate-400 text-[11px]"></i>
-                <input type="text" id="block-label-input" value="Diciembre · Semanas 4t (L–V)"
-                       title="Haz clic para cambiar el nombre del mes o bloque"
+                <input type="text" id="block-label-input" value="Semana actual 4t (L–V)"
+                       title="Haz clic para cambiar el nombre de la semana o bloque"
                        class="text-[11px] sm:text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/70 focus:bg-white focus:ring-2 focus:ring-indigo-500 rounded-md px-1.5 py-0.5 outline-none transition w-44 sm:w-56" />
               </div>
             </div>
@@ -138,7 +138,7 @@
   <!-- Contenido Principal -->
   <main class="max-w-[1700px] mx-auto px-2 sm:px-5 lg:px-7 py-3.5 flex-1 w-full">
 
-    <!-- VISTA 1: REGISTRO SEMANAL (LUNES A VIERNES) -->
+    <!-- VISTA 1: REGISTRO SEMANAL (LUNES A VIERNES - UNA SEMANA ACTIVA) -->
     <section id="view-daily" class="space-y-3">
       <div class="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
@@ -157,15 +157,16 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
-          <select id="week-filter" onchange="renderDailyTable()"
-                  class="px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-[11px] font-bold outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
-            <option value="all">Todas las semanas (S1–S5)</option>
-            <option value="1">Semana 1 (L–V)</option>
-            <option value="2">Semana 2 (L–V)</option>
-            <option value="3">Semana 3 (L–V)</option>
-            <option value="4">Semana 4 (L–V)</option>
-            <option value="5">Semana 5 (L–V)</option>
-          </select>
+          <span id="current-week-pill"
+                class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-900 text-[11px] font-display font-bold">
+            Semana 1 (L–V)
+          </span>
+
+          <button onclick="confirmNextWeek()"
+                  class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
+            <i class="fa-solid fa-forward-step"></i>
+            <span>Nueva semana (Reiniciar L–V)</span>
+          </button>
 
           <button onclick="confirmCloseMonth()"
                   class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
@@ -183,16 +184,14 @@
                 <th rowspan="3" class="sticky left-0 z-20 bg-slate-900 text-left px-2 sm:px-2.5 py-2 min-w-[108px] sm:min-w-[155px] border-r border-slate-700 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.25)]">
                   Alumno/a (4t)
                 </th>
-                <th colspan="15" data-week-col="1" class="py-1 px-1 border-r border-slate-600 bg-blue-900/95">Semana 1 (L–V)</th>
-                <th colspan="15" data-week-col="2" class="py-1 px-1 border-r border-slate-600 bg-indigo-900/95">Semana 2 (L–V)</th>
-                <th colspan="15" data-week-col="3" class="py-1 px-1 border-r border-slate-600 bg-violet-900/95">Semana 3 (L–V)</th>
-                <th colspan="15" data-week-col="4" class="py-1 px-1 border-r border-slate-600 bg-teal-900/95">Semana 4 (L–V)</th>
-                <th colspan="15" data-week-col="5" class="py-1 px-1 border-r border-slate-600 bg-cyan-900/95">Semana 5 (L–V)</th>
+                <th id="active-week-th" colspan="15" class="py-1 px-1 border-r border-slate-600 bg-indigo-900/95">
+                  Semana 1 (L–V)
+                </th>
                 <th rowspan="3" class="px-1.5 py-1 bg-amber-600 text-white min-w-[92px] border-r border-amber-500 text-[10px] leading-tight">
                   Extra / Racha<br><span class="text-[9px] font-sans font-normal text-amber-100">(−5 / +5)</span>
                 </th>
                 <th rowspan="3" class="sticky right-0 z-20 px-1.5 py-1 bg-indigo-700 text-white min-w-[78px] sm:min-w-[92px] border-l border-indigo-800 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.25)] text-[10px] leading-tight">
-                  Total Mes<br><span class="text-[9px] font-sans font-normal text-indigo-100">(Obj. 130p)</span>
+                  Total Semana<br><span class="text-[9px] font-sans font-normal text-indigo-100">(L–V)</span>
                 </th>
                 <th rowspan="3" class="px-1.5 py-1 bg-slate-800 text-slate-300 w-12 text-[10px]">Edit</th>
               </tr>
@@ -220,16 +219,6 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-1.5">
-            <button onclick="exportBackupJSON()"
-                    class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
-              <i class="fa-solid fa-download"></i>
-              <span>Copia JSON</span>
-            </button>
-            <button onclick="document.getElementById('json-import-input').click()"
-                    class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
-              <i class="fa-solid fa-upload"></i>
-              <span>Restaurar JSON</span>
-            </button>
             <button onclick="exportCSV()"
                     class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
               <i class="fa-solid fa-file-csv"></i>
@@ -575,7 +564,8 @@
         appState.updatedAt = ts;
         const payload = {
           updatedAt: ts,
-          blockLabel: appState.blockLabel || "Diciembre · Semanas 4t (L–V)",
+          currentWeek: Number(appState.currentWeek) || 1,
+          blockLabel: appState.blockLabel || "Semana actual 4t (L–V)",
           logoDataUrl: appState.logoDataUrl || "",
           privacyMode: !!appState.privacyMode,
           students: Array.isArray(appState.students) ? appState.students : []
@@ -624,6 +614,9 @@
         if (remoteTs > localTs && remoteTs > rtdbLastSavedAt && (remoteStudents.length > 0 || localStudents.length === 0)) {
           appState.students = remoteStudents;
           appState.updatedAt = remoteTs;
+          if (remote.currentWeek) {
+            appState.currentWeek = Number(remote.currentWeek) || 1;
+          }
           if (remote.blockLabel) {
             appState.blockLabel = remote.blockLabel;
             const blkInp = document.getElementById("block-label-input");
@@ -673,22 +666,17 @@
       { code: 'v', label: 'Vie' }
     ];
 
-    // 5 semanas x 5 días (Lunes a Viernes)
-    const DAY_SLOTS = [];
-    for (let w = 1; w <= 5; w++) {
-      WEEKDAYS.forEach(d => {
-        DAY_SLOTS.push({
-          key: `s${w}_${d.code}`,
-          week: w,
-          dayLabel: d.label,
-          shortHeader: `Sem ${w} · ${d.label}`
-        });
-      });
-    }
+    // Solo una semana activa de lunes a viernes
+    const DAY_SLOTS = WEEKDAYS.map(d => ({
+      key: `day_${d.code}`,
+      dayLabel: d.label,
+      shortHeader: d.label
+    }));
 
     let appState = {
       currentTab: 'daily',
-      blockLabel: 'Diciembre · Semanas 4t (L–V)',
+      currentWeek: 1,
+      blockLabel: 'Semana actual 4t (L–V)',
       logoDataUrl: '',
       privacyMode: false,
       updatedAt: 0,
@@ -734,6 +722,7 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.students)) {
             appState = Object.assign({}, appState, parsed);
+            appState.currentWeek = Number(appState.currentWeek) || 1;
           }
         }
       } catch (e) {
@@ -972,30 +961,32 @@
       const dayRow = document.getElementById('day-headers-row');
       const critRow = document.getElementById('criteria-subheaders-row');
       if (!dayRow || !critRow) return;
+    function renderDayAndCriteriaSubheaders() {
+      const dayRow = document.getElementById('day-headers-row');
+      const critRow = document.getElementById('criteria-subheaders-row');
+      if (!dayRow || !critRow) return;
       dayRow.innerHTML = '';
       critRow.innerHTML = '';
 
       DAY_SLOTS.forEach(slot => {
-        const hidden = (weekFilter !== 'all' && String(slot.week) !== String(weekFilter)) ? 'hidden' : '';
-
         const thDay = document.createElement('th');
         thDay.colSpan = 3;
-        thDay.className = `py-0.5 px-0.5 border-r border-slate-600 bg-slate-700/90 text-center leading-tight ${hidden}`;
+        thDay.className = 'py-0.5 px-0.5 border-r border-slate-600 bg-slate-700/90 text-center leading-tight';
         thDay.textContent = slot.dayLabel;
         dayRow.appendChild(thDay);
 
         const thDeb = document.createElement('th');
-        thDeb.className = `py-1 px-0.5 border-r border-slate-600/70 bg-slate-700 leading-tight w-[44px] min-w-[44px] ${hidden}`;
+        thDeb.className = 'py-1 px-0.5 border-r border-slate-600/70 bg-slate-700 leading-tight w-[44px] min-w-[44px]';
         thDeb.innerHTML = `<div class="text-[8px] font-bold text-emerald-200">Deb.</div>`;
         critRow.appendChild(thDeb);
 
         const thEst = document.createElement('th');
-        thEst.className = `py-1 px-0.5 border-r border-slate-600/70 bg-slate-700 leading-tight w-[44px] min-w-[44px] ${hidden}`;
+        thEst.className = 'py-1 px-0.5 border-r border-slate-600/70 bg-slate-700 leading-tight w-[44px] min-w-[44px]';
         thEst.innerHTML = `<div class="text-[8px] font-bold text-sky-200">Est.</div>`;
         critRow.appendChild(thEst);
 
         const thOrd = document.createElement('th');
-        thOrd.className = `py-1 px-0.5 border-r border-slate-600 bg-slate-700/95 leading-tight w-[44px] min-w-[44px] ${hidden}`;
+        thOrd.className = 'py-1 px-0.5 border-r border-slate-600 bg-slate-700/95 leading-tight w-[44px] min-w-[44px]';
         thOrd.innerHTML = `<div class="text-[8px] font-bold text-violet-200">Ord.</div>`;
         critRow.appendChild(thOrd);
       });
@@ -1016,14 +1007,13 @@
     }
 
     function renderDailyTable() {
-      const weekFilter = document.getElementById('week-filter').value;
-      document.querySelectorAll('[data-week-col]').forEach(th => {
-        const w = th.getAttribute('data-week-col');
-        if (weekFilter === 'all' || weekFilter === w) th.classList.remove('hidden');
-        else th.classList.add('hidden');
-      });
+      const wk = Number(appState.currentWeek) || 1;
+      const pill = document.getElementById('current-week-pill');
+      const activeTh = document.getElementById('active-week-th');
+      if (pill) pill.textContent = `Semana ${wk} (L–V)`;
+      if (activeTh) activeTh.textContent = `Semana ${wk} (L–V)`;
 
-      renderDayAndCriteriaSubheaders(weekFilter);
+      renderDayAndCriteriaSubheaders();
       const tbody = document.getElementById('daily-tbody');
       tbody.innerHTML = '';
 
@@ -1044,7 +1034,6 @@
 
         let dayCellsHtml = '';
         DAY_SLOTS.forEach(slot => {
-          const hiddenCls = (weekFilter === 'all' || weekFilter === String(slot.week)) ? '' : 'hidden';
           const cell = (student.days && student.days[slot.key]) || { deb: 0, est: 0, ord: 0 };
 
           ['deb', 'est', 'ord'].forEach((critKey, cIdx) => {
@@ -1056,7 +1045,7 @@
             const borderCls = cIdx === 2 ? 'border-r border-slate-200/80' : 'border-r border-slate-100';
 
             dayCellsHtml += `
-              <td class="py-1 px-0.5 text-center ${borderCls} w-[44px] min-w-[44px] ${hiddenCls}">
+              <td class="py-1 px-0.5 text-center ${borderCls} w-[44px] min-w-[44px]">
                 <button onclick="cycleDayCriterion('${student.id}', '${slot.key}', '${critKey}')"
                         title="${slot.shortHeader} · ${cfg.title}"
                         class="habit-btn w-9 h-7 rounded-md border font-display font-bold text-[10px] leading-none inline-flex items-center justify-center cursor-pointer ${style}">
@@ -1307,10 +1296,32 @@
       closeConfirmModal();
     });
 
+    function confirmNextWeek() {
+      const nextWk = (Number(appState.currentWeek) || 1) + 1;
+      openConfirmModal({
+        title: `¿Pasar a la Semana ${nextWk} (L–V)?`,
+        desc: 'Los puntos de esta semana se sumarán al acumulado general y las casillas de lunes a viernes volverán a 0.',
+        confirmText: 'Sí, nueva semana',
+        confirmCls: 'bg-indigo-600 hover:bg-indigo-700',
+        onConfirm: () => {
+          appState.students.forEach(s => {
+            const m = getStudentMetrics(s);
+            s.pastGeneralPoints = m.generalPoints;
+            s.days = createEmptyDays();
+            s.extraAdjust = 0;
+          });
+          appState.currentWeek = nextWk;
+          saveState();
+          renderAll();
+          showToast(`Semana ${nextWk} iniciada (L–V a 0)`, 'positive');
+        }
+      });
+    }
+
     function confirmCloseMonth() {
       openConfirmModal({
         title: '¿Cerrar mes en 4t?',
-        desc: 'Los puntos del mes se sumarán a la Clasificación General y las casillas de lunes a viernes volverán a 0.',
+        desc: 'Los puntos actuales se sumarán a la Clasificación General, volverás a la Semana 1 y las casillas de lunes a viernes quedarán a 0.',
         confirmText: 'Sí, nuevo mes',
         confirmCls: 'bg-amber-500 hover:bg-amber-600',
         onConfirm: () => {
@@ -1320,6 +1331,7 @@
             s.days = createEmptyDays();
             s.extraAdjust = 0;
           });
+          appState.currentWeek = 1;
           saveState();
           renderAll();
           showToast('Nuevo mes iniciado en 4t', 'positive');
@@ -1330,7 +1342,7 @@
     function confirmResetAll() {
       openConfirmModal({
         title: '¿Reiniciar todo en 4t?',
-        desc: 'Se pondrán a 0 los puntos del mes y los acumulados generales de 4t.',
+        desc: 'Se pondrán a 0 los puntos actuales, los acumulados generales de 4t y volverá a la Semana 1.',
         confirmText: 'Sí, poner a 0',
         confirmCls: 'bg-rose-600 hover:bg-rose-700',
         onConfirm: () => {
@@ -1339,6 +1351,7 @@
             s.days = createEmptyDays();
             s.extraAdjust = 0;
           });
+          appState.currentWeek = 1;
           saveState();
           renderAll();
           showToast('Marcadores reiniciados a 0 en 4t', 'info');
@@ -1532,9 +1545,9 @@
       loadState();
       const blockInput = document.getElementById('block-label-input');
       if (blockInput) {
-        blockInput.value = appState.blockLabel || 'Diciembre · Semanas 4t (L–V)';
+        blockInput.value = appState.blockLabel || 'Semana actual 4t (L–V)';
         blockInput.addEventListener('change', (e) => {
-          appState.blockLabel = e.target.value.trim() || 'Diciembre · Semanas 4t (L–V)';
+          appState.blockLabel = e.target.value.trim() || 'Semana actual 4t (L–V)';
           saveState();
         });
       }
