@@ -7,12 +7,12 @@
   <meta property="og:title" content="Liga 4t" />
   <meta name="twitter:title" content="Liga 4t" />
   <meta property="og:description" content="Seguimiento mensual y clasificación de 4t" />
-  <!-- Icono PNG real en la pantalla de inicio del móvil y cabecera -->
+  <!-- Iconos PNG en pantalla de inicio y pestaña del navegador -->
   <link id="mobile-apple-icon" rel="apple-touch-icon" sizes="180x180" href="" />
   <link id="mobile-favicon-icon" rel="icon" type="image/png" sizes="192x192" href="" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Fuentes de Google: Inter y Fredoka -->
+  <!-- Fuentes tipográficas -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -344,8 +344,13 @@
 
   </main>
 
-  <footer class="max-w-7xl mx-auto px-4 py-3 text-center text-[11px] text-slate-400">
-    Guardado automático activo en este dispositivo · Liga 4t
+  <footer class="max-w-7xl mx-auto px-4 py-3 text-center text-[11px] text-slate-400 flex items-center justify-center gap-2">
+    <span>Sincronización activa entre móvil y web</span>
+    <span>·</span>
+    <span id="sync-status-badge" class="inline-flex items-center gap-1 text-indigo-600/90 font-medium select-none">
+      <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+      <span id="sync-status-label">Conectando...</span>
+    </span>
   </footer>
 
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
@@ -468,10 +473,162 @@
     </div>
   </div>
 
+  <!-- Sincronización en tiempo real entre móvil y web mediante Firebase Firestore -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB6iMPSIVk9-6q5gyVR_3g-tBxoLzyWfMw",
+      authDomain: "la-liga-del-estudio.firebaseapp.com",
+      projectId: "la-liga-del-estudio",
+      storageBucket: "la-liga-del-estudio.firebasestorage.app",
+      messagingSenderId: "245177501637",
+      appId: "1:245177501637:web:09ba677b90e4ac79a2edac",
+      measurementId: "G-CL6PXX9DN8"
+    };
+
+    const DOC_4T_ID = "aula_MariAyKankeL10_liga_4t";
+    const fbApp = initializeApp(firebaseConfig);
+    const fbAuth = getAuth(fbApp);
+    const fbDb = getFirestore(fbApp);
+
+    let fbUser = null;
+    let fbUnsub = null;
+    let fbTimer = null;
+    let lastHash = "";
+
+    function setSyncBadge(text, ok) {
+      const badge = document.getElementById("sync-status-badge");
+      const label = document.getElementById("sync-status-label");
+      if (!badge || !label) return;
+      label.textContent = text;
+      badge.className = ok
+        ? "inline-flex items-center gap-1 text-emerald-600/90 font-medium select-none"
+        : "inline-flex items-center gap-1 text-amber-600/90 font-medium select-none";
+    }
+
+    function get4tDocRef() {
+      return doc(fbDb, "artifacts", "la-liga-del-estudio", "public", "data", "clases", DOC_4T_ID);
+    }
+
+    function computeStateHash(st) {
+      return JSON.stringify({
+        blockLabel: st.blockLabel || "",
+        logoDataUrl: st.logoDataUrl || "",
+        privacyMode: !!st.privacyMode,
+        students: Array.isArray(st.students) ? st.students : []
+      });
+    }
+
+    window.push4tToFirebase = async function () {
+      if (!fbUser || typeof appState === "undefined" || !appState) return false;
+      try {
+        const payload = {
+          updatedAt: Date.now(),
+          blockLabel: appState.blockLabel || "Diciembre · 5 Semanas 4t",
+          logoDataUrl: appState.logoDataUrl || "",
+          privacyMode: !!appState.privacyMode,
+          students: Array.isArray(appState.students) ? appState.students : []
+        };
+        lastHash = computeStateHash(payload);
+        await setDoc(get4tDocRef(), payload);
+        setSyncBadge("Sincronizado en móvil y web", true);
+        return true;
+      } catch (err) {
+        console.warn("Error guardando 4t en Firebase:", err);
+        setSyncBadge("Guardado local activo", false);
+        return false;
+      }
+    };
+
+    window.schedule4tFirebasePush = function () {
+      if (!fbUser) return;
+      clearTimeout(fbTimer);
+      fbTimer = setTimeout(() => {
+        window.push4tToFirebase();
+      }, 350);
+    };
+
+    function applyRemotePayload(remote) {
+      if (!remote || !Array.isArray(remote.students) || typeof appState === "undefined") return;
+      const localStudents = Array.isArray(appState.students) ? appState.students : [];
+      const remoteUpdatedAt = Number(remote.updatedAt) || 0;
+      const localUpdatedAt = Number(appState.updatedAt) || 0;
+
+      // Actualiza en el móvil y en la web siempre que haya datos remotos o el cambio remoto sea más reciente
+      if (remote.students.length > 0 || localStudents.length === 0 || remoteUpdatedAt >= localUpdatedAt) {
+        appState.students = remote.students;
+        appState.updatedAt = remoteUpdatedAt || Date.now();
+        if (remote.blockLabel) {
+          appState.blockLabel = remote.blockLabel;
+          const blkInp = document.getElementById("block-label-input");
+          if (blkInp && document.activeElement !== blkInp) {
+            blkInp.value = appState.blockLabel;
+          }
+        }
+        if (remote.logoDataUrl !== undefined) {
+          appState.logoDataUrl = remote.logoDataUrl;
+          if (typeof renderLogo === "function") renderLogo();
+        }
+        appState.privacyMode = !!remote.privacyMode;
+        if (typeof updatePrivacyButton === "function") updatePrivacyButton();
+
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (e) {}
+
+        if (typeof renderAll === "function") renderAll();
+      }
+    }
+
+    function listen4tFirebase() {
+      if (!fbUser) return;
+      if (fbUnsub) fbUnsub();
+
+      fbUnsub = onSnapshot(get4tDocRef(), (snap) => {
+        setSyncBadge("Sincronizado en móvil y web", true);
+        if (!snap.exists()) {
+          if (typeof appState !== "undefined" && Array.isArray(appState.students) && appState.students.length > 0) {
+            window.push4tToFirebase();
+          }
+          return;
+        }
+        const remote = snap.data();
+        if (!remote || !Array.isArray(remote.students)) return;
+
+        const incomingHash = computeStateHash(remote);
+        if (incomingHash !== lastHash) {
+          lastHash = incomingHash;
+          applyRemotePayload(remote);
+        }
+      }, (err) => {
+        console.warn("Error leyendo 4t desde Firebase:", err);
+        setSyncBadge("Guardado local activo", false);
+      });
+    }
+
+    // Refresca al volver a abrir o enfocar la pestaña en el móvil
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && fbUser) {
+        listen4tFirebase();
+      }
+    });
+
+    onAuthStateChanged(fbAuth, (user) => {
+      if (user) {
+        fbUser = user;
+        listen4tFirebase();
+      }
+    });
+
+    signInAnonymously(fbAuth).catch(() => {
+      setSyncBadge("Guardado local activo", false);
+    });
+  </script>
+
   <script>
-    // =========================================================================
-    // ESTADO Y LÓGICA PRINCIPAL PARA LIGA 4T
-    // =========================================================================
     const STORAGE_KEY = 'liga_4t_v1';
     const MONTHLY_GOAL = 130;
     const MONTHLY_MAX = 150;
@@ -493,6 +650,7 @@
       blockLabel: 'Diciembre · 5 Semanas 4t',
       logoDataUrl: '',
       privacyMode: false,
+      updatedAt: 0,
       students: []
     };
 
@@ -517,10 +675,14 @@
     }
 
     function saveState() {
+      appState.updatedAt = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {
         console.warn('No se pudo guardar en localStorage:', e);
+      }
+      if (typeof window.schedule4tFirebasePush === 'function') {
+        window.schedule4tFirebasePush();
       }
     }
 
