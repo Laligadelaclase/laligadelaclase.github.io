@@ -6,7 +6,7 @@
   <title>Liga 4t</title>
   <meta property="og:title" content="Liga 4t" />
   <meta name="twitter:title" content="Liga 4t" />
-  <meta property="og:description" content="Seguimiento mensual y clasificación de 4t" />
+  <meta property="og:description" content="Seguimiento semanal (L-V) y clasificación de 4t" />
   <!-- Iconos PNG en pantalla de inicio y pestaña del navegador -->
   <link id="mobile-apple-icon" rel="apple-touch-icon" sizes="180x180" href="" />
   <link id="mobile-favicon-icon" rel="icon" type="image/png" sizes="192x192" href="" />
@@ -83,12 +83,12 @@
                   Liga 4t
                 </h1>
                 <span class="px-2 py-0.5 rounded-md text-[11px] font-display font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
-                  Grupo 4t
+                  Grupo 4t · L–V
                 </span>
               </div>
               <div class="flex items-center gap-1 mt-1">
                 <i class="fa-regular fa-calendar text-slate-400 text-[11px]"></i>
-                <input type="text" id="block-label-input" value="Diciembre · 5 Semanas 4t"
+                <input type="text" id="block-label-input" value="Diciembre · Semanas 4t (L–V)"
                        title="Haz clic para cambiar el nombre del mes o bloque"
                        class="text-[11px] sm:text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/70 focus:bg-white focus:ring-2 focus:ring-indigo-500 rounded-md px-1.5 py-0.5 outline-none transition w-44 sm:w-56" />
               </div>
@@ -118,7 +118,7 @@
         <button id="tab-daily" onclick="switchTab('daily')"
                 class="py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-indigo-600 text-white shadow-2xs">
           <i class="fa-solid fa-table-cells"></i>
-          <span>Registro Mensual</span>
+          <span>Registro Semanal (L–V)</span>
         </button>
 
         <button id="tab-monthly" onclick="switchTab('monthly')"
@@ -137,23 +137,23 @@
   </header>
 
   <!-- Contenido Principal -->
-  <main class="max-w-[1600px] mx-auto px-2 sm:px-5 lg:px-7 py-3.5 flex-1 w-full">
+  <main class="max-w-[1700px] mx-auto px-2 sm:px-5 lg:px-7 py-3.5 flex-1 w-full">
 
-    <!-- VISTA 1: REGISTRO MENSUAL -->
+    <!-- VISTA 1: REGISTRO SEMANAL (LUNES A VIERNES) -->
     <section id="view-daily" class="space-y-3">
       <div class="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
           <span class="text-slate-700 flex items-center gap-1 mr-0.5">
-            <i class="fa-solid fa-palette text-indigo-600"></i> Leyenda:
+            <i class="fa-solid fa-palette text-indigo-600"></i> Puntuación por día (L–V):
           </span>
           <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200">
-            <strong class="px-1 rounded bg-emerald-600 text-white mr-1">Trab.</strong> Trabajar: 1 toque = +10 · 2 toques = −10 · 3 = 0
+            <strong class="px-1 rounded bg-emerald-600 text-white mr-1">Deb.</strong> Deberes: +10 / −10 (1 toque = +10 · 2 = −10 · 3 = 0)
           </span>
           <span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-900 border border-sky-200">
-            <strong class="px-1 rounded bg-sky-600 text-white mr-1">Comp.</strong> Comportamiento: botones −5 y +5
+            <strong class="px-1 rounded bg-sky-600 text-white mr-1">Est.</strong> Estudio: +15 / −15 (1 toque = +15 · 2 = −15 · 3 = 0)
           </span>
-          <span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200">
-            <strong class="px-1 rounded bg-amber-600 text-white mr-1">Extra</strong> Extra / Racha: botones −5 y +5
+          <span class="px-2 py-0.5 rounded-lg bg-violet-50 text-violet-900 border border-violet-200">
+            <strong class="px-1 rounded bg-violet-600 text-white mr-1">Ord.</strong> Orden y limpieza: +5 / −5 (1 toque = +5 · 2 = −5 · 3 = 0)
           </span>
         </div>
 
@@ -161,11 +161,11 @@
           <select id="week-filter" onchange="renderDailyTable()"
                   class="px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-[11px] font-bold outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
             <option value="all">Todas las semanas (S1–S5)</option>
-            <option value="1">Semana 1</option>
-            <option value="2">Semana 2</option>
-            <option value="3">Semana 3</option>
-            <option value="4">Semana 4</option>
-            <option value="5">Semana 5</option>
+            <option value="1">Semana 1 (L–V)</option>
+            <option value="2">Semana 2 (L–V)</option>
+            <option value="3">Semana 3 (L–V)</option>
+            <option value="4">Semana 4 (L–V)</option>
+            <option value="5">Semana 5 (L–V)</option>
           </select>
 
           <button onclick="confirmCloseMonth()"
@@ -181,23 +181,24 @@
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="bg-slate-800 text-white text-center font-display text-xs sm:text-sm">
-                <th rowspan="2" class="sticky left-0 z-20 bg-slate-900 text-left px-2 sm:px-2.5 py-2 min-w-[104px] sm:min-w-[155px] border-r border-slate-700 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.25)]">
+                <th rowspan="3" class="sticky left-0 z-20 bg-slate-900 text-left px-2 sm:px-2.5 py-2 min-w-[108px] sm:min-w-[155px] border-r border-slate-700 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.25)]">
                   Alumno/a (4t)
                 </th>
-                <th colspan="4" data-week-col="1" class="py-1 px-1 border-r border-slate-600 bg-blue-900/95">Sem 1</th>
-                <th colspan="4" data-week-col="2" class="py-1 px-1 border-r border-slate-600 bg-indigo-900/95">Sem 2</th>
-                <th colspan="4" data-week-col="3" class="py-1 px-1 border-r border-slate-600 bg-violet-900/95">Sem 3</th>
-                <th colspan="4" data-week-col="4" class="py-1 px-1 border-r border-slate-600 bg-teal-900/95">Sem 4</th>
-                <th colspan="4" data-week-col="5" class="py-1 px-1 border-r border-slate-600 bg-cyan-900/95">Sem 5</th>
-                <th rowspan="2" class="px-1.5 py-1 bg-amber-600 text-white min-w-[96px] border-r border-amber-500 text-[10px] leading-tight">
+                <th colspan="15" data-week-col="1" class="py-1 px-1 border-r border-slate-600 bg-blue-900/95">Semana 1 (L–V)</th>
+                <th colspan="15" data-week-col="2" class="py-1 px-1 border-r border-slate-600 bg-indigo-900/95">Semana 2 (L–V)</th>
+                <th colspan="15" data-week-col="3" class="py-1 px-1 border-r border-slate-600 bg-violet-900/95">Semana 3 (L–V)</th>
+                <th colspan="15" data-week-col="4" class="py-1 px-1 border-r border-slate-600 bg-teal-900/95">Semana 4 (L–V)</th>
+                <th colspan="15" data-week-col="5" class="py-1 px-1 border-r border-slate-600 bg-cyan-900/95">Semana 5 (L–V)</th>
+                <th rowspan="3" class="px-1.5 py-1 bg-amber-600 text-white min-w-[92px] border-r border-amber-500 text-[10px] leading-tight">
                   Extra / Racha<br><span class="text-[9px] font-sans font-normal text-amber-100">(−5 / +5)</span>
                 </th>
-                <th rowspan="2" class="sticky right-0 z-20 px-1.5 py-1 bg-indigo-700 text-white min-w-[78px] sm:min-w-[92px] border-l border-indigo-800 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.25)] text-[10px] leading-tight">
-                  Total Mes<br><span class="text-[9px] font-sans font-normal text-indigo-100">(Fijo)</span>
+                <th rowspan="3" class="sticky right-0 z-20 px-1.5 py-1 bg-indigo-700 text-white min-w-[78px] sm:min-w-[92px] border-l border-indigo-800 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.25)] text-[10px] leading-tight">
+                  Total Mes<br><span class="text-[9px] font-sans font-normal text-indigo-100">(Obj. 130p)</span>
                 </th>
-                <th rowspan="2" class="px-1.5 py-1 bg-slate-800 text-slate-300 w-12 text-[10px]">Edit</th>
+                <th rowspan="3" class="px-1.5 py-1 bg-slate-800 text-slate-300 w-12 text-[10px]">Edit</th>
               </tr>
-              <tr id="session-subheaders-row" class="bg-slate-700 text-slate-100 text-[9px] font-semibold"></tr>
+              <tr id="day-headers-row" class="bg-slate-750 bg-slate-700 text-amber-200 text-[10px] font-bold"></tr>
+              <tr id="criteria-subheaders-row" class="bg-slate-700/95 text-slate-100 text-[9px] font-semibold"></tr>
             </thead>
             <tbody id="daily-tbody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
           </table>
@@ -205,7 +206,7 @@
 
         <div id="empty-students-banner" class="hidden px-4 py-6 text-center bg-slate-50/70 border-t border-slate-100">
           <p class="font-display text-sm font-bold text-slate-700">Aún no hay alumnos añadidos en Liga 4t</p>
-          <p class="text-xs text-slate-500 mt-1">Escribe un nombre abajo o pulsa «Añadir alumnos» para empezar el registro mensual.</p>
+          <p class="text-xs text-slate-500 mt-1">Escribe un nombre abajo o pulsa «Añadir alumnos» para empezar el registro semanal de lunes a viernes.</p>
         </div>
 
         <div class="bg-slate-50 border-t border-slate-200 px-3 py-2 flex flex-col sm:flex-row items-center justify-between gap-2">
@@ -226,6 +227,66 @@
           </button>
         </div>
       </div>
+
+      <!-- Leyenda inferior con niveles de progreso, emojis y objetivo mínimo 130p -->
+      <div class="bg-white rounded-2xl border-2 border-indigo-200 p-3 shadow-2xs space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold">
+              <i class="fa-solid fa-bullseye"></i>
+            </span>
+            <div>
+              <p class="font-display text-xs sm:text-sm font-bold text-slate-900">
+                Leyenda · Objetivo mínimo: 130p
+              </p>
+              <p class="text-[11px] text-slate-600">
+                Deberes: +10 / −10 p · Estudio: +15 / −15 p · Orden y limpieza: +5 / −5 p (Registro semanal de lunes a viernes)
+              </p>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-display font-bold">
+            Objetivo mínimo: 130p
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-[11px]">
+          <div class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-base">🌱</span>
+            <div>
+              <div class="font-bold text-slate-800">Principiante</div>
+              <div class="text-slate-500">0–19 puntos</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 p-2 rounded-xl bg-sky-50/70 border border-sky-200">
+            <span class="text-base">⚡</span>
+            <div>
+              <div class="font-bold text-sky-900">Nivel Aprendiz</div>
+              <div class="text-sky-700">20–59 puntos</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 p-2 rounded-xl bg-indigo-50/70 border border-indigo-200">
+            <span class="text-base">🚀</span>
+            <div>
+              <div class="font-bold text-indigo-900">Nivel Avance</div>
+              <div class="text-indigo-700">60–99 puntos</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 p-2 rounded-xl bg-amber-50/70 border border-amber-200">
+            <span class="text-base">🔥</span>
+            <div>
+              <div class="font-bold text-amber-900">Nivel Constancia</div>
+              <div class="text-amber-700">100–129 puntos</div>
+            </div>
+          </div>
+          <div class="col-span-2 sm:col-span-1 flex items-center gap-2 p-2 rounded-xl bg-emerald-50/80 border border-emerald-300">
+            <span class="text-base">🏆</span>
+            <div>
+              <div class="font-bold text-emerald-900">Objetivo 130p+</div>
+              <div class="text-emerald-700">130 puntos o más</div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- VISTA 2: CLASIFICACIÓN DEL MES -->
@@ -234,7 +295,7 @@
         <button onclick="switchTab('daily')"
                 class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
           <i class="fa-solid fa-arrow-left text-indigo-600"></i>
-          <span>Volver al Registro Mensual</span>
+          <span>Volver al Registro Semanal (L–V)</span>
         </button>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -257,7 +318,7 @@
             Podio Mensual · 4t
           </span>
           <h2 class="font-display text-xl sm:text-2xl font-bold">Campeones del Mes · 4t</h2>
-          <p class="text-xs text-indigo-100 mt-0.5">Objetivo mensual: 130 puntos · Máximo mensual: 150 puntos</p>
+          <p class="text-xs text-indigo-100 mt-0.5">Objetivo mínimo: 130p · Deberes (±10) · Estudio (±15) · Orden y limpieza (±5)</p>
         </div>
         <div id="monthly-podium" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end max-w-4xl mx-auto"></div>
       </div>
@@ -265,7 +326,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <h3 class="font-display text-base font-bold text-slate-800">Clasificación Mensual Completa · 4t</h3>
-          <span class="text-xs font-semibold text-slate-500">Meta: 130 p</span>
+          <span class="text-xs font-semibold text-slate-500">Objetivo mínimo: 130p</span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
@@ -273,9 +334,9 @@
               <tr class="bg-slate-100/70 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
                 <th class="py-2.5 px-3 font-bold w-16 text-center">Puesto</th>
                 <th class="py-2.5 px-3 font-bold">Alumno / a</th>
-                <th class="py-2.5 px-3 font-bold text-center">Sesiones (trab / comp)</th>
+                <th class="py-2.5 px-3 font-bold text-center">Desglose (Deb / Est / Ord)</th>
                 <th class="py-2.5 px-3 font-bold">Nivel Mes</th>
-                <th class="py-2.5 px-3 font-bold min-w-[170px]">Progreso (130 p)</th>
+                <th class="py-2.5 px-3 font-bold min-w-[170px]">Progreso (Obj. 130p)</th>
                 <th class="py-2.5 px-4 font-bold text-right">Total Mes</th>
               </tr>
             </thead>
@@ -291,7 +352,7 @@
         <button onclick="switchTab('daily')"
                 class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
           <i class="fa-solid fa-arrow-left text-indigo-600"></i>
-          <span>Volver al Registro Mensual</span>
+          <span>Volver al Registro Semanal (L–V)</span>
         </button>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -344,9 +405,11 @@
 
   </main>
 
-  <footer class="max-w-7xl mx-auto px-4 py-3 text-center text-[11px] text-slate-400 flex items-center justify-center gap-2">
+  <footer class="max-w-7xl mx-auto px-4 py-3 text-center text-[11px] text-slate-400 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2">
+    <span>Leyenda: Objetivo mínimo 130p</span>
+    <span class="hidden sm:inline">·</span>
     <span>Sincronización activa entre móvil y web</span>
-    <span>·</span>
+    <span class="hidden sm:inline">·</span>
     <span id="sync-status-badge" class="inline-flex items-center gap-1 text-indigo-600/90 font-medium select-none">
       <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
       <span id="sync-status-label">Conectando...</span>
@@ -489,7 +552,7 @@
       measurementId: "G-CL6PXX9DN8"
     };
 
-    const DOC_4T_ID = "aula_MariAyKankeL10_liga_4t";
+    const DOC_4T_ID = "aula_MariAyKankeL10_liga_4t_lv";
     const fbApp = initializeApp(firebaseConfig);
     const fbAuth = getAuth(fbApp);
     const fbDb = getFirestore(fbApp);
@@ -527,7 +590,7 @@
       try {
         const payload = {
           updatedAt: Date.now(),
-          blockLabel: appState.blockLabel || "Diciembre · 5 Semanas 4t",
+          blockLabel: appState.blockLabel || "Diciembre · Semanas 4t (L–V)",
           logoDataUrl: appState.logoDataUrl || "",
           privacyMode: !!appState.privacyMode,
           students: Array.isArray(appState.students) ? appState.students : []
@@ -557,7 +620,6 @@
       const remoteUpdatedAt = Number(remote.updatedAt) || 0;
       const localUpdatedAt = Number(appState.updatedAt) || 0;
 
-      // Actualiza en el móvil y en la web siempre que haya datos remotos o el cambio remoto sea más reciente
       if (remote.students.length > 0 || localStudents.length === 0 || remoteUpdatedAt >= localUpdatedAt) {
         appState.students = remote.students;
         appState.updatedAt = remoteUpdatedAt || Date.now();
@@ -609,7 +671,6 @@
       });
     }
 
-    // Refresca al volver a abrir o enfocar la pestaña en el móvil
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && fbUser) {
         listen4tFirebase();
@@ -629,25 +690,41 @@
   </script>
 
   <script>
-    const STORAGE_KEY = 'liga_4t_v1';
+    const STORAGE_KEY = 'liga_4t_lv_v1';
     const MONTHLY_GOAL = 130;
     const MONTHLY_MAX = 150;
-    const SESSIONS = [
-      { key: 's1_a', week: 1, shortHeader: 'S1 · A' },
-      { key: 's1_b', week: 1, shortHeader: 'S1 · B' },
-      { key: 's2_a', week: 2, shortHeader: 'S2 · A' },
-      { key: 's2_b', week: 2, shortHeader: 'S2 · B' },
-      { key: 's3_a', week: 3, shortHeader: 'S3 · A' },
-      { key: 's3_b', week: 3, shortHeader: 'S3 · B' },
-      { key: 's4_a', week: 4, shortHeader: 'S4 · A' },
-      { key: 's4_b', week: 4, shortHeader: 'S4 · B' },
-      { key: 's5_a', week: 5, shortHeader: 'S5 · A' },
-      { key: 's5_b', week: 5, shortHeader: 'S5 · B' }
+
+    // Puntuaciones por criterio (1 toque = +pts, 2 toques = -pts, 3 toques = 0)
+    const CRITERIA_CONFIG = {
+      deb: { label: 'Deb.', title: 'Deberes (+10 / −10 / 0)', pts: 10 },
+      est: { label: 'Est.', title: 'Estudio (+15 / −15 / 0)', pts: 15 },
+      ord: { label: 'Ord.', title: 'Orden y limpieza (+5 / −5 / 0)', pts: 5 }
+    };
+
+    const WEEKDAYS = [
+      { code: 'l', label: 'Lun' },
+      { code: 'm', label: 'Mar' },
+      { code: 'x', label: 'Mié' },
+      { code: 'j', label: 'Jue' },
+      { code: 'v', label: 'Vie' }
     ];
+
+    // 5 semanas x 5 días (Lunes a Viernes) = 25 días lectivos semanales
+    const DAY_SLOTS = [];
+    for (let w = 1; w <= 5; w++) {
+      WEEKDAYS.forEach(d => {
+        DAY_SLOTS.push({
+          key: `s${w}_${d.code}`,
+          week: w,
+          dayLabel: d.label,
+          shortHeader: `Sem ${w} · ${d.label}`
+        });
+      });
+    }
 
     let appState = {
       currentTab: 'daily',
-      blockLabel: 'Diciembre · 5 Semanas 4t',
+      blockLabel: 'Diciembre · Semanas 4t (L–V)',
       logoDataUrl: '',
       privacyMode: false,
       updatedAt: 0,
@@ -656,10 +733,10 @@
 
     let confirmCallback = null;
 
-    function createEmptySessions() {
+    function createEmptyDays() {
       const map = {};
-      SESSIONS.forEach(s => {
-        map[s.key] = { trab: 0, compPts: 0 };
+      DAY_SLOTS.forEach(slot => {
+        map[slot.key] = { deb: 0, est: 0, ord: 0 };
       });
       return map;
     }
@@ -668,7 +745,7 @@
       return {
         id: `stu4t_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
         name: String(name || '').trim(),
-        sessions: createEmptySessions(),
+        days: createEmptyDays(),
         extraAdjust: 0,
         pastGeneralPoints: 0
       };
@@ -701,25 +778,31 @@
     }
 
     function getStudentMetrics(student) {
-      let posTrab = 0;
-      let trabPoints = 0;
-      let compTotal = 0;
-      SESSIONS.forEach(s => {
-        const cell = (student.sessions && student.sessions[s.key]) || { trab: 0, compPts: 0 };
-        const trabVal = Number(cell.trab) || 0;
-        if (trabVal === 1) {
-          posTrab++;
-          trabPoints += 10;
-        } else if (trabVal === -1) {
-          trabPoints -= 10;
-        }
-        compTotal += Number(cell.compPts) || 0;
+      let debPoints = 0;
+      let estPoints = 0;
+      let ordPoints = 0;
+
+      DAY_SLOTS.forEach(slot => {
+        const cell = (student.days && student.days[slot.key]) || { deb: 0, est: 0, ord: 0 };
+        debPoints += (Number(cell.deb) || 0) * CRITERIA_CONFIG.deb.pts;
+        estPoints += (Number(cell.est) || 0) * CRITERIA_CONFIG.est.pts;
+        ordPoints += (Number(cell.ord) || 0) * CRITERIA_CONFIG.ord.pts;
       });
+
       const extraAdjust = Number(student.extraAdjust) || 0;
-      const monthlyPoints = trabPoints + compTotal + extraAdjust;
+      const monthlyPoints = debPoints + estPoints + ordPoints + extraAdjust;
       const goalMet = monthlyPoints >= MONTHLY_GOAL;
       const generalPoints = (Number(student.pastGeneralPoints) || 0) + monthlyPoints;
-      return { posTrab, trabPoints, compTotal, extraAdjust, monthlyPoints, goalMet, generalPoints };
+
+      return {
+        debPoints,
+        estPoints,
+        ordPoints,
+        extraAdjust,
+        monthlyPoints,
+        goalMet,
+        generalPoints
+      };
     }
 
     function getMonthlyLevel(pts) {
@@ -756,23 +839,13 @@
       renderAll();
     }
 
-    function cycleSessionTrab(studentId, sessionKey) {
+    function cycleDayCriterion(studentId, dayKey, critKey) {
       const s = appState.students.find(x => x.id === studentId);
-      if (!s) return;
-      s.sessions = s.sessions || createEmptySessions();
-      s.sessions[sessionKey] = s.sessions[sessionKey] || { trab: 0, compPts: 0 };
-      const cur = Number(s.sessions[sessionKey].trab) || 0;
-      s.sessions[sessionKey].trab = cur === 0 ? 1 : (cur === 1 ? -1 : 0);
-      saveState();
-      renderAll();
-    }
-
-    function changeSessionComp(studentId, sessionKey, delta) {
-      const s = appState.students.find(x => x.id === studentId);
-      if (!s) return;
-      s.sessions = s.sessions || createEmptySessions();
-      s.sessions[sessionKey] = s.sessions[sessionKey] || { trab: 0, compPts: 0 };
-      s.sessions[sessionKey].compPts = (Number(s.sessions[sessionKey].compPts) || 0) + Number(delta);
+      if (!s || !CRITERIA_CONFIG[critKey]) return;
+      s.days = s.days || createEmptyDays();
+      s.days[dayKey] = s.days[dayKey] || { deb: 0, est: 0, ord: 0 };
+      const cur = Number(s.days[dayKey][critKey]) || 0;
+      s.days[dayKey][critKey] = cur === 0 ? 1 : (cur === 1 ? -1 : 0);
       saveState();
       renderAll();
     }
@@ -930,28 +1003,45 @@
       return div.innerHTML;
     }
 
-    function renderSessionSubheaders(weekFilter) {
-      const row = document.getElementById('session-subheaders-row');
-      if (!row) return;
-      row.innerHTML = '';
-      SESSIONS.forEach(s => {
-        const hidden = (weekFilter !== 'all' && String(s.week) !== String(weekFilter)) ? 'hidden' : '';
-        const thTrab = document.createElement('th');
-        thTrab.className = `py-1 px-0.5 border-r border-slate-600/70 bg-slate-700 leading-tight w-[52px] min-w-[52px] max-w-[52px] ${hidden}`;
-        thTrab.innerHTML = `<div class="text-[9px] font-bold text-emerald-200">Trab.</div>`;
-        row.appendChild(thTrab);
+    function renderDayAndCriteriaSubheaders(weekFilter) {
+      const dayRow = document.getElementById('day-headers-row');
+      const critRow = document.getElementById('criteria-subheaders-row');
+      if (!dayRow || !critRow) return;
+      dayRow.innerHTML = '';
+      critRow.innerHTML = '';
 
-        const thComp = document.createElement('th');
-        thComp.className = `py-1 px-0.5 border-r border-slate-600 bg-slate-700/95 leading-tight w-[72px] min-w-[72px] max-w-[72px] ${hidden}`;
-        thComp.innerHTML = `<div class="text-[9px] font-bold text-sky-200">Comp.</div>`;
-        row.appendChild(thComp);
+      DAY_SLOTS.forEach(slot => {
+        const hidden = (weekFilter !== 'all' && String(slot.week) !== String(weekFilter)) ? 'hidden' : '';
+
+        const thDay = document.createElement('th');
+        thDay.colSpan = 3;
+        thDay.className = `py-0.5 px-0.5 border-r border-slate-600 bg-slate-750 bg-slate-700/90 text-center leading-tight ${hidden}`;
+        thDay.textContent = slot.dayLabel;
+        dayRow.appendChild(thDay);
+
+        const thDeb = document.createElement('th');
+        thDeb.className = `py-1 px-0.5 border-r border-slate-600/70 bg-slate-700 leading-tight w-[44px] min-w-[44px] ${hidden}`;
+        thDeb.innerHTML = `<div class="text-[8px] font-bold text-emerald-200">Deb.</div>`;
+        critRow.appendChild(thDeb);
+
+        const thEst = document.createElement('th');
+        thEst.className = `py-1 px-0.5 border-r border-slate-600/70 bg-slate-700 leading-tight w-[44px] min-w-[44px] ${hidden}`;
+        thEst.innerHTML = `<div class="text-[8px] font-bold text-sky-200">Est.</div>`;
+        critRow.appendChild(thEst);
+
+        const thOrd = document.createElement('th');
+        thOrd.className = `py-1 px-0.5 border-r border-slate-600 bg-slate-700/95 leading-tight w-[44px] min-w-[44px] ${hidden}`;
+        thOrd.innerHTML = `<div class="text-[8px] font-bold text-violet-200">Ord.</div>`;
+        critRow.appendChild(thOrd);
       });
     }
 
-    function getTrabajarStyle(val) {
+    function getCriterionStyle(val, critKey) {
       if (val === 1) return 'bg-emerald-600 text-white border-emerald-700 shadow-2xs';
       if (val === -1) return 'bg-rose-600 text-white border-rose-700 shadow-2xs';
-      return 'bg-emerald-50/90 hover:bg-emerald-100 text-emerald-900 border-emerald-300';
+      if (critKey === 'est') return 'bg-sky-50/90 hover:bg-sky-100 text-sky-900 border-sky-200';
+      if (critKey === 'ord') return 'bg-violet-50/90 hover:bg-violet-100 text-violet-900 border-violet-200';
+      return 'bg-emerald-50/90 hover:bg-emerald-100 text-emerald-900 border-emerald-200';
     }
 
     function renderAll() {
@@ -968,7 +1058,7 @@
         else th.classList.add('hidden');
       });
 
-      renderSessionSubheaders(weekFilter);
+      renderDayAndCriteriaSubheaders(weekFilter);
       const tbody = document.getElementById('daily-tbody');
       tbody.innerHTML = '';
 
@@ -987,42 +1077,29 @@
           ? 'bg-emerald-50/45 hover:bg-emerald-100/45 transition-colors'
           : 'hover:bg-slate-50/80 transition-colors';
 
-        let sessionCellsHtml = '';
-        SESSIONS.forEach(s => {
-          const hiddenCls = (weekFilter === 'all' || weekFilter === String(s.week)) ? '' : 'hidden';
-          const cell = (student.sessions && student.sessions[s.key]) || { trab: 0, compPts: 0 };
-          const trabVal = cell.trab || 0;
-          const trabStyle = getTrabajarStyle(trabVal);
-          const trabText = trabVal === 1 ? '+10' : (trabVal === -1 ? '−10' : '0');
-          const compPts = Number(cell.compPts) || 0;
-          const compLabel = compPts > 0 ? `+${compPts}` : `${compPts}`;
+        let dayCellsHtml = '';
+        DAY_SLOTS.forEach(slot => {
+          const hiddenCls = (weekFilter === 'all' || weekFilter === String(slot.week)) ? '' : 'hidden';
+          const cell = (student.days && student.days[slot.key]) || { deb: 0, est: 0, ord: 0 };
 
-          sessionCellsHtml += `
-            <td class="py-1 px-0.5 text-center border-r border-slate-100 bg-emerald-50/20 w-[52px] min-w-[52px] ${hiddenCls}">
-              <button onclick="cycleSessionTrab('${student.id}', '${s.key}')"
-                      title="${s.shortHeader} · Trab.: 1 toque = +10, 2 toques = −10, 3 toques = 0"
-                      class="habit-btn w-11 h-7 rounded-md border font-display font-bold text-[10px] leading-none inline-flex items-center justify-center cursor-pointer ${trabStyle}">
-                ${trabText}
-              </button>
-            </td>
-            <td class="py-1 px-0.5 text-center border-r border-slate-200/80 bg-sky-50/20 w-[72px] min-w-[72px] ${hiddenCls}">
-              <div class="inline-flex items-center justify-center gap-0.5 bg-white/90 border border-sky-200 rounded-md px-0.5 py-0.5">
-                <button onclick="changeSessionComp('${student.id}', '${s.key}', -5)"
-                        title="${s.shortHeader} · Comp. −5"
-                        class="habit-btn w-4 h-5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 font-display font-bold text-[9px] leading-none flex items-center justify-center cursor-pointer">
-                  −5
+          ['deb', 'est', 'ord'].forEach((critKey, cIdx) => {
+            const cfg = CRITERIA_CONFIG[critKey];
+            const val = Number(cell[critKey]) || 0;
+            const pts = cfg.pts;
+            const text = val === 1 ? `+${pts}` : (val === -1 ? `−${pts}` : '0');
+            const style = getCriterionStyle(val, critKey);
+            const borderCls = cIdx === 2 ? 'border-r border-slate-200/80' : 'border-r border-slate-100';
+
+            dayCellsHtml += `
+              <td class="py-1 px-0.5 text-center ${borderCls} w-[44px] min-w-[44px] ${hiddenCls}">
+                <button onclick="cycleDayCriterion('${student.id}', '${slot.key}', '${critKey}')"
+                        title="${slot.shortHeader} · ${cfg.title}"
+                        class="habit-btn w-9 h-7 rounded-md border font-display font-bold text-[10px] leading-none inline-flex items-center justify-center cursor-pointer ${style}">
+                  ${text}
                 </button>
-                <span class="min-w-[20px] font-display font-bold text-[11px] text-sky-950 leading-none">
-                  ${compLabel}
-                </span>
-                <button onclick="changeSessionComp('${student.id}', '${s.key}', 5)"
-                        title="${s.shortHeader} · Comp. +5"
-                        class="habit-btn w-4 h-5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-display font-bold text-[9px] leading-none flex items-center justify-center cursor-pointer">
-                  +5
-                </button>
-              </div>
-            </td>
-          `;
+              </td>
+            `;
+          });
         });
 
         tr.innerHTML = `
@@ -1031,14 +1108,14 @@
               <div class="flex items-center gap-1 flex-wrap leading-tight">
                 <span class="text-[10px] font-extrabold text-slate-400">${idx + 1}.</span>
                 <span class="text-xs">${escapeHtml(displayName)}</span>
-                ${m.goalMet ? '<span class="text-[9px] px-1 py-0.2 rounded-full bg-emerald-500 text-white font-bold">Obj</span>' : ''}
+                ${m.goalMet ? '<span class="text-[9px] px-1 py-0.2 rounded-full bg-emerald-500 text-white font-bold">130p</span>' : ''}
               </div>
               <span title="${lvl.label}" class="inline-flex items-center justify-center w-5 h-5 rounded-lg border text-xs shrink-0 ${lvl.badge}">
                 ${lvl.emoji}
               </span>
             </div>
           </td>
-          ${sessionCellsHtml}
+          ${dayCellsHtml}
           <td class="py-1.5 px-1 text-center bg-amber-50/40 border-r border-amber-200">
             <div class="inline-flex items-center justify-center gap-0.5">
               <button onclick="changeExtraAdjust('${student.id}', -5)" title="Restar 5 a Extra / Racha"
@@ -1139,8 +1216,9 @@
           <td class="py-2.5 px-3 text-center">${badge}</td>
           <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(formatDisplayName(student.name))}</td>
           <td class="py-2.5 px-3 text-center text-xs font-bold">
-            <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">Trab.:${m.posTrab}/10</span>
-            <span class="px-1.5 py-0.5 rounded ml-1 bg-sky-100 text-sky-800">Comp.:${m.compTotal >= 0 ? '+' + m.compTotal : m.compTotal}p</span>
+            <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">Deb:${m.debPoints >= 0 ? '+' + m.debPoints : m.debPoints}p</span>
+            <span class="px-1.5 py-0.5 rounded ml-1 bg-sky-100 text-sky-800">Est:${m.estPoints >= 0 ? '+' + m.estPoints : m.estPoints}p</span>
+            <span class="px-1.5 py-0.5 rounded ml-1 bg-violet-100 text-violet-800">Ord:${m.ordPoints >= 0 ? '+' + m.ordPoints : m.ordPoints}p</span>
           </td>
           <td class="py-2.5 px-3">
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border ${lvl.badge}">
@@ -1157,7 +1235,7 @@
           </td>
           <td class="py-2.5 px-4 text-right">
             <span class="font-display font-extrabold text-base ${m.goalMet ? 'text-emerald-600' : 'text-slate-800'}">${m.monthlyPoints}</span>
-            <span class="text-xs text-slate-400 font-semibold">/ ${MONTHLY_MAX} p</span>
+            <span class="text-xs text-slate-400 font-semibold">/ ${MONTHLY_GOAL}p mín.</span>
           </td>
         `;
         tbody.appendChild(tr);
@@ -1267,14 +1345,14 @@
     function confirmCloseMonth() {
       openConfirmModal({
         title: '¿Cerrar mes en 4t?',
-        desc: 'Los puntos del mes se sumarán a la Clasificación General y las casillas de las 5 semanas volverán a 0.',
+        desc: 'Los puntos del mes se sumarán a la Clasificación General y las casillas de lunes a viernes volverán a 0.',
         confirmText: 'Sí, nuevo mes',
         confirmCls: 'bg-amber-500 hover:bg-amber-600',
         onConfirm: () => {
           appState.students.forEach(s => {
             const m = getStudentMetrics(s);
             s.pastGeneralPoints = m.generalPoints;
-            s.sessions = createEmptySessions();
+            s.days = createEmptyDays();
             s.extraAdjust = 0;
           });
           saveState();
@@ -1293,7 +1371,7 @@
         onConfirm: () => {
           appState.students.forEach(s => {
             s.pastGeneralPoints = 0;
-            s.sessions = createEmptySessions();
+            s.days = createEmptyDays();
             s.extraAdjust = 0;
           });
           saveState();
@@ -1396,15 +1474,16 @@
 
     function exportCSV() {
       let csv = '\uFEFF';
-      csv += 'Grupo;Bloque;Alumno/a;Trabajar;Comportamiento;Extra / Racha;Total Mes;Total General\n';
+      csv += 'Grupo;Bloque;Alumno/a;Deberes;Estudio;Orden y limpieza;Extra / Racha;Total Mes;Total General\n';
       appState.students.forEach(s => {
         const m = getStudentMetrics(s);
         csv += [
           '"4t"',
           `"${String(appState.blockLabel || '').replace(/"/g, '""')}"`,
           `"${s.name.replace(/"/g, '""')}"`,
-          m.trabPoints,
-          m.compTotal,
+          m.debPoints,
+          m.estPoints,
+          m.ordPoints,
           m.extraAdjust,
           m.monthlyPoints,
           m.generalPoints
@@ -1414,7 +1493,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'liga_4t.csv';
+      a.download = 'liga_4t_lv.csv';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1443,9 +1522,9 @@
       loadState();
       const blockInput = document.getElementById('block-label-input');
       if (blockInput) {
-        blockInput.value = appState.blockLabel || 'Diciembre · 5 Semanas 4t';
+        blockInput.value = appState.blockLabel || 'Diciembre · Semanas 4t (L–V)';
         blockInput.addEventListener('change', (e) => {
-          appState.blockLabel = e.target.value.trim() || 'Diciembre · 5 Semanas 4t';
+          appState.blockLabel = e.target.value.trim() || 'Diciembre · Semanas 4t (L–V)';
           saveState();
         });
       }
