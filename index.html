@@ -55,9 +55,6 @@
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
-  <!-- Input oculto para importar copia de seguridad JSON -->
-  <input type="file" id="json-import-input" accept="application/json,.json" class="hidden" onchange="handleJsonImport(event)" />
-
   <!-- Cabecera Principal -->
   <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
     <div class="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-2.5">
@@ -97,6 +94,13 @@
 
         <!-- Utilidades -->
         <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="openCalendarModal()" id="btn-calendar"
+                  title="Elegir semana del mes con sus días reales de lunes a viernes"
+                  class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer">
+            <i class="fa-solid fa-calendar-days text-indigo-600"></i>
+            <span id="calendar-btn-text">Calendario</span>
+          </button>
+
           <button onclick="togglePrivacyMode()" id="btn-privacy"
                   title="Mostrar solo las 2 primeras letras de cada nombre"
                   class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer">
@@ -157,10 +161,11 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
-          <span id="current-week-pill"
-                class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-900 text-[11px] font-display font-bold">
+          <button onclick="openCalendarModal()" id="current-week-pill"
+                  title="Pulsa para elegir otra semana del mes"
+                  class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-[11px] font-display font-bold transition cursor-pointer">
             Semana 1 (L–V)
-          </span>
+          </button>
 
           <button onclick="confirmNextWeek()"
                   class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
@@ -419,6 +424,48 @@
 
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
+  <!-- Modal Calendario de Semanas del Mes (L–V) -->
+  <div id="calendar-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-slate-200 animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm">
+            <i class="fa-solid fa-calendar-days"></i>
+          </div>
+          <div>
+            <h3 class="font-display text-base font-bold text-slate-900">Calendario semanal (L–V)</h3>
+            <p class="text-[11px] text-slate-500">Elige el mes y la semana con sus días reales del calendario</p>
+          </div>
+        </div>
+        <button onclick="closeCalendarModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2 mb-3">
+        <button type="button" onclick="shiftCalendarMonth(-1)"
+                class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <div id="calendar-month-title" class="font-display text-sm font-bold text-slate-800 capitalize">
+          Diciembre 2026
+        </div>
+        <button type="button" onclick="shiftCalendarMonth(1)"
+                class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+
+      <div id="calendar-weeks-list" class="space-y-2 max-h-80 overflow-y-auto pr-0.5"></div>
+
+      <div class="flex justify-end mt-4">
+        <button onclick="closeCalendarModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Confirmación -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 animate-pop">
@@ -565,6 +612,7 @@
         const payload = {
           updatedAt: ts,
           currentWeek: Number(appState.currentWeek) || 1,
+          selectedWeekRange: appState.selectedWeekRange || null,
           blockLabel: appState.blockLabel || "Semana actual 4t (L–V)",
           logoDataUrl: appState.logoDataUrl || "",
           privacyMode: !!appState.privacyMode,
@@ -620,6 +668,9 @@
           appState.updatedAt = remoteTs || Date.now();
           if (remote.currentWeek) {
             appState.currentWeek = Number(remote.currentWeek) || 1;
+          }
+          if (remote.selectedWeekRange !== undefined) {
+            appState.selectedWeekRange = remote.selectedWeekRange;
           }
           if (remote.blockLabel) {
             appState.blockLabel = remote.blockLabel;
@@ -677,9 +728,61 @@
       shortHeader: d.label
     }));
 
+    // Sonidos de botón (Web Audio API): verde positivo / rojo negativo
+    let audioCtx = null;
+    function playScoreSound(toneType) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        if (toneType === 'positive') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.14);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        } else if (toneType === 'negative') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(293.66, now);
+          osc.frequency.exponentialRampToValueAtTime(164.81, now + 0.18);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.21);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(392.0, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.07, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        }
+      } catch (e) {}
+    }
+
     let appState = {
       currentTab: 'daily',
       currentWeek: 1,
+      selectedWeekRange: null,
       blockLabel: 'Semana actual 4t (L–V)',
       logoDataUrl: '',
       privacyMode: false,
@@ -687,6 +790,8 @@
       students: []
     };
 
+    let calendarCursorYear = new Date().getFullYear();
+    let calendarCursorMonth = new Date().getMonth();
     let confirmCallback = null;
 
     function createEmptyDays() {
@@ -785,6 +890,149 @@
       }
     }
 
+    // Calcula las semanas (L–V) que tocan los días de un mes concreto
+    function getMonthWeekRanges(year, monthIndex) {
+      const firstDay = new Date(year, monthIndex, 1);
+      const lastDay = new Date(year, monthIndex + 1, 0);
+      const ranges = [];
+
+      // Retrocedemos al lunes de la semana donde empieza el día 1 del mes
+      const startDow = firstDay.getDay(); // 0=Dom, 1=Lun...
+      const diffToMonday = startDow === 0 ? -6 : 1 - startDow;
+      let cursor = new Date(year, monthIndex, 1 + diffToMonday);
+      let weekNum = 1;
+
+      while (cursor <= lastDay) {
+        const weekDays = [];
+        for (let i = 0; i < 5; i++) {
+          const d = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + i);
+          weekDays.push({
+            dayNumber: d.getDate(),
+            monthIndex: d.getMonth(),
+            year: d.getFullYear(),
+            inSelectedMonth: d.getMonth() === monthIndex && d.getFullYear() === year,
+            shortDate: `${d.getDate()}/${d.getMonth() + 1}`
+          });
+        }
+        if (weekDays.some(wd => wd.inSelectedMonth)) {
+          const inMonthDays = weekDays.filter(wd => wd.inSelectedMonth);
+          const firstIn = inMonthDays[0];
+          const lastIn = inMonthDays[inMonthDays.length - 1];
+          const monthShort = new Date(year, monthIndex, 1).toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
+          ranges.push({
+            weekNumber: weekNum,
+            year,
+            monthIndex,
+            days: weekDays,
+            rangeText: `${firstIn.dayNumber}–${lastIn.dayNumber} ${monthShort}`,
+            fullLabel: `Sem ${weekNum} (${firstIn.dayNumber}–${lastIn.dayNumber} ${monthShort})`
+          });
+          weekNum++;
+        }
+        cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 7);
+      }
+      return ranges;
+    }
+
+    function openCalendarModal() {
+      const baseDate = (appState.selectedWeekRange && typeof appState.selectedWeekRange.year === 'number' && typeof appState.selectedWeekRange.monthIndex === 'number')
+        ? new Date(appState.selectedWeekRange.year, appState.selectedWeekRange.monthIndex, 1)
+        : new Date();
+      calendarCursorYear = baseDate.getFullYear();
+      calendarCursorMonth = baseDate.getMonth();
+      renderCalendarModal();
+      const modal = document.getElementById('calendar-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCalendarModal() {
+      const modal = document.getElementById('calendar-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function shiftCalendarMonth(delta) {
+      const d = new Date(calendarCursorYear, calendarCursorMonth + Number(delta), 1);
+      calendarCursorYear = d.getFullYear();
+      calendarCursorMonth = d.getMonth();
+      renderCalendarModal();
+    }
+
+    function renderCalendarModal() {
+      const titleEl = document.getElementById('calendar-month-title');
+      const listEl = document.getElementById('calendar-weeks-list');
+      if (!titleEl || !listEl) return;
+
+      const monthLabel = new Date(calendarCursorYear, calendarCursorMonth, 1)
+        .toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+      titleEl.textContent = monthLabel;
+
+      const ranges = getMonthWeekRanges(calendarCursorYear, calendarCursorMonth);
+      listEl.innerHTML = '';
+
+      ranges.forEach(r => {
+        const isSelected = !!(
+          appState.selectedWeekRange &&
+          appState.selectedWeekRange.year === r.year &&
+          appState.selectedWeekRange.monthIndex === r.monthIndex &&
+          appState.selectedWeekRange.weekNumber === r.weekNumber
+        );
+
+        const dayPills = r.days.map((wd, idx) => {
+          const dayName = WEEKDAYS[idx].label;
+          const dimCls = wd.inSelectedMonth
+            ? 'bg-white text-slate-800 border-slate-200 font-bold'
+            : 'bg-slate-100/70 text-slate-400 border-slate-200/70';
+          return `
+            <div class="px-2 py-1 rounded-lg border text-[10px] text-center ${dimCls}">
+              <div class="text-[9px] uppercase opacity-75">${dayName}</div>
+              <div>${wd.dayNumber}</div>
+            </div>
+          `;
+        }).join('');
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectCalendarWeek(r);
+        btn.className = `w-full text-left p-3 rounded-xl border transition cursor-pointer ${
+          isSelected
+            ? 'bg-indigo-50/90 border-indigo-400 ring-2 ring-indigo-300/60'
+            : 'bg-white hover:bg-slate-50 border-slate-200'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="font-display text-xs sm:text-sm font-bold text-indigo-950">
+              Semana ${r.weekNumber} · ${r.rangeText}
+            </span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+              isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+            }">
+              ${isSelected ? 'Activa' : 'Elegir semana'}
+            </span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5">${dayPills}</div>
+        `;
+        listEl.appendChild(btn);
+      });
+    }
+
+    function selectCalendarWeek(rangeObj) {
+      appState.selectedWeekRange = rangeObj;
+      appState.currentWeek = rangeObj.weekNumber;
+      const monthName = new Date(rangeObj.year, rangeObj.monthIndex, 1)
+        .toLocaleDateString('es-ES', { month: 'long' });
+      const capMonth = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+      appState.blockLabel = `${capMonth} · ${rangeObj.fullLabel}`;
+      const blkInp = document.getElementById('block-label-input');
+      if (blkInp) blkInp.value = appState.blockLabel;
+      playScoreSound('positive');
+      saveState();
+      renderAll();
+      closeCalendarModal();
+      showToast(`Seleccionada ${rangeObj.fullLabel}`, 'positive');
+    }
+
     function getStudentMetrics(student) {
       let debPoints = 0;
       let estPoints = 0;
@@ -854,7 +1102,13 @@
       s.days = s.days || createEmptyDays();
       s.days[dayKey] = s.days[dayKey] || { deb: 0, est: 0, ord: 0 };
       const cur = Number(s.days[dayKey][critKey]) || 0;
-      s.days[dayKey][critKey] = cur === 0 ? 1 : (cur === 1 ? -1 : 0);
+      const nextVal = cur === 0 ? 1 : (cur === 1 ? -1 : 0);
+      s.days[dayKey][critKey] = nextVal;
+
+      if (nextVal === 1) playScoreSound('positive');
+      else if (nextVal === -1) playScoreSound('negative');
+      else playScoreSound('neutral');
+
       saveState();
       renderAll();
     }
@@ -862,7 +1116,10 @@
     function changeExtraAdjust(studentId, delta) {
       const s = appState.students.find(x => x.id === studentId);
       if (!s) return;
-      s.extraAdjust = (Number(s.extraAdjust) || 0) + Number(delta);
+      const step = Number(delta) || 0;
+      s.extraAdjust = (Number(s.extraAdjust) || 0) + step;
+      if (step > 0) playScoreSound('positive');
+      else if (step < 0) playScoreSound('negative');
       saveState();
       renderAll();
     }
@@ -1012,6 +1269,15 @@
       return div.innerHTML;
     }
 
+    function getDayHeaderDisplay(slot, idx) {
+      const sel = appState.selectedWeekRange;
+      if (sel && Array.isArray(sel.days) && sel.days[idx]) {
+        const wd = sel.days[idx];
+        return `${slot.dayLabel} ${wd.dayNumber}`;
+      }
+      return slot.dayLabel;
+    }
+
     function renderDayAndCriteriaSubheaders() {
       const dayRow = document.getElementById('day-headers-row');
       const critRow = document.getElementById('criteria-subheaders-row');
@@ -1019,11 +1285,11 @@
       dayRow.innerHTML = '';
       critRow.innerHTML = '';
 
-      DAY_SLOTS.forEach(slot => {
+      DAY_SLOTS.forEach((slot, idx) => {
         const thDay = document.createElement('th');
         thDay.colSpan = 3;
         thDay.className = 'py-0.5 px-0.5 border-r border-slate-600 bg-slate-700/90 text-center leading-tight';
-        thDay.textContent = slot.dayLabel;
+        thDay.textContent = getDayHeaderDisplay(slot, idx);
         dayRow.appendChild(thDay);
 
         const thDeb = document.createElement('th');
@@ -1059,10 +1325,21 @@
 
     function renderDailyTable() {
       const wk = Number(appState.currentWeek) || 1;
+      const rangeText = (appState.selectedWeekRange && appState.selectedWeekRange.rangeText)
+        ? ` (${appState.selectedWeekRange.rangeText})`
+        : ' (L–V)';
+      const weekLabel = `Semana ${wk}${rangeText}`;
+
       const pill = document.getElementById('current-week-pill');
       const activeTh = document.getElementById('active-week-th');
-      if (pill) pill.textContent = `Semana ${wk} (L–V)`;
-      if (activeTh) activeTh.textContent = `Semana ${wk} (L–V)`;
+      const calBtnText = document.getElementById('calendar-btn-text');
+      if (pill) pill.textContent = weekLabel;
+      if (activeTh) activeTh.textContent = weekLabel;
+      if (calBtnText) {
+        calBtnText.textContent = (appState.selectedWeekRange && appState.selectedWeekRange.rangeText)
+          ? `Calendario · ${appState.selectedWeekRange.rangeText}`
+          : 'Calendario';
+      }
 
       renderDayAndCriteriaSubheaders();
       const tbody = document.getElementById('daily-tbody');
@@ -1084,8 +1361,9 @@
           : 'hover:bg-slate-50/80 transition-colors';
 
         let dayCellsHtml = '';
-        DAY_SLOTS.forEach(slot => {
+        DAY_SLOTS.forEach((slot, sIdx) => {
           const cell = (student.days && student.days[slot.key]) || { deb: 0, est: 0, ord: 0 };
+          const dayTitle = getDayHeaderDisplay(slot, sIdx);
 
           ['deb', 'est', 'ord'].forEach((critKey, cIdx) => {
             const cfg = CRITERIA_CONFIG[critKey];
@@ -1098,7 +1376,7 @@
             dayCellsHtml += `
               <td class="py-1 px-0.5 text-center ${borderCls} w-[44px] min-w-[44px]">
                 <button onclick="cycleDayCriterion('${student.id}', '${slot.key}', '${critKey}')"
-                        title="${slot.shortHeader} · ${cfg.title}"
+                        title="${dayTitle} · ${cfg.title}"
                         class="habit-btn w-9 h-7 rounded-md border font-display font-bold text-[10px] leading-none inline-flex items-center justify-center cursor-pointer ${style}">
                   ${text}
                 </button>
@@ -1362,6 +1640,11 @@
             s.extraAdjust = 0;
           });
           appState.currentWeek = nextWk;
+          if (appState.selectedWeekRange) {
+            const ranges = getMonthWeekRanges(appState.selectedWeekRange.year, appState.selectedWeekRange.monthIndex);
+            const match = ranges.find(r => r.weekNumber === nextWk);
+            appState.selectedWeekRange = match || null;
+          }
           saveState();
           renderAll();
           showToast(`Semana ${nextWk} iniciada (L–V a 0)`, 'positive');
@@ -1383,6 +1666,7 @@
             s.extraAdjust = 0;
           });
           appState.currentWeek = 1;
+          appState.selectedWeekRange = null;
           saveState();
           renderAll();
           showToast('Nuevo mes iniciado en 4t', 'positive');
@@ -1403,6 +1687,7 @@
             s.extraAdjust = 0;
           });
           appState.currentWeek = 1;
+          appState.selectedWeekRange = null;
           saveState();
           renderAll();
           showToast('Marcadores reiniciados a 0 en 4t', 'info');
@@ -1499,52 +1784,6 @@
           showToast(`${s.name} eliminado`, 'info');
         }
       });
-    }
-
-    function exportBackupJSON() {
-      try {
-        const dataStr = JSON.stringify(appState, null, 2);
-        const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'copia_liga_4t.json';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('Copia JSON descargada', 'positive');
-      } catch (e) {
-        showToast('No se pudo exportar la copia JSON', 'negative');
-      }
-    }
-
-    function handleJsonImport(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (!parsed || !Array.isArray(parsed.students)) {
-            showToast('Archivo JSON no válido', 'negative');
-            return;
-          }
-          appState = Object.assign({}, appState, parsed);
-          appState.students = parsed.students.map((s, i) => normalizeStudentRecord(s, i)).filter(s => s.name.length > 0);
-          const blockInput = document.getElementById('block-label-input');
-          if (blockInput) blockInput.value = appState.blockLabel || 'Semana actual 4t (L–V)';
-          renderLogo();
-          updatePrivacyButton();
-          saveState();
-          switchTab(appState.currentTab || 'daily');
-          showToast('Copia JSON restaurada', 'positive');
-        } catch (err) {
-          showToast('Error al leer el archivo JSON', 'negative');
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
     }
 
     function exportCSV() {
