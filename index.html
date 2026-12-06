@@ -3,19 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Liga del Estudio - Primaria</title>
-  <!-- Tailwind CSS -->
+  <title>Liga 4t</title>
+  <meta property="og:title" content="Liga 4t" />
+  <meta name="twitter:title" content="Liga 4t" />
+  <meta property="og:description" content="Seguimiento mensual y clasificación de 4t" />
+  <link id="mobile-apple-icon" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="mobile-favicon-icon" rel="icon" type="image/png" sizes="192x192" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Fuentes de Google: Inter y Fredoka -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Iconos FontAwesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <!-- Tone.js para efectos de sonido suaves -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-  <!-- Canvas Confetti para celebrar logros -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -41,7 +39,7 @@
       user-select: none;
     }
     .habit-btn:active {
-      transform: scale(0.9);
+      transform: scale(0.92);
     }
     .progress-fill {
       transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
@@ -58,386 +56,283 @@
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
   <!-- Cabecera Principal -->
-  <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+  <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+    <div class="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-2.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
 
-        <!-- Marca y Semana Editable -->
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center text-xl shadow-sm shrink-0">
-              <i class="fa-solid fa-rocket"></i>
-            </div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <input type="file" id="logo-file-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+            <button type="button" onclick="openLogoModal()" id="app-logo-container"
+                    title="Haz clic para poner o cambiar la foto del logo"
+                    class="group relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center text-base sm:text-lg shadow-xs shrink-0 overflow-hidden border border-slate-200/80 hover:ring-2 hover:ring-indigo-400 transition cursor-pointer">
+              <img id="app-logo-img" src="" alt="Logo Liga 4t" class="hidden w-full h-full object-cover" />
+              <i id="app-logo-icon" class="fa-solid fa-medal"></i>
+              <span class="absolute inset-0 bg-slate-900/45 text-white text-[9px] font-bold opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                <i class="fa-solid fa-camera"></i>
+              </span>
+            </button>
+
             <div>
-              <h1 class="font-display text-xl sm:text-2xl font-bold text-slate-900 tracking-tight leading-none">
-                Liga del Estudio
-              </h1>
-              <div class="flex items-center gap-1.5 mt-1">
-                <i class="fa-regular fa-calendar text-slate-400 text-xs"></i>
-                <input type="text" id="week-label-input" value="Semana 1 — Lunes a Viernes"
-                       title="Haz clic para cambiar el nombre de la semana"
-                       class="text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/70 focus:bg-white focus:ring-2 focus:ring-blue-500 rounded-lg px-2 py-0.5 outline-none transition w-48 sm:w-60" />
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="font-display text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-none">
+                  Liga 4t
+                </h1>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-display font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                  Grupo 4t
+                </span>
+              </div>
+              <div class="flex items-center gap-1 mt-1">
+                <i class="fa-regular fa-calendar text-slate-400 text-[11px]"></i>
+                <input type="text" id="block-label-input" value="Diciembre · 5 Semanas 4t"
+                       title="Haz clic para cambiar el nombre del mes o bloque"
+                       class="text-[11px] sm:text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/70 focus:bg-white focus:ring-2 focus:ring-indigo-500 rounded-md px-1.5 py-0.5 outline-none transition w-44 sm:w-56" />
               </div>
             </div>
           </div>
-
-          <!-- Botón de Sonido en móvil -->
-          <button onclick="toggleSound()" id="btn-sound-mobile" title="Activar o silenciar sonidos"
-                  class="lg:hidden p-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition cursor-pointer">
-            <i id="sound-icon-mobile" class="fa-solid fa-volume-high text-sm"></i>
-          </button>
         </div>
 
-        <!-- Utilidades de la Barra Superior -->
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <!-- Utilidades -->
+        <div class="flex flex-wrap items-center gap-1.5">
           <button onclick="togglePrivacyMode()" id="btn-privacy"
-                  title="Mostrar solo las 2 primeras letras de cada nombre en la pizarra"
-                  class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                  title="Mostrar solo las 2 primeras letras de cada nombre"
+                  class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-user-secret text-slate-500"></i>
-            <span id="privacy-btn-text">Nombres / Iniciales</span>
+            <span id="privacy-btn-text">Nombres: Completos</span>
           </button>
 
           <button onclick="openAddModal()"
-                  class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                  class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold shadow-2xs transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-user-plus"></i>
             <span>Añadir alumnos</span>
-          </button>
-
-          <button onclick="toggleSound()" id="btn-sound" title="Activar o silenciar sonidos"
-                  class="hidden lg:inline-flex p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition cursor-pointer">
-            <i id="sound-icon" class="fa-solid fa-volume-high text-xs"></i>
           </button>
         </div>
       </div>
 
       <!-- Pestañas de Navegación -->
-      <nav aria-label="Vistas de la Liga del Estudio" class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200/80 mt-3">
+      <nav aria-label="Vistas de la Liga 4t" class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80 mt-2.5">
         <button id="tab-daily" onclick="switchTab('daily')"
-                class="py-2.5 px-3 rounded-xl font-display font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer bg-blue-600 text-white shadow-xs">
+                class="py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-indigo-600 text-white shadow-2xs">
           <i class="fa-solid fa-table-cells"></i>
-          <span>Registro Diario</span>
+          <span>Registro Mensual</span>
         </button>
 
-        <button id="tab-weekly" onclick="switchTab('weekly')"
-                class="py-2.5 px-3 rounded-xl font-display font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer text-slate-700 hover:bg-white/80">
+        <button id="tab-monthly" onclick="switchTab('monthly')"
+                class="py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80">
           <i class="fa-solid fa-trophy text-amber-500"></i>
-          <span>Clasificación Semana</span>
+          <span>Clasificación Mes</span>
         </button>
 
         <button id="tab-general" onclick="switchTab('general')"
-                class="py-2.5 px-3 rounded-xl font-display font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer text-slate-700 hover:bg-white/80">
+                class="py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80">
           <i class="fa-solid fa-crown text-purple-600"></i>
-          <span>Clasificación General (Fija)</span>
+          <span>Clasificación General</span>
         </button>
       </nav>
     </div>
   </header>
 
   <!-- Contenido Principal -->
-  <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 flex-1 w-full">
+  <main class="max-w-[1600px] mx-auto px-2 sm:px-5 lg:px-7 py-3.5 flex-1 w-full">
 
-    <!-- ===================================================================== -->
-    <!-- VISTA 1: REGISTRO DIARIO (LUNES A VIERNES, 3 TOQUES POR CASILLA)      -->
-    <!-- ===================================================================== -->
-    <section id="view-daily" class="space-y-4">
-
-      <!-- Barra de Ayuda Táctil y Filtro de Día -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs flex flex-col gap-3">
-        <!-- Leyenda Superior de Qué Significa D, E y O -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-          <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
-            <span class="text-slate-700 flex items-center gap-1.5 mr-1">
-              <i class="fa-solid fa-palette text-indigo-600"></i> Significado:
-            </span>
-            <span class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-900 border border-emerald-300 shadow-2xs">
-              <strong class="inline-block px-1.5 py-0.2 rounded bg-emerald-600 text-white mr-1">D</strong> Deberes (+10 / −10)
-            </span>
-            <span class="px-3 py-1 rounded-xl bg-sky-100 text-sky-900 border border-sky-300 shadow-2xs">
-              <strong class="inline-block px-1.5 py-0.2 rounded bg-sky-600 text-white mr-1">E</strong> Estudio (+15 / −15)
-            </span>
-            <span class="px-3 py-1 rounded-xl bg-indigo-100 text-indigo-900 border border-indigo-300 shadow-2xs">
-              <strong class="inline-block px-1.5 py-0.2 rounded bg-indigo-600 text-white mr-1">O</strong> Orden (+5 / −5)
-            </span>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="day-filter" onchange="renderDailyTable()"
-                    class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
-              <option value="all">Ver toda la semana (L–V)</option>
-              <option value="L">Solo Lunes</option>
-              <option value="M">Solo Martes</option>
-              <option value="X">Solo Miércoles</option>
-              <option value="J">Solo Jueves</option>
-              <option value="V">Solo Viernes</option>
-            </select>
-
-            <button onclick="confirmCloseWeek()"
-                    class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
-              <i class="fa-solid fa-arrows-rotate"></i>
-              <span>Nueva semana / Reiniciar semana</span>
-            </button>
-          </div>
+    <!-- VISTA 1: REGISTRO MENSUAL -->
+    <section id="view-daily" class="space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+          <span class="text-slate-700 flex items-center gap-1 mr-0.5">
+            <i class="fa-solid fa-palette text-indigo-600"></i> Leyenda:
+          </span>
+          <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200">
+            <strong class="px-1 rounded bg-emerald-600 text-white mr-1">Trab.</strong> Trabajar: 1 toque = +10 · 2 toques = −10 · 3 = 0
+          </span>
+          <span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-900 border border-sky-200">
+            <strong class="px-1 rounded bg-sky-600 text-white mr-1">Comp.</strong> Comportamiento: botones −5 y +5
+          </span>
+          <span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200">
+            <strong class="px-1 rounded bg-amber-600 text-white mr-1">Extra</strong> Extra / Racha: botones −5 y +5
+          </span>
         </div>
 
-        <!-- Funcionamiento táctil -->
-        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
-          <span class="text-slate-700 font-bold flex items-center gap-1 mr-1">
-            <i class="fa-solid fa-hand-pointer text-blue-600"></i> Toques:
-          </span>
-          <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
-            1 toque = <strong>Suma puntos (+)</strong>
-          </span>
-          <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200">
-            2 toques = <strong>Resta puntos (−)</strong>
-          </span>
-          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200">
-            3 toques = Vacío (0)
-          </span>
-          <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
-            🎯 Objetivo: D≥4 · E≥3 · O≥5 (110p) + Racha (+20p)
-          </span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <select id="week-filter" onchange="renderDailyTable()"
+                  class="px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-[11px] font-bold outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+            <option value="all">Todas las semanas (S1–S5)</option>
+            <option value="1">Semana 1</option>
+            <option value="2">Semana 2</option>
+            <option value="3">Semana 3</option>
+            <option value="4">Semana 4</option>
+            <option value="5">Semana 5</option>
+          </select>
+
+          <button onclick="confirmCloseMonth()"
+                  class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span>Nuevo mes / Cerrar mes</span>
+          </button>
         </div>
       </div>
 
-      <!-- Tabla Matriz de Lunes a Viernes -->
-      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="text-xs uppercase tracking-wider border-b border-slate-200">
-                <th class="py-3.5 px-3 font-bold min-w-[190px] sticky left-0 bg-slate-100 text-slate-800 z-10">Alumno / a</th>
-                <th class="py-3.5 px-1.5 font-bold text-center border-l border-blue-200 bg-blue-100/80 text-blue-900" data-day-col="L">Lunes</th>
-                <th class="py-3.5 px-1.5 font-bold text-center border-l border-emerald-200 bg-emerald-100/80 text-emerald-900" data-day-col="M">Martes</th>
-                <th class="py-3.5 px-1.5 font-bold text-center border-l border-amber-200 bg-amber-100/80 text-amber-900" data-day-col="X">Miércoles</th>
-                <th class="py-3.5 px-1.5 font-bold text-center border-l border-purple-200 bg-purple-100/80 text-purple-900" data-day-col="J">Jueves</th>
-                <th class="py-3.5 px-1.5 font-bold text-center border-l border-rose-200 bg-rose-100/80 text-rose-900" data-day-col="V">Viernes</th>
-                <th class="py-3.5 px-2.5 font-bold text-center border-l border-amber-200 bg-amber-50 text-amber-900 w-24">Racha (+20)</th>
-                <th class="py-3.5 px-3 font-bold text-center border-l border-indigo-200 bg-indigo-100/70 text-indigo-950 w-32">Total Semana</th>
-                <th class="py-3.5 px-2 font-bold text-center bg-slate-100 text-slate-600 w-16">Editar</th>
+              <tr class="bg-slate-800 text-white text-center font-display text-xs sm:text-sm">
+                <th rowspan="2" class="sticky left-0 z-20 bg-slate-900 text-left px-2 sm:px-2.5 py-2 min-w-[104px] sm:min-w-[155px] border-r border-slate-700 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.25)]">
+                  Alumno/a (4t)
+                </th>
+                <th colspan="4" data-week-col="1" class="py-1 px-1 border-r border-slate-600 bg-blue-900/95">Sem 1</th>
+                <th colspan="4" data-week-col="2" class="py-1 px-1 border-r border-slate-600 bg-indigo-900/95">Sem 2</th>
+                <th colspan="4" data-week-col="3" class="py-1 px-1 border-r border-slate-600 bg-violet-900/95">Sem 3</th>
+                <th colspan="4" data-week-col="4" class="py-1 px-1 border-r border-slate-600 bg-teal-900/95">Sem 4</th>
+                <th colspan="4" data-week-col="5" class="py-1 px-1 border-r border-slate-600 bg-cyan-900/95">Sem 5</th>
+                <th rowspan="2" class="px-1.5 py-1 bg-amber-600 text-white min-w-[96px] border-r border-amber-500 text-[10px] leading-tight">
+                  Extra / Racha<br><span class="text-[9px] font-sans font-normal text-amber-100">(−5 / +5)</span>
+                </th>
+                <th rowspan="2" class="sticky right-0 z-20 px-1.5 py-1 bg-indigo-700 text-white min-w-[78px] sm:min-w-[92px] border-l border-indigo-800 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.25)] text-[10px] leading-tight">
+                  Total Mes<br><span class="text-[9px] font-sans font-normal text-indigo-100">(Fijo)</span>
+                </th>
+                <th rowspan="2" class="px-1.5 py-1 bg-slate-800 text-slate-300 w-12 text-[10px]">Edit</th>
               </tr>
+              <tr id="session-subheaders-row" class="bg-slate-700 text-slate-100 text-[9px] font-semibold"></tr>
             </thead>
-            <tbody id="daily-tbody" class="divide-y divide-slate-100 text-sm">
-              <!-- Filas generadas dinámicamente -->
-            </tbody>
+            <tbody id="daily-tbody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
           </table>
         </div>
 
-        <!-- Pie de tabla con añadir rápido y CSV -->
-        <div class="bg-slate-50 border-t border-slate-200 px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div class="flex items-center gap-2 w-full sm:w-auto">
-            <input type="text" id="quick-name-input" placeholder="Añadir alumno nuevo..."
+        <div id="empty-students-banner" class="hidden px-4 py-6 text-center bg-slate-50/70 border-t border-slate-100">
+          <p class="font-display text-sm font-bold text-slate-700">Aún no hay alumnos añadidos en Liga 4t</p>
+          <p class="text-xs text-slate-500 mt-1">Escribe un nombre abajo o pulsa «Añadir alumnos» para empezar el registro mensual.</p>
+        </div>
+
+        <div class="bg-slate-50 border-t border-slate-200 px-3 py-2 flex flex-col sm:flex-row items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 w-full sm:w-auto">
+            <input type="text" id="quick-name-input" placeholder="Añadir alumno nuevo a 4t..."
                    onkeypress="if(event.key === 'Enter') handleQuickAdd()"
-                   class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white flex-1 sm:w-56" />
+                   class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 outline-none bg-white flex-1 sm:w-48" />
             <button onclick="handleQuickAdd()"
-                    class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition cursor-pointer">
+                    class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition cursor-pointer">
               + Añadir
             </button>
           </div>
 
-          <div class="flex items-center gap-2">
-            <button onclick="exportCSV()"
-                    class="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
-              <i class="fa-solid fa-file-csv"></i>
-              <span>Exportar Excel (CSV)</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Leyenda de Objetivos y Niveles Semanales -->
-      <div class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 pb-3 border-b border-slate-100">
-          <div class="flex items-center gap-2">
-            <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-sm shrink-0">
-              <i class="fa-solid fa-bullseye"></i>
-            </span>
-            <div>
-              <h3 class="font-display text-sm sm:text-base font-bold text-slate-900">Objetivos y Leyenda de Niveles Semanales</h3>
-              <p class="text-xs text-slate-500">El icono junto al nombre indica en qué nivel va cada alumno esta semana</p>
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">D: ≥ 4 días (+40 p)</span>
-            <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200">E: ≥ 3 días (+45 p)</span>
-            <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200">O: 5 días (+25 p)</span>
-            <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">🔥 Racha: +20 p (Máx. 170 p)</span>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
-          <div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50 border border-slate-200">
-            <span class="text-2xl">🌱</span>
-            <div>
-              <div class="font-bold text-slate-800">Inicial (0–54 p)</div>
-              <div class="text-slate-500">Empezando la semana</div>
-            </div>
-          </div>
-          <div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-sky-50/70 border border-sky-200">
-            <span class="text-2xl">🧭</span>
-            <div>
-              <div class="font-bold text-sky-900">En camino (55–109 p)</div>
-              <div class="text-sky-700">Avanzando hacia la meta</div>
-            </div>
-          </div>
-          <div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
-            <span class="text-2xl">🎯</span>
-            <div>
-              <div class="font-bold text-emerald-900">Meta 110p (110–149 p)</div>
-              <div class="text-emerald-700">Objetivo semanal logrado</div>
-            </div>
-          </div>
-          <div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-amber-50/70 border border-amber-200">
-            <span class="text-2xl">⭐</span>
-            <div>
-              <div class="font-bold text-amber-900">Estrella (150–170 p)</div>
-              <div class="text-amber-700">Semana excelente + racha</div>
-            </div>
-          </div>
+          <button onclick="exportCSV()"
+                  class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-csv"></i>
+            <span>Exportar Excel (CSV)</span>
+          </button>
         </div>
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- VISTA 2: CLASIFICACIÓN SEMANA (PODIO + DESGLOSE D/4 · E/3 · O/5)      -->
-    <!-- ===================================================================== -->
-    <section id="view-weekly" class="hidden space-y-5">
-
-      <!-- Barra superior de acciones semanales -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+    <!-- VISTA 2: CLASIFICACIÓN DEL MES -->
+    <section id="view-monthly" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
         <button onclick="switchTab('daily')"
-                class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer">
-          <i class="fa-solid fa-arrow-left text-blue-600"></i>
-          <span>Volver al Registro Diario</span>
+                class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-arrow-left text-indigo-600"></i>
+          <span>Volver al Registro Mensual</span>
         </button>
 
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="exportCSV()"
-                  class="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                  class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-file-csv"></i>
             <span>Exportar CSV</span>
           </button>
-
-          <button onclick="confirmCloseWeek()"
-                  class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+          <button onclick="confirmCloseMonth()"
+                  class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-arrows-rotate"></i>
-            <span>Nueva semana / Reiniciar semana</span>
+            <span>Nuevo mes / Cerrar mes</span>
           </button>
         </div>
       </div>
 
-      <!-- Podio Semanal -->
-      <div class="bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-900 rounded-3xl p-6 text-white shadow-lg">
-        <div class="text-center mb-5">
-          <span class="inline-block px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 text-xs font-bold uppercase tracking-wider mb-1.5">
-            Podio de la Semana
+      <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-900 rounded-2xl p-5 text-white shadow-md">
+        <div class="text-center mb-4">
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[11px] font-bold uppercase tracking-wider mb-1">
+            Podio Mensual · 4t
           </span>
-          <h2 class="font-display text-2xl sm:text-3xl font-bold">Campeones del Esfuerzo Semanal</h2>
-          <p class="text-xs sm:text-sm text-blue-200 mt-1">Objetivo mínimo: D/4 · E/3 · O/5 (110 p) · Máximo semanal: 170 p</p>
+          <h2 class="font-display text-xl sm:text-2xl font-bold">Campeones del Mes · 4t</h2>
+          <p class="text-xs text-indigo-100 mt-0.5">Objetivo mensual: 130 puntos · Máximo mensual: 150 puntos</p>
         </div>
-        <div id="weekly-podium" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end max-w-4xl mx-auto">
-          <!-- Generado dinámicamente -->
-        </div>
+        <div id="monthly-podium" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end max-w-4xl mx-auto"></div>
       </div>
 
-      <!-- Tabla Clasificación Semanal -->
-      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
-          <h3 class="font-display text-lg font-bold text-slate-800">Clasificación Semanal Completa</h3>
-          <div class="flex flex-wrap gap-2 text-xs font-semibold text-slate-600">
-            <span>🌱 Inicial (0–54 p)</span> •
-            <span class="text-sky-700">🧭 En camino (55–109 p)</span> •
-            <span class="text-emerald-700">🎯 Meta 110p (110–149 p)</span> •
-            <span class="text-amber-700">⭐ Estrella (150–170 p)</span>
-          </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-display text-base font-bold text-slate-800">Clasificación Mensual Completa · 4t</h3>
+          <span class="text-xs font-semibold text-slate-500">Meta: 130 p</span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-100/70 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
-                <th class="py-3.5 px-4 font-bold w-20 text-center">Puesto</th>
-                <th class="py-3.5 px-4 font-bold">Alumno / a</th>
-                <th class="py-3.5 px-4 font-bold text-center">Desglose (D/4 · E/3 · O/5)</th>
-                <th class="py-3.5 px-4 font-bold">Nivel Semanal</th>
-                <th class="py-3.5 px-4 font-bold min-w-[200px]">Progreso Objetivo (110 p)</th>
-                <th class="py-3.5 px-5 font-bold text-right">Puntos Semana</th>
+              <tr class="bg-slate-100/70 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                <th class="py-2.5 px-3 font-bold w-16 text-center">Puesto</th>
+                <th class="py-2.5 px-3 font-bold">Alumno / a</th>
+                <th class="py-2.5 px-3 font-bold text-center">Sesiones (trab / comp)</th>
+                <th class="py-2.5 px-3 font-bold">Nivel Mes</th>
+                <th class="py-2.5 px-3 font-bold min-w-[170px]">Progreso (130 p)</th>
+                <th class="py-2.5 px-4 font-bold text-right">Total Mes</th>
               </tr>
             </thead>
-            <tbody id="weekly-ranking-tbody" class="divide-y divide-slate-100 text-sm">
-              <!-- Generado dinámicamente -->
-            </tbody>
+            <tbody id="monthly-ranking-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- VISTA 3: CLASIFICACIÓN GENERAL (FIJA) ACUMULADA                       -->
-    <!-- ===================================================================== -->
-    <section id="view-general" class="hidden space-y-5">
-
-      <!-- Barra superior de acciones generales -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+    <!-- VISTA 3: CLASIFICACIÓN GENERAL ACUMULADA -->
+    <section id="view-general" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
         <button onclick="switchTab('daily')"
-                class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer">
-          <i class="fa-solid fa-arrow-left text-blue-600"></i>
-          <span>Volver al Registro Diario</span>
+                class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-arrow-left text-indigo-600"></i>
+          <span>Volver al Registro Mensual</span>
         </button>
 
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="exportCSV()"
-                  class="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                  class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-file-csv"></i>
             <span>Exportar Histórico CSV</span>
           </button>
-
           <button onclick="confirmResetAll()"
-                  class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                  class="px-3.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-rotate-left"></i>
-            <span>Reiniciar Todo (Nuevo Trimestre)</span>
+            <span>Reiniciar Todo</span>
           </button>
         </div>
       </div>
 
-      <!-- Podio General -->
-      <div class="bg-gradient-to-br from-purple-950 via-indigo-950 to-slate-900 rounded-3xl p-6 text-white shadow-lg">
-        <div class="text-center mb-5">
-          <span class="inline-block px-3 py-1 rounded-full bg-purple-400/20 text-purple-200 border border-purple-400/30 text-xs font-bold uppercase tracking-wider mb-1.5">
-            Liga Acumulada Permanente del Curso
+      <div class="bg-gradient-to-br from-purple-950 via-indigo-950 to-slate-900 rounded-2xl p-5 text-white shadow-md">
+        <div class="text-center mb-4">
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-purple-400/20 text-purple-200 border border-purple-400/30 text-[11px] font-bold uppercase tracking-wider mb-1">
+            Liga Acumulada · 4t
           </span>
-          <h2 class="font-display text-2xl sm:text-3xl font-bold">Clasificación General (Fija)</h2>
-          <p class="text-xs sm:text-sm text-indigo-200 mt-1">No se borra al reiniciar la semana · Suma semanas anteriores + semana actual</p>
+          <h2 class="font-display text-xl sm:text-2xl font-bold">Clasificación General Acumulada · 4t</h2>
+          <p class="text-xs text-indigo-200 mt-0.5">Suma los meses anteriores + el mes actual</p>
         </div>
-        <div id="general-podium" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end max-w-4xl mx-auto">
-          <!-- Generado dinámicamente -->
-        </div>
+        <div id="general-podium" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end max-w-4xl mx-auto"></div>
       </div>
 
-      <!-- Tabla Clasificación General -->
-      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <h3 class="font-display text-lg font-bold text-slate-800">Ranking Acumulado del Curso</h3>
-          <div class="flex flex-wrap gap-2 text-xs font-semibold text-slate-600">
-            <span>🥉 Bronce (0–219 p)</span> •
-            <span class="text-slate-700">🥈 Plata (220–439 p)</span> •
-            <span class="text-amber-700">🥇 Oro (440–769 p)</span> •
-            <span class="text-purple-700">💎 Leyenda (770+ p)</span>
-          </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="font-display text-base font-bold text-slate-800">Ranking General del Curso · 4t</h3>
+          <span class="text-xs font-semibold text-slate-500">🥉 Bronce · 🥈 Plata · 🥇 Oro · 💎 Leyenda</span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-100/70 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
-                <th class="py-3.5 px-4 font-bold w-20 text-center">Puesto</th>
-                <th class="py-3.5 px-4 font-bold">Alumno / a</th>
-                <th class="py-3.5 px-4 font-bold">Liga del Curso</th>
-                <th class="py-3.5 px-4 font-bold text-center">Semanas Anteriores</th>
-                <th class="py-3.5 px-4 font-bold text-center">Semana Actual</th>
-                <th class="py-3.5 px-5 font-bold text-right">Total General</th>
+              <tr class="bg-slate-100/70 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                <th class="py-2.5 px-3 font-bold w-16 text-center">Puesto</th>
+                <th class="py-2.5 px-3 font-bold">Alumno / a</th>
+                <th class="py-2.5 px-3 font-bold">Liga</th>
+                <th class="py-2.5 px-3 font-bold text-center">Meses Anteriores</th>
+                <th class="py-2.5 px-3 font-bold text-center">Mes Actual</th>
+                <th class="py-2.5 px-4 font-bold text-right">Total General</th>
               </tr>
             </thead>
-            <tbody id="general-ranking-tbody" class="divide-y divide-slate-100 text-sm">
-              <!-- Generado dinámicamente -->
-            </tbody>
+            <tbody id="general-ranking-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
           </table>
         </div>
       </div>
@@ -445,36 +340,29 @@
 
   </main>
 
-  <!-- Pie de página -->
-  <footer class="max-w-7xl mx-auto px-4 py-4 text-center text-[11px] text-slate-400 flex items-center justify-center gap-2">
-    <span>Guardado automático activo entre móvil y ordenador</span>
-    <span>·</span>
-    <span id="btn-device-sync" class="inline-flex items-center gap-1 text-emerald-600/80 font-medium select-none">
-      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-      <span id="device-sync-label">Sincronizado</span>
-    </span>
+  <footer class="max-w-7xl mx-auto px-4 py-3 text-center text-[11px] text-slate-400">
+    Guardado automático activo en este dispositivo y nube · 4t
   </footer>
 
-  <!-- Contenedor Toast -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
   <!-- Modal Confirmación -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-200 animate-pop">
-      <div class="flex items-start gap-3.5">
-        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg shrink-0">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 animate-pop">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-base shrink-0">
           <i class="fa-solid fa-triangle-exclamation"></i>
         </div>
         <div>
-          <h3 id="modal-title" class="font-display text-lg font-bold text-slate-900">Confirmar</h3>
-          <p id="modal-desc" class="text-sm text-slate-600 mt-1 leading-relaxed">¿Continuar?</p>
+          <h3 id="modal-title" class="font-display text-base font-bold text-slate-900">Confirmar</h3>
+          <p id="modal-desc" class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">¿Continuar?</p>
         </div>
       </div>
-      <div class="flex justify-end gap-2 mt-6">
-        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+      <div class="flex justify-end gap-2 mt-5">
+        <button onclick="closeConfirmModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
           Cancelar
         </button>
-        <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+        <button id="modal-confirm-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
           Confirmar
         </button>
       </div>
@@ -483,32 +371,32 @@
 
   <!-- Modal Añadir Alumnos -->
   <div id="add-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-200 animate-pop">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 animate-pop">
       <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-base">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm">
             <i class="fa-solid fa-user-plus"></i>
           </div>
           <div>
-            <h3 class="font-display text-lg font-bold text-slate-900">Añadir alumnos</h3>
-            <p class="text-xs text-slate-500">Escribe uno por línea o separados por comas</p>
+            <h3 class="font-display text-base font-bold text-slate-900">Añadir alumnos (4t)</h3>
+            <p class="text-[11px] text-slate-500">Uno por línea o separados por comas</p>
           </div>
         </div>
         <button onclick="closeAddModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <textarea id="bulk-names-textarea" rows="5" placeholder="Ej. Sofía&#10;Mateo&#10;Valeria"
-                class="w-full p-3 rounded-2xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm text-slate-700 mb-3"></textarea>
+      <textarea id="bulk-names-textarea" rows="5" placeholder="Ej. Lucía&#10;Pablo&#10;Elena"
+                class="w-full p-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-xs sm:text-sm text-slate-700 mb-3"></textarea>
       <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 mb-4 cursor-pointer">
-        <input type="checkbox" id="sort-alpha-checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+        <input type="checkbox" id="sort-alpha-checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
         <span>Ordenar lista alfabéticamente (A–Z)</span>
       </label>
       <div class="flex justify-end gap-2">
-        <button onclick="closeAddModal()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+        <button onclick="closeAddModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
           Cancelar
         </button>
-        <button onclick="handleBulkAdd()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+        <button onclick="handleBulkAdd()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
           Guardar alumnos
         </button>
       </div>
@@ -517,9 +405,9 @@
 
   <!-- Modal Editar Alumno -->
   <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-slate-200 animate-pop">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 animate-pop">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="font-display text-lg font-bold text-slate-900">Editar nombre</h3>
+        <h3 class="font-display text-base font-bold text-slate-900">Editar nombre</h3>
         <button onclick="closeEditModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
           <i class="fa-solid fa-xmark"></i>
         </button>
@@ -527,160 +415,56 @@
       <input type="hidden" id="edit-student-id" />
       <input type="text" id="edit-student-input"
              onkeypress="if(event.key === 'Enter') saveEditStudent()"
-             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm font-semibold text-slate-800 mb-4" />
+             class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-semibold text-slate-800 mb-4" />
       <div class="flex justify-end gap-2">
-        <button onclick="closeEditModal()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+        <button onclick="closeEditModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
           Cancelar
         </button>
-        <button onclick="saveEditStudent()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+        <button onclick="saveEditStudent()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
           Guardar
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Modal Nube GitHub (Token / Contraseña del Repositorio) -->
-  <div id="github-cloud-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-xl border border-slate-200 animate-pop">
+  <!-- Modal Logo -->
+  <div id="logo-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 animate-pop">
       <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-base">
-            <i class="fa-brands fa-github"></i>
-          </div>
-          <div>
-            <h3 class="font-display text-lg font-bold text-slate-900">Almacenamiento en tu GitHub</h3>
-            <p class="text-xs text-slate-500">Guarda los puntos en <code>datos_liga.json</code> dentro de tu repositorio</p>
-          </div>
-        </div>
-        <button onclick="closeGithubCloudModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+        <h3 class="font-display text-base font-bold text-slate-900">Foto del Logo · 4t</h3>
+        <button onclick="closeLogoModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-
       <div class="space-y-3 text-xs text-slate-600">
+        <button type="button" onclick="document.getElementById('logo-file-input').click()"
+                class="w-full py-2.5 px-3 rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/60 hover:bg-indigo-100/70 text-indigo-800 font-bold transition flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-upload"></i>
+          <span>Elegir foto desde mi dispositivo</span>
+        </button>
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Token / Contraseña de GitHub (con permiso <code>repo</code>)</label>
-          <input type="password" id="gh-token-input" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
-                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm font-mono text-slate-800" />
+          <label class="block font-bold text-slate-700 mb-1">O pegar enlace de imagen</label>
+          <input type="url" id="logo-url-input" placeholder="https://ejemplo.com/logo.png"
+                 class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-xs text-slate-800" />
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Repositorio</label>
-            <input type="text" id="gh-repo-input" placeholder="usuario/repositorio"
-                   class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-xs font-mono text-slate-800" />
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Archivo JSON</label>
-            <input type="text" id="gh-file-input" placeholder="datos_liga.json"
-                   class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-xs font-mono text-slate-800" />
-          </div>
-        </div>
-        <p id="gh-status-text" class="text-[11px] text-slate-600 bg-blue-50/70 p-2.5 rounded-xl border border-blue-200">
-          Introduce tu token de GitHub (con permiso repo) para guardar los puntos en tu repositorio.
-        </p>
       </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2 mt-5">
-        <button onclick="disconnectGithubCloud()" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
-          Desconectar
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-4">
+        <button type="button" onclick="resetAppLogo()" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
+          Quitar foto
         </button>
         <div class="flex items-center gap-2">
-          <button onclick="pullFromGithubCloud(true)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
-            Leer de GitHub
+          <button type="button" onclick="closeLogoModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+            Cancelar
           </button>
-          <button onclick="saveGithubCloudConfig()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer">
-            Guardar y conectar
+          <button type="button" onclick="saveLogoUrl()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+            Guardar enlace
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Modal Sincronizar con Otro Dispositivo -->
-  <div id="device-sync-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-xl border border-slate-200 animate-pop">
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-base">
-            <i class="fa-solid fa-mobile-screen-button"></i>
-          </div>
-          <div>
-            <h3 class="font-display text-lg font-bold text-slate-900">Sincronizar con Otro Dispositivo</h3>
-            <p class="text-xs text-slate-500">Usa el mismo código en el ordenador y en el móvil</p>
-          </div>
-        </div>
-        <button onclick="closeDeviceSyncModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <div class="space-y-3 text-xs text-slate-600">
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Código de sincronización (igual en ambos dispositivos)</label>
-          <input type="text" id="device-room-input" placeholder="Ej. clase3primaria-miquel"
-                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none text-sm font-semibold text-slate-800" />
-        </div>
-        <p id="device-sync-status" class="text-[11px] text-slate-600 bg-sky-50/70 p-2.5 rounded-xl border border-sky-200">
-          Escribe el mismo código en los dos dispositivos. Se enviarán y comprobarán cambios automáticamente. Si tu red escolar bloquea la nube externa, usa <strong>Almacenamiento</strong> o <strong>Pasar / Guardar Datos</strong>.
-        </p>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2 mt-5">
-        <button onclick="disconnectDeviceSync()" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
-          Desconectar
-        </button>
-        <div class="flex items-center gap-2">
-          <button onclick="pullDeviceSync(true)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
-            Traer del otro dispositivo
-          </button>
-          <button onclick="saveDeviceSyncConfig()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs cursor-pointer">
-            Activar sincronización
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Pasar / Guardar Datos entre Móvil y Ordenador -->
-  <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-xl border border-slate-200 animate-pop">
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-base">
-            <i class="fa-solid fa-key"></i>
-          </div>
-          <div>
-            <h3 class="font-display text-lg font-bold text-slate-900">Pasar Datos entre Móvil y Ordenador</h3>
-            <p class="text-xs text-slate-500">Funciona siempre sin depender de servidores externos</p>
-          </div>
-        </div>
-        <button onclick="closeBackupModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-      <p class="text-xs text-slate-600 leading-relaxed mb-2">
-        1. Pulsa <strong>Copiar datos</strong> en el dispositivo donde tienes los puntos.<br>
-        2. Pégalos aquí en el otro dispositivo y pulsa <strong>Cargar datos</strong>.
-      </p>
-      <textarea id="backup-code-textarea" rows="4" placeholder="Aquí aparece o pega tu código de datos..."
-                class="w-full p-3 rounded-2xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-xs font-mono text-slate-700 mb-3"></textarea>
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <button onclick="copyBackupData()" class="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-bold cursor-pointer">
-          <i class="fa-solid fa-copy mr-1"></i> Copiar datos
-        </button>
-        <div class="flex items-center gap-2">
-          <button onclick="closeBackupModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
-            Cerrar
-          </button>
-          <button onclick="importBackupData()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer">
-            Cargar datos
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Firebase SDK (Auth Anónimo + Firestore en tiempo real) -->
+  <!-- Sincronización con Firebase Firestore para recuperar y guardar alumnos de 4t -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -696,1024 +480,241 @@
       measurementId: "G-CL6PXX9DN8"
     };
 
-    const TEACHER_PIN_KEY = "liga_estudio_teacher_pin_v1";
-    const EXPECTED_PIN = "MariAyKankeL10";
-
+    const DOC_4T_ID = "aula_MariAyKankeL10_liga_4t";
     const fbApp = initializeApp(firebaseConfig);
     const fbAuth = getAuth(fbApp);
     const fbDb = getFirestore(fbApp);
 
     let fbUser = null;
-    let fbUnsubscribe = null;
-    let fbWriteTimer = null;
-    let lastRemoteFirebaseHash = "";
+    let fbUnsub = null;
+    let fbTimer = null;
+    let lastHash = "";
 
-    function getSavedTeacherPin() {
-      return localStorage.getItem(TEACHER_PIN_KEY) || EXPECTED_PIN;
+    function get4tDocRef() {
+      return doc(fbDb, "artifacts", "la-liga-del-estudio", "public", "data", "clases", DOC_4T_ID);
     }
 
-    function getDocPathForPin(pin) {
-      return doc(fbDb, "artifacts", "la-liga-del-estudio", "public", "data", "clases", `aula_${pin}`);
+    function computeStateHash(st) {
+      return JSON.stringify({
+        blockLabel: st.blockLabel || "",
+        logoDataUrl: st.logoDataUrl || "",
+        privacyMode: !!st.privacyMode,
+        students: Array.isArray(st.students) ? st.students : []
+      });
     }
 
-    window.pushStateToFirebase = async function (notify = false) {
-      if (!fbUser || typeof appState === "undefined") return false;
-      const pin = getSavedTeacherPin();
-      if (!pin) return false;
+    window.push4tToFirebase = async function () {
+      if (!fbUser || typeof appState === "undefined" || !appState) return;
       try {
         const payload = {
-          pinGuard: pin,
           updatedAt: Date.now(),
-          weekLabel: appState.weekLabel,
+          blockLabel: appState.blockLabel || "Diciembre · 5 Semanas 4t",
+          logoDataUrl: appState.logoDataUrl || "",
           privacyMode: !!appState.privacyMode,
-          soundEnabled: appState.soundEnabled !== undefined ? appState.soundEnabled : true,
-          students: appState.students
+          students: Array.isArray(appState.students) ? appState.students : []
         };
-        lastRemoteFirebaseHash = JSON.stringify(payload.students) + "|" + (payload.weekLabel || "");
-        await setDoc(getDocPathForPin(pin), payload);
-        if (typeof updateDeviceSyncBadge === "function") {
-          updateDeviceSyncBadge("Firebase Activo", true);
-        }
-        if (notify && typeof showToast === "function") {
-          showToast("☁️ Guardado en Firebase Firestore", "positive");
-        }
-        return true;
+        lastHash = computeStateHash(payload);
+        await setDoc(get4tDocRef(), payload);
       } catch (err) {
-        console.error("Error guardando en Firestore:", err);
-        if (notify && typeof showToast === "function") {
-          showToast("Revisa las Reglas de Firestore o Autenticación Anónima", "negative");
-        }
-        return false;
+        console.warn("Error guardando 4t en Firebase:", err);
       }
     };
 
-    window.scheduleFirebasePush = function () {
+    window.schedule4tFirebasePush = function () {
       if (!fbUser) return;
-      clearTimeout(fbWriteTimer);
-      fbWriteTimer = setTimeout(() => {
-        window.pushStateToFirebase(false);
-      }, 450);
+      clearTimeout(fbTimer);
+      fbTimer = setTimeout(() => {
+        window.push4tToFirebase();
+      }, 400);
     };
 
-    function subscribeToFirebaseClass() {
+    function listen4tFirebase() {
       if (!fbUser) return;
-      if (fbUnsubscribe) fbUnsubscribe();
-      const pin = getSavedTeacherPin();
-      const docRef = getDocPathForPin(pin);
+      if (fbUnsub) fbUnsub();
 
-      fbUnsubscribe = onSnapshot(
-        docRef,
-        (snap) => {
-          if (typeof updateDeviceSyncBadge === "function") {
-            updateDeviceSyncBadge("Firebase Activo", true);
+      fbUnsub = onSnapshot(get4tDocRef(), (snap) => {
+        if (!snap.exists()) {
+          if (typeof appState !== "undefined" && Array.isArray(appState.students) && appState.students.length > 0) {
+            window.push4tToFirebase();
           }
-          if (!snap.exists()) {
-            window.pushStateToFirebase(false);
-            return;
-          }
-          const data = snap.data();
-          if (!data || !Array.isArray(data.students)) return;
-          if (typeof lastLocalEditTime !== "undefined" && Date.now() - lastLocalEditTime < 2500) {
-            return;
-          }
-          const incomingHash = JSON.stringify(data.students) + "|" + (data.weekLabel || "");
-          if (incomingHash !== lastRemoteFirebaseHash) {
-            lastRemoteFirebaseHash = incomingHash;
-            appState = {
-              currentTab: appState.currentTab || "daily",
-              weekLabel: data.weekLabel || appState.weekLabel,
-              privacyMode: !!data.privacyMode,
-              soundEnabled: data.soundEnabled !== undefined ? data.soundEnabled : true,
-              students: data.students
-            };
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-            const weekInput = document.getElementById("week-label-input");
-            if (weekInput) weekInput.value = appState.weekLabel;
+          return;
+        }
+        const remote = snap.data();
+        if (!remote || !Array.isArray(remote.students)) return;
+
+        const incomingHash = computeStateHash(remote);
+        if (incomingHash !== lastHash) {
+          lastHash = incomingHash;
+          const localStudents = (typeof appState !== "undefined" && Array.isArray(appState.students)) ? appState.students : [];
+          if (remote.students.length > 0 || localStudents.length === 0) {
+            appState.students = remote.students;
+            if (remote.blockLabel) {
+              appState.blockLabel = remote.blockLabel;
+              const blkInp = document.getElementById("block-label-input");
+              if (blkInp) blkInp.value = appState.blockLabel;
+            }
+            if (remote.logoDataUrl !== undefined) {
+              appState.logoDataUrl = remote.logoDataUrl;
+              if (typeof renderLogo === "function") renderLogo();
+            }
+            appState.privacyMode = !!remote.privacyMode;
             if (typeof updatePrivacyButton === "function") updatePrivacyButton();
-            if (typeof updateSoundIcon === "function") updateSoundIcon();
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {}
             if (typeof renderAll === "function") renderAll();
-          }
-        },
-        (error) => {
-          console.error("Error de lectura en Firestore:", error);
-          if (typeof updateDeviceSyncBadge === "function") {
-            updateDeviceSyncBadge("Revisar Reglas FB", false);
+          } else if (localStudents.length > 0) {
+            window.push4tToFirebase();
           }
         }
-      );
+      }, (err) => {
+        console.warn("Error leyendo 4t desde Firebase:", err);
+      });
     }
 
     onAuthStateChanged(fbAuth, (user) => {
       if (user) {
         fbUser = user;
-        subscribeToFirebaseClass();
+        listen4tFirebase();
       }
     });
 
-    signInAnonymously(fbAuth).catch((err) => {
-      if (err && err.code === "auth/configuration-not-found") {
-        console.warn("Firebase Authentication aún no está iniciado. Pulsa 'Comenzar' en Authentication -> Anónimo en console.firebase.google.com.");
-      } else {
-        console.warn("Aviso de autenticación Firebase:", err && err.message ? err.message : err);
-      }
-      if (typeof updateDeviceSyncBadge === "function") {
-        updateDeviceSyncBadge("Activa Auth en Firebase", false);
-      }
-    });
+    signInAnonymously(fbAuth).catch(() => {});
   </script>
 
   <script>
-    // =========================================================================
-    // CONFIGURACIÓN Y CLAVE ÚNICA DE LOCALSTORAGE PARA ESTE GRUPO
-    // =========================================================================
-    const STORAGE_KEY = 'liga_del_estudio_grupo_primaria_23_v2';
-    const GH_CONFIG_KEY = 'liga_del_estudio_gh_cloud_v1';
-    const DEVICE_SYNC_KEY = 'liga_del_estudio_device_room_v1';
-
-    function getDeviceRoomCode() {
-      return (localStorage.getItem(DEVICE_SYNC_KEY) || '').trim();
-    }
-
-    let broadcastChannel = null;
-    let ghSyncTimer = null;
-    let ghPollInterval = null;
-    let ghFileSha = null;
-    let lastGhHash = '';
-    let lastLocalEditTime = 0;
-    let devicePushTimer = null;
-    let devicePollInterval = null;
-    let lastDeviceHash = '';
-    let isPullingDeviceSync = false;
-
-    const DEFAULT_NAMES = [
-      'Leonidas', 'Boutayna', 'Damian', 'Leire', 'Aina', 'Andreu',
-      'Madisson', 'Hamza', 'Eliana', 'Andy', 'Danna', 'Aaron',
-      'Gael', 'Laia', 'Jeidhel', 'Anahy', 'Kloe', 'Aryan',
-      'Marianna', 'Elsa', 'Erick', 'Dulce', 'Alexis'
+    const STORAGE_KEY = 'liga_4t_v1';
+    const MONTHLY_GOAL = 130;
+    const MONTHLY_MAX = 150;
+    const SESSIONS = [
+      { key: 's1_a', week: 1, shortHeader: 'S1 · A' },
+      { key: 's1_b', week: 1, shortHeader: 'S1 · B' },
+      { key: 's2_a', week: 2, shortHeader: 'S2 · A' },
+      { key: 's2_b', week: 2, shortHeader: 'S2 · B' },
+      { key: 's3_a', week: 3, shortHeader: 'S3 · A' },
+      { key: 's3_b', week: 3, shortHeader: 'S3 · B' },
+      { key: 's4_a', week: 4, shortHeader: 'S4 · A' },
+      { key: 's4_b', week: 4, shortHeader: 'S4 · B' },
+      { key: 's5_a', week: 5, shortHeader: 'S5 · A' },
+      { key: 's5_b', week: 5, shortHeader: 'S5 · B' }
     ];
 
-    const DAYS = ['L', 'M', 'X', 'J', 'V'];
+    let appState = {
+      currentTab: 'daily',
+      blockLabel: 'Diciembre · 5 Semanas 4t',
+      logoDataUrl: '',
+      privacyMode: false,
+      students: []
+    };
 
-    const HABITS = [
-      { key: 'D', label: 'D', points: 10, title: 'Deberes: 1 toque = +10, 2 toques = −10, 3 toques = 0' },
-      { key: 'E', label: 'E', points: 15, title: 'Estudio: 1 toque = +15, 2 toques = −15, 3 toques = 0' },
-      { key: 'O', label: 'O', points: 5, title: 'Orden: 1 toque = +5, 2 toques = −5, 3 toques = 0' }
-    ];
+    let confirmCallback = null;
 
-    const MIN_WEEKLY_GOAL = 110;
-    const MAX_WEEKLY_GOAL = 170;
-    const STREAK_BONUS = 20;
-
-    function createEmptyDays() {
-      const days = {};
-      DAYS.forEach(d => {
-        days[d] = { D: 0, E: 0, O: 0 };
+    function createEmptySessions() {
+      const map = {};
+      SESSIONS.forEach(s => {
+        map[s.key] = { trab: 0, compPts: 0 };
       });
-      return days;
+      return map;
     }
 
     function createStudent(name, idx = 0) {
       return {
-        id: `stu_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
-        name: name.trim(),
-        days: createEmptyDays(),
-        streakManual: null,
-        manualAdjust: 0,
+        id: `stu4t_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+        name: String(name || '').trim(),
+        sessions: createEmptySessions(),
+        extraAdjust: 0,
         pastGeneralPoints: 0
       };
     }
 
-    function createDefaultState() {
-      return {
-        currentTab: 'daily',
-        weekLabel: 'Semana 1 — Lunes a Viernes',
-        privacyMode: false,
-        soundEnabled: true,
-        students: DEFAULT_NAMES.map((n, i) => createStudent(n, i))
-      };
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+      if (typeof window.schedule4tFirebasePush === 'function') {
+        window.schedule4tFirebasePush();
+      }
     }
-
-    let appState = createDefaultState();
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          appState = createDefaultState();
-          return;
-        }
-        const parsed = JSON.parse(raw);
-        if (!parsed || !Array.isArray(parsed.students)) {
-          appState = createDefaultState();
-          return;
-        }
-        appState = {
-          currentTab: parsed.currentTab || 'daily',
-          weekLabel: parsed.weekLabel || 'Semana 1 — Lunes a Viernes',
-          privacyMode: !!parsed.privacyMode,
-          soundEnabled: parsed.soundEnabled !== undefined ? !!parsed.soundEnabled : true,
-          students: parsed.students.map((s, idx) => ({
-            id: s.id || `stu_${idx}_${Math.random().toString(36).slice(2, 6)}`,
-            name: (s.name || `Alumno ${idx + 1}`).trim(),
-            days: {
-              L: { D: (s.days && s.days.L && s.days.L.D) || 0, E: (s.days && s.days.L && s.days.L.E) || 0, O: (s.days && s.days.L && s.days.L.O) || 0 },
-              M: { D: (s.days && s.days.M && s.days.M.D) || 0, E: (s.days && s.days.M && s.days.M.E) || 0, O: (s.days && s.days.M && s.days.M.O) || 0 },
-              X: { D: (s.days && s.days.X && s.days.X.D) || 0, E: (s.days && s.days.X && s.days.X.E) || 0, O: (s.days && s.days.X && s.days.X.O) || 0 },
-              J: { D: (s.days && s.days.J && s.days.J.D) || 0, E: (s.days && s.days.J && s.days.J.E) || 0, O: (s.days && s.days.J && s.days.J.O) || 0 },
-              V: { D: (s.days && s.days.V && s.days.V.D) || 0, E: (s.days && s.days.V && s.days.V.E) || 0, O: (s.days && s.days.V && s.days.V.O) || 0 }
-            },
-            streakManual: s.streakManual !== undefined ? s.streakManual : null,
-            manualAdjust: typeof s.manualAdjust === 'number' ? s.manualAdjust : 0,
-            pastGeneralPoints: typeof s.pastGeneralPoints === 'number' ? s.pastGeneralPoints : 0
-          }))
-        };
-        const weekInput = document.getElementById('week-label-input');
-        if (weekInput) weekInput.value = appState.weekLabel;
-      } catch (e) {
-        console.error('Error cargando estado:', e);
-        appState = createDefaultState();
-      }
-    }
-
-    function saveState() {
-      lastLocalEditTime = Date.now();
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        console.error('Error guardando en localStorage:', e);
-      }
-      notifySameBrowserTabs();
-      scheduleGithubCloudPush();
-      scheduleDeviceSyncPush();
-      if (typeof window.scheduleFirebasePush === 'function') {
-        window.scheduleFirebasePush();
-      }
-    }
-
-    function getDeviceSyncEndpoint(roomCode) {
-      const safeRoom = encodeURIComponent(`liga-estudio-${roomCode}`);
-      return `https://ntfy.sh/${safeRoom}`;
-    }
-
-    function updateDeviceSyncBadge(text, active) {
-      const btn = document.getElementById('btn-device-sync');
-      const label = document.getElementById('device-sync-label');
-      if (!btn || !label) return;
-      label.textContent = text;
-      if (active) {
-        btn.className = 'inline-flex items-center gap-1 text-emerald-600/80 font-medium select-none';
-      } else {
-        btn.className = 'inline-flex items-center gap-1 text-amber-600/80 font-medium select-none';
-      }
-    }
-
-    function openDeviceSyncModal() {
-      const code = getDeviceRoomCode();
-      document.getElementById('device-room-input').value = code;
-      const statusEl = document.getElementById('device-sync-status');
-      if (statusEl) {
-        statusEl.textContent = code
-          ? `Sincronización activa con el código "${code}". Abre la web en el otro dispositivo y pon exactamente el mismo código.`
-          : 'Escribe el mismo código en los dos dispositivos para enviar y recibir cambios.';
-      }
-      const modal = document.getElementById('device-sync-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      setTimeout(() => document.getElementById('device-room-input').focus(), 50);
-    }
-
-    function closeDeviceSyncModal() {
-      const modal = document.getElementById('device-sync-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function disconnectDeviceSync() {
-      localStorage.removeItem(DEVICE_SYNC_KEY);
-      lastDeviceHash = '';
-      clearTimeout(devicePushTimer);
-      clearInterval(devicePollInterval);
-      updateDeviceSyncBadge('Sincronizar Dispositivo', false);
-      closeDeviceSyncModal();
-      showToast('Sincronización por dispositivo desactivada', 'info');
-    }
-
-    async function saveDeviceSyncConfig() {
-      const rawInput = document.getElementById('device-room-input').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 48);
-      if (!rawInput) {
-        showToast('Escribe un código para sincronizar (ej. clase3a)', 'negative');
-        return;
-      }
-      localStorage.setItem(DEVICE_SYNC_KEY, rawInput);
-      closeDeviceSyncModal();
-      updateDeviceSyncBadge(`Sync: ${rawInput.slice(0, 10)}`, true);
-      startDeviceSyncPolling();
-      showToast(`📱 Código "${rawInput}" activado. Ya puedes marcar puntos`, 'positive');
-
-      const pulled = await pullDeviceSync(false);
-      if (!pulled) {
-        await pushDeviceSync(false);
-      }
-    }
-
-    function scheduleDeviceSyncPush() {
-      const code = getDeviceRoomCode();
-      if (!code) return;
-      clearTimeout(devicePushTimer);
-      devicePushTimer = setTimeout(() => {
-        pushDeviceSync(false);
-      }, 600);
-    }
-
-    async function fetchWithTimeout(url, options = {}, timeoutMs = 4000) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        return await fetch(url, { ...options, signal: controller.signal });
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-
-    async function pushDeviceSync(notify = false) {
-      const code = getDeviceRoomCode();
-      if (!code) return false;
-      try {
-        const payload = {
-          updatedAt: Date.now(),
-          weekLabel: appState.weekLabel,
-          privacyMode: !!appState.privacyMode,
-          soundEnabled: appState.soundEnabled !== undefined ? appState.soundEnabled : true,
-          students: appState.students
-        };
-        const candidateHash = JSON.stringify(payload.students) + '|' + (payload.weekLabel || '');
-        const res = await fetchWithTimeout(getDeviceSyncEndpoint(code), {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        }, 4000);
-        if (!res.ok) {
-          if (notify) showToast('No se pudo enviar al otro dispositivo en esta red', 'negative');
-          return false;
-        }
-        lastDeviceHash = candidateHash;
-        updateDeviceSyncBadge(`Sync: ${code.slice(0, 10)}`, true);
-        if (notify) showToast('📱 Datos enviados para el otro dispositivo', 'positive');
-        return true;
-      } catch (e) {
-        if (notify) showToast('Sin acceso a la red de sincronización desde este dispositivo', 'negative');
-        return false;
-      }
-    }
-
-    async function pullDeviceSync(notify = false) {
-      const code = getDeviceRoomCode();
-      if (!code) {
-        if (notify) openDeviceSyncModal();
-        return false;
-      }
-      if (isPullingDeviceSync) return false;
-      if (!notify && (Date.now() - lastLocalEditTime < 3500)) {
-        return true;
-      }
-      isPullingDeviceSync = true;
-      try {
-        const res = await fetchWithTimeout(`${getDeviceSyncEndpoint(code)}/json?since=all&_=${Date.now()}`, {
-          cache: 'no-store'
-        }, 4000);
-        if (!res.ok) {
-          if (notify) showToast('Aún no hay datos guardados con ese código', 'info');
-          return false;
-        }
-        const rawText = await res.text();
-        const lines = rawText.trim().split('\n').filter(Boolean);
-        let remoteData = null;
-        for (let i = lines.length - 1; i >= 0; i--) {
-          try {
-            const ev = JSON.parse(lines[i]);
-            if (ev && ev.event === 'message' && typeof ev.message === 'string') {
-              const candidate = JSON.parse(ev.message);
-              if (candidate && Array.isArray(candidate.students)) {
-                remoteData = candidate;
-                break;
-              }
-            }
-          } catch (_) {}
-        }
-        if (!remoteData || !Array.isArray(remoteData.students)) {
-          if (notify) showToast('Aún no hay datos enviados con ese código', 'info');
-          return false;
-        }
-
-        const incomingHash = JSON.stringify(remoteData.students) + '|' + (remoteData.weekLabel || '');
-        if (incomingHash !== lastDeviceHash && (Date.now() - lastLocalEditTime >= 3500)) {
-          lastDeviceHash = incomingHash;
-          appState = {
-            currentTab: appState.currentTab || 'daily',
-            weekLabel: remoteData.weekLabel || appState.weekLabel,
-            privacyMode: !!remoteData.privacyMode,
-            soundEnabled: remoteData.soundEnabled !== undefined ? remoteData.soundEnabled : true,
-            students: remoteData.students
-          };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          const weekInput = document.getElementById('week-label-input');
-          if (weekInput) weekInput.value = appState.weekLabel;
-          updatePrivacyButton();
-          updateSoundIcon();
-          renderAll();
-          if (notify) showToast('📱 Datos recibidos del otro dispositivo', 'positive');
-        } else if (notify) {
-          showToast('Ya tienes los últimos datos sincronizados', 'info');
-        }
-        updateDeviceSyncBadge(`Sync: ${code.slice(0, 10)}`, true);
-        return true;
-      } catch (e) {
-        if (notify) showToast('No se pudo consultar el otro dispositivo en esta red', 'negative');
-        return false;
-      } finally {
-        isPullingDeviceSync = false;
-      }
-    }
-
-    function startDeviceSyncPolling() {
-      clearInterval(devicePollInterval);
-      const code = getDeviceRoomCode();
-      if (!code) return;
-      devicePollInterval = setInterval(() => {
-        pullDeviceSync(false);
-      }, 10000);
-    }
-
-    // =========================================================================
-    // NUBE DIRECTA EN REPOSITORIO DE GITHUB (CON TOKEN / CONTRASEÑA)
-    // =========================================================================
-    function getGhConfig() {
-      try {
-        const raw = localStorage.getItem(GH_CONFIG_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || !parsed.token) return null;
-        return {
-          token: parsed.token.trim(),
-          repo: (parsed.repo || 'miquelangelferragut-sudo/SeguimientoAlumnos').trim().replace(/^\/+|\/+$/g, ''),
-          branch: (parsed.branch || 'main').trim(),
-          path: (parsed.path || 'datos_liga.json').trim().replace(/^\/+/, '')
-        };
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function getEncodedGhPath(filePath) {
-      return String(filePath || 'datos_liga.json')
-        .split('/')
-        .filter(Boolean)
-        .map(part => encodeURIComponent(part))
-        .join('/');
-    }
-
-    function updateGithubCloudBadge(text, connected) {
-      const btn = document.getElementById('btn-github-cloud');
-      const label = document.getElementById('github-cloud-label');
-      if (!btn || !label) return;
-      label.textContent = text;
-      if (connected) {
-        btn.className = 'px-3.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer';
-      } else {
-        btn.className = 'px-3.5 py-2 rounded-xl border border-blue-300 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer';
-      }
-    }
-
-    function openGithubCloudModal() {
-      const cfg = getGhConfig();
-      document.getElementById('gh-token-input').value = cfg ? cfg.token : '';
-      document.getElementById('gh-repo-input').value = cfg ? cfg.repo : 'miquelangelferragut-sudo/SeguimientoAlumnos';
-      document.getElementById('gh-file-input').value = cfg ? cfg.path : 'datos_liga.json';
-      const statusEl = document.getElementById('gh-status-text');
-      if (statusEl) {
-        statusEl.textContent = cfg
-          ? `Conectado a ${cfg.repo} (${cfg.path}). Los cambios se guardan en tu repositorio.`
-          : 'Introduce tu token de GitHub (con permiso repo) para guardar los puntos en tu repositorio.';
-      }
-      const modal = document.getElementById('github-cloud-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      setTimeout(() => document.getElementById('gh-token-input').focus(), 50);
-    }
-
-    function closeGithubCloudModal() {
-      const modal = document.getElementById('github-cloud-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function disconnectGithubCloud() {
-      localStorage.removeItem(GH_CONFIG_KEY);
-      ghFileSha = null;
-      clearInterval(ghPollInterval);
-      clearTimeout(ghSyncTimer);
-      updateGithubCloudBadge('Almacenamiento', false);
-      closeGithubCloudModal();
-      showToast('Almacenamiento de GitHub desconectado', 'info');
-    }
-
-    async function saveGithubCloudConfig() {
-      const token = document.getElementById('gh-token-input').value.trim();
-      const repo = document.getElementById('gh-repo-input').value.trim().replace(/^\/+|\/+$/g, '') || 'miquelangelferragut-sudo/SeguimientoAlumnos';
-      const path = document.getElementById('gh-file-input').value.trim().replace(/^\/+/, '') || 'datos_liga.json';
-
-      if (!token) {
-        showToast('Escribe primero tu token / contraseña de GitHub', 'negative');
-        return;
-      }
-
-      const cfg = { token, repo, branch: 'main', path };
-      localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(cfg));
-      ghFileSha = null;
-      closeGithubCloudModal();
-      updateGithubCloudBadge('Conectando GitHub...', true);
-
-      const pulled = await pullFromGithubCloud(false);
-      if (!pulled) {
-        const pushed = await pushToGithubCloud(true);
-        if (!pushed) {
-          updateGithubCloudBadge('Revisar Token', false);
-          return;
-        }
-      } else {
-        showToast('☁️ Conectado y sincronizado con GitHub', 'positive');
-      }
-      startGithubAutoPolling();
-    }
-
-    function scheduleGithubCloudPush() {
-      const cfg = getGhConfig();
-      if (!cfg) return;
-      updateGithubCloudBadge('Guardando GitHub...', true);
-      clearTimeout(ghSyncTimer);
-      ghSyncTimer = setTimeout(() => {
-        pushToGithubCloud(false);
-      }, 800);
-    }
-
-    async function pullFromGithubCloud(notify = false) {
-      const cfg = getGhConfig();
-      if (!cfg) {
-        if (notify) openGithubCloudModal();
-        return false;
-      }
-      if (!notify && (Date.now() - lastLocalEditTime < 2500)) {
-        return true;
-      }
-
-      const safePath = getEncodedGhPath(cfg.path);
-      const url = `https://api.github.com/repos/${cfg.repo}/contents/${safePath}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`;
-      try {
-        const res = await fetchWithTimeout(url, {
-          headers: {
-            'Authorization': `Bearer ${cfg.token}`,
-            'Accept': 'application/vnd.github+json'
-          }
-        }, 7000);
-
-        if (res.status === 404) {
-          updateGithubCloudBadge('GitHub listo', true);
-          if (notify) showToast('Aún no existe el archivo en GitHub; se creará al guardar', 'info');
-          return false;
-        }
-
-        if (!res.ok) {
-          updateGithubCloudBadge('Error GitHub', false);
-          if (notify) showToast(`Error ${res.status} en GitHub. Revisa el token o el repositorio`, 'negative');
-          return false;
-        }
-
-        const json = await res.json();
-        ghFileSha = json.sha || ghFileSha;
-        if (!json.content) return false;
-
-        const cleanBase64 = json.content.replace(/\n/g, '');
-        const binaryStr = atob(cleanBase64);
-        const bytes = new Uint8Array(binaryStr.length);
-        for (let i = 0; i < binaryStr.length; i++) {
-          bytes[i] = binaryStr.charCodeAt(i);
-        }
-        const decodedStr = new TextDecoder().decode(bytes);
-        const remoteData = JSON.parse(decodedStr);
-
-        if (remoteData && Array.isArray(remoteData.students)) {
-          const incomingHash = JSON.stringify(remoteData.students) + '|' + (remoteData.weekLabel || '');
-          if (incomingHash !== lastGhHash) {
-            lastGhHash = incomingHash;
-            appState = {
-              currentTab: appState.currentTab || 'daily',
-              weekLabel: remoteData.weekLabel || appState.weekLabel,
-              privacyMode: !!remoteData.privacyMode,
-              soundEnabled: remoteData.soundEnabled !== undefined ? remoteData.soundEnabled : true,
-              students: remoteData.students
-            };
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-            const weekInput = document.getElementById('week-label-input');
-            if (weekInput) weekInput.value = appState.weekLabel;
-            updatePrivacyButton();
-            updateSoundIcon();
-            renderAll();
-            if (notify) showToast('☁️ Datos descargados desde GitHub', 'positive');
-          } else if (notify) {
-            showToast('Ya tienes los últimos datos de GitHub', 'info');
-          }
-          updateGithubCloudBadge('GitHub conectado', true);
-          return true;
-        }
-      } catch (e) {
-        console.error('Error leyendo de GitHub:', e);
-        updateGithubCloudBadge('Error GitHub', false);
-        if (notify) showToast('No se pudo conectar con la API de GitHub', 'negative');
-      }
-      return false;
-    }
-
-    async function pushToGithubCloud(notify = false) {
-      const cfg = getGhConfig();
-      if (!cfg) return false;
-
-      const safePath = getEncodedGhPath(cfg.path);
-      const url = `https://api.github.com/repos/${cfg.repo}/contents/${safePath}`;
-      try {
-        if (!ghFileSha) {
-          const getRes = await fetchWithTimeout(`${url}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`, {
-            headers: {
-              'Authorization': `Bearer ${cfg.token}`,
-              'Accept': 'application/vnd.github+json'
-            }
-          }, 7000);
-          if (getRes.ok) {
-            const getJson = await getRes.json();
-            ghFileSha = getJson.sha || null;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.students)) {
+            appState = Object.assign({}, appState, parsed);
           }
         }
 
-        const payloadObj = {
-          updatedAt: new Date().toISOString(),
-          weekLabel: appState.weekLabel,
-          privacyMode: !!appState.privacyMode,
-          soundEnabled: appState.soundEnabled !== undefined ? appState.soundEnabled : true,
-          students: appState.students
-        };
-
-        const utf8Bytes = new TextEncoder().encode(JSON.stringify(payloadObj, null, 2));
-        let binaryStr = '';
-        for (let i = 0; i < utf8Bytes.length; i++) {
-          binaryStr += String.fromCharCode(utf8Bytes[i]);
-        }
-        const encodedContent = btoa(binaryStr);
-        const candidateHash = JSON.stringify(payloadObj.students) + '|' + (payloadObj.weekLabel || '');
-
-        const body = {
-          message: `Actualizar clasificación - ${appState.weekLabel}`,
-          content: encodedContent,
-          branch: cfg.branch
-        };
-        if (ghFileSha) body.sha = ghFileSha;
-
-        const putRes = await fetchWithTimeout(url, {
-          method: 'PUT',
-          headers: {
-            'Authorization': `Bearer ${cfg.token}`,
-            'Accept': 'application/vnd.github+json',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(body)
-        }, 7000);
-
-        if (putRes.ok) {
-          const putJson = await putRes.json();
-          if (putJson && putJson.content && putJson.content.sha) {
-            ghFileSha = putJson.content.sha;
-          }
-          lastGhHash = candidateHash;
-          updateGithubCloudBadge('GitHub conectado', true);
-          if (notify) showToast('☁️ Guardado correctamente en tu GitHub', 'positive');
-          return true;
-        } else {
-          if (putRes.status === 409 || putRes.status === 422) {
-            ghFileSha = null;
-            const latestRes = await fetchWithTimeout(`${url}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`, {
-              headers: {
-                'Authorization': `Bearer ${cfg.token}`,
-                'Accept': 'application/vnd.github+json'
-              }
-            }, 7000);
-            if (latestRes.ok) {
-              const latestJson = await latestRes.json();
-              ghFileSha = latestJson.sha || null;
-              if (ghFileSha) {
-                body.sha = ghFileSha;
-                const retryRes = await fetchWithTimeout(url, {
-                  method: 'PUT',
-                  headers: {
-                    'Authorization': `Bearer ${cfg.token}`,
-                    'Accept': 'application/vnd.github+json',
-                    'Content-Type': 'application/json'
-                  },
-                  body: JSON.stringify(body)
-                }, 7000);
-                if (retryRes.ok) {
-                  const retryJson = await retryRes.json();
-                  if (retryJson && retryJson.content && retryJson.content.sha) ghFileSha = retryJson.content.sha;
-                  lastGhHash = candidateHash;
-                  updateGithubCloudBadge('GitHub conectado', true);
-                  if (notify) showToast('☁️ Guardado correctamente en tu GitHub', 'positive');
-                  return true;
-                }
-              }
+        if (!Array.isArray(appState.students) || appState.students.length === 0) {
+          const candidateKeys = ['liga_4t_v1', 'liga_4t', 'liga_pae_5e_6e_v1'];
+          for (const k of candidateKeys) {
+            if (k === STORAGE_KEY) continue;
+            const prevRaw = localStorage.getItem(k);
+            if (!prevRaw) continue;
+            const prevParsed = JSON.parse(prevRaw);
+            if (prevParsed && Array.isArray(prevParsed.students) && prevParsed.students.length > 0) {
+              appState.students = prevParsed.students;
+              if (prevParsed.blockLabel) appState.blockLabel = prevParsed.blockLabel;
+              if (prevParsed.logoDataUrl) appState.logoDataUrl = prevParsed.logoDataUrl;
+              break;
             }
           }
-          updateGithubCloudBadge('Error GitHub', false);
-          if (notify) showToast(`Error ${putRes.status} al guardar en GitHub. Revisa el token y permisos`, 'negative');
-          return false;
         }
       } catch (e) {
-        console.error('Error guardando en GitHub:', e);
-        updateGithubCloudBadge('Error GitHub', false);
-        if (notify) showToast('Error de red al guardar en GitHub', 'negative');
-        return false;
+        console.warn('No se pudo leer el estado guardado:', e);
       }
-    }
-
-    function startGithubAutoPolling() {
-      clearInterval(ghPollInterval);
-      if (!getGhConfig()) return;
-      ghPollInterval = setInterval(() => {
-        pullFromGithubCloud(false);
-      }, 15000);
-    }
-
-    // =========================================================================
-    // RESPALDO Y PASO DE DATOS SIN ERRORES DE RED (COPIAR / PEGAR)
-    // =========================================================================
-    function setupBroadcastChannel() {
-      if (typeof BroadcastChannel === 'undefined') return;
-      if (broadcastChannel) broadcastChannel.close();
-      broadcastChannel = new BroadcastChannel('liga_estudio_sync_channel');
-      broadcastChannel.onmessage = (event) => {
-        const data = event.data;
-        if (!data || !Array.isArray(data.students)) return;
-        appState = {
-          currentTab: appState.currentTab || 'daily',
-          weekLabel: data.weekLabel || appState.weekLabel,
-          privacyMode: !!data.privacyMode,
-          soundEnabled: data.soundEnabled !== undefined ? data.soundEnabled : true,
-          students: data.students
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        const weekInput = document.getElementById('week-label-input');
-        if (weekInput) weekInput.value = appState.weekLabel;
-        updatePrivacyButton();
-        updateSoundIcon();
-        renderAll();
-      };
-    }
-
-    function notifySameBrowserTabs() {
-      if (!broadcastChannel) return;
-      broadcastChannel.postMessage(appState);
-    }
-
-    function openBackupModal() {
-      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(appState))));
-      document.getElementById('backup-code-textarea').value = encoded;
-      const modal = document.getElementById('backup-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeBackupModal() {
-      const modal = document.getElementById('backup-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function copyBackupData() {
-      const area = document.getElementById('backup-code-textarea');
-      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(appState))));
-      area.value = encoded;
-      area.focus();
-      area.select();
-      try {
-        document.execCommand('copy');
-        showToast('📋 Datos copiados. Pégalos en el otro dispositivo', 'positive');
-      } catch (e) {
-        showToast('Selecciona el texto y cópialo manualmente', 'info');
-      }
-    }
-
-    function importBackupData() {
-      const raw = document.getElementById('backup-code-textarea').value.trim();
-      if (!raw) {
-        showToast('Pega primero un código de datos', 'negative');
-        return;
-      }
-      try {
-        const decodedStr = decodeURIComponent(escape(atob(raw)));
-        const parsed = JSON.parse(decodedStr);
-        if (!parsed || !Array.isArray(parsed.students)) {
-          showToast('El código no es válido', 'negative');
-          return;
-        }
-        appState = {
-          currentTab: appState.currentTab || 'daily',
-          weekLabel: parsed.weekLabel || 'Semana 1 — Lunes a Viernes',
-          privacyMode: !!parsed.privacyMode,
-          soundEnabled: parsed.soundEnabled !== undefined ? parsed.soundEnabled : true,
-          students: parsed.students
-        };
-        document.getElementById('week-label-input').value = appState.weekLabel;
-        saveState();
-        updatePrivacyButton();
-        updateSoundIcon();
-        renderAll();
-        closeBackupModal();
-        showToast('✅ Datos cargados correctamente', 'positive');
-      } catch (e) {
-        showToast('No se pudo leer el código pegado', 'negative');
-      }
-    }
-
-    // =========================================================================
-    // CÁLCULO DE OBJETIVO MÍNIMO (D>=4, E>=3, O>=5), RACHA Y NIVELES
-    // =========================================================================
-    function normalizeHabitState(val) {
-      const num = Number(val);
-      if (num === 1 || num === -1 || num === 0) return num;
-      return 0;
     }
 
     function getStudentMetrics(student) {
-      let posD = 0, posE = 0, posO = 0;
-      let habitPoints = 0;
-
-      DAYS.forEach(day => {
-        const dObj = (student.days && student.days[day]) || { D: 0, E: 0, O: 0 };
-        const dVal = normalizeHabitState(dObj.D);
-        const eVal = normalizeHabitState(dObj.E);
-        const oVal = normalizeHabitState(dObj.O);
-
-        if (dVal === 1) { posD++; habitPoints += 10; }
-        else if (dVal === -1) { habitPoints -= 10; }
-
-        if (eVal === 1) { posE++; habitPoints += 15; }
-        else if (eVal === -1) { habitPoints -= 15; }
-
-        if (oVal === 1) { posO++; habitPoints += 5; }
-        else if (oVal === -1) { habitPoints -= 5; }
+      let posTrab = 0;
+      let trabPoints = 0;
+      let compTotal = 0;
+      SESSIONS.forEach(s => {
+        const cell = (student.sessions && student.sessions[s.key]) || { trab: 0, compPts: 0 };
+        const trabVal = Number(cell.trab) || 0;
+        if (trabVal === 1) {
+          posTrab++;
+          trabPoints += 10;
+        } else if (trabVal === -1) {
+          trabPoints -= 10;
+        }
+        compTotal += Number(cell.compPts) || 0;
       });
-
-      const goalMet = posD >= 4 && posE >= 3 && posO >= 5;
-      const hasStreak = student.streakManual !== null && student.streakManual !== undefined
-        ? !!student.streakManual
-        : goalMet;
-      const adjust = Number(student.manualAdjust) || 0;
-      const pastPoints = Number(student.pastGeneralPoints) || 0;
-
-      const rawWeekly = habitPoints + (hasStreak ? STREAK_BONUS : 0) + adjust;
-      const weeklyPoints = Math.max(0, Math.min(MAX_WEEKLY_GOAL, rawWeekly));
-      const generalPoints = Math.max(0, pastPoints + weeklyPoints);
-
-      return {
-        posD,
-        posE,
-        posO,
-        habitPoints,
-        goalMet,
-        hasStreak,
-        adjust,
-        rawWeekly,
-        weeklyPoints,
-        generalPoints
-      };
+      const extraAdjust = Number(student.extraAdjust) || 0;
+      const monthlyPoints = trabPoints + compTotal + extraAdjust;
+      const goalMet = monthlyPoints >= MONTHLY_GOAL;
+      const generalPoints = (Number(student.pastGeneralPoints) || 0) + monthlyPoints;
+      return { posTrab, trabPoints, compTotal, extraAdjust, monthlyPoints, goalMet, generalPoints };
     }
 
-    function getWeeklyLevel(weeklyPoints) {
-      if (weeklyPoints >= 150) {
-        return { emoji: '⭐', label: 'Estrella (150–170 p)', badge: 'bg-amber-100 text-amber-800 border-amber-300', bar: 'bg-amber-500' };
-      }
-      if (weeklyPoints >= MIN_WEEKLY_GOAL) {
-        return { emoji: '🎯', label: 'Meta 110p (110–149 p)', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300', bar: 'bg-emerald-500' };
-      }
-      if (weeklyPoints >= 55) {
-        return { emoji: '🧭', label: 'En camino (55–109 p)', badge: 'bg-sky-100 text-sky-800 border-sky-300', bar: 'bg-sky-500' };
-      }
-      return { emoji: '🌱', label: 'Inicial (0–54 p)', badge: 'bg-slate-100 text-slate-700 border-slate-300', bar: 'bg-slate-400' };
+    function getMonthlyLevel(pts) {
+      if (pts >= 145) return { emoji: '⭐', label: 'Estrella 4t', badge: 'bg-amber-100 text-amber-800 border-amber-300', bar: 'bg-amber-500' };
+      if (pts >= MONTHLY_GOAL) return { emoji: '🎯', label: 'Meta 130p', badge: 'bg-emerald-100 text-emerald-800 border-emerald-300', bar: 'bg-emerald-500' };
+      if (pts >= 60) return { emoji: '🧭', label: 'En camino', badge: 'bg-sky-100 text-sky-800 border-sky-300', bar: 'bg-sky-500' };
+      return { emoji: '🌱', label: 'Inicial', badge: 'bg-slate-100 text-slate-700 border-slate-300', bar: 'bg-slate-400' };
     }
 
-    function getGeneralLeague(totalPoints) {
-      if (totalPoints >= 770) return { emoji: '💎', label: 'Leyenda del Aula', badge: 'bg-purple-100 text-purple-800 border-purple-300' };
-      if (totalPoints >= 440) return { emoji: '🥇', label: 'Liga Oro', badge: 'bg-amber-100 text-amber-800 border-amber-300' };
-      if (totalPoints >= 220) return { emoji: '🥈', label: 'Liga Plata', badge: 'bg-slate-200 text-slate-800 border-slate-300' };
-      return { emoji: '🥉', label: 'Liga Bronce', badge: 'bg-orange-100 text-orange-800 border-orange-300' };
+    function getGeneralLeague(pts) {
+      if (pts >= 770) return { emoji: '💎', label: 'Leyenda', badge: 'bg-purple-100 text-purple-800 border-purple-300' };
+      if (pts >= 440) return { emoji: '🥇', label: 'Oro', badge: 'bg-amber-100 text-amber-800 border-amber-300' };
+      if (pts >= 220) return { emoji: '🥈', label: 'Plata', badge: 'bg-slate-200 text-slate-800 border-slate-300' };
+      return { emoji: '🥉', label: 'Bronce', badge: 'bg-orange-100 text-orange-800 border-orange-300' };
     }
 
     function formatDisplayName(name) {
       if (!appState.privacyMode) return name;
-      const clean = name.trim();
+      const clean = String(name || '').trim();
       return clean.length <= 2 ? clean.toUpperCase() : clean.substring(0, 2).toUpperCase() + '.';
     }
 
-    // =========================================================================
-    // INTERACCIONES TÁCTILES: 1 TOQUE (+), 2 TOQUES (−), 3 TOQUES (0)
-    // =========================================================================
-    function cycleHabit(studentId, day, habitKey) {
-      const student = appState.students.find(s => s.id === studentId);
-      if (!student) return;
-
-      const before = getStudentMetrics(student);
-      const currentVal = student.days[day][habitKey] || 0;
-      const nextVal = currentVal === 0 ? 1 : (currentVal === 1 ? -1 : 0);
-      student.days[day][habitKey] = nextVal;
-
-      const after = getStudentMetrics(student);
-
-      playClickSound(nextVal, !before.goalMet && after.goalMet);
-      saveState();
-      renderAll();
-
-      if (!before.goalMet && after.goalMet) {
-        showToast(`🎯 ¡${formatDisplayName(student.name)} cumplió el Objetivo (D/4 · E/3 · O/5) y ganó +20 de Racha!`, 'positive');
+    function updatePrivacyButton() {
+      const txt = document.getElementById('privacy-btn-text');
+      if (txt) {
+        txt.textContent = appState.privacyMode ? 'Nombres: Iniciales' : 'Nombres: Completos';
       }
-    }
-
-    function toggleStreak(studentId) {
-      const student = appState.students.find(s => s.id === studentId);
-      if (!student) return;
-      const m = getStudentMetrics(student);
-      student.streakManual = !m.hasStreak;
-      playClickSound(student.streakManual ? 1 : -1, false);
-      saveState();
-      renderAll();
-    }
-
-    function adjustManualPoints(studentId, delta) {
-      const student = appState.students.find(s => s.id === studentId);
-      if (!student) return;
-      const before = getStudentMetrics(student);
-      const nextAdjust = (Number(student.manualAdjust) || 0) + Number(delta);
-      const nextRaw = before.habitPoints + (before.hasStreak ? STREAK_BONUS : 0) + nextAdjust;
-
-      if (nextRaw < 0) {
-        student.manualAdjust = -(before.habitPoints + (before.hasStreak ? STREAK_BONUS : 0));
-        showToast('La puntuación semanal no puede bajar de 0 puntos', 'info');
-      } else if (nextRaw > MAX_WEEKLY_GOAL) {
-        student.manualAdjust = MAX_WEEKLY_GOAL - (before.habitPoints + (before.hasStreak ? STREAK_BONUS : 0));
-        showToast(`Máximo semanal alcanzado (${MAX_WEEKLY_GOAL} puntos)`, 'info');
-      } else {
-        student.manualAdjust = nextAdjust;
-        playClickSound(delta > 0 ? 1 : -1, false);
-      }
-
-      saveState();
-      renderAll();
-    }
-
-    function playClickSound(stateVal, isGoalCelebration) {
-      if (!appState.soundEnabled || typeof Tone === 'undefined') return;
-      try {
-        if (Tone.context.state !== 'running') Tone.start();
-        const synth = new Tone.Synth({
-          oscillator: { type: 'triangle' },
-          envelope: { attack: 0.01, decay: 0.08, sustain: 0.02, release: 0.15 }
-        }).toDestination();
-        synth.volume.value = -12;
-
-        if (isGoalCelebration) {
-          synth.triggerAttackRelease('C5', '16n');
-          setTimeout(() => synth.triggerAttackRelease('E5', '16n'), 70);
-          setTimeout(() => synth.triggerAttackRelease('G5', '8n'), 140);
-        } else if (stateVal === 1) {
-          synth.triggerAttackRelease('G5', '32n');
-        } else if (stateVal === -1) {
-          synth.triggerAttackRelease('D4', '24n');
-        } else {
-          synth.triggerAttackRelease('A4', '32n');
-        }
-      } catch (e) {}
-    }
-
-    function toggleSound() {
-      appState.soundEnabled = !appState.soundEnabled;
-      updateSoundIcon();
-      saveState();
-      showToast(appState.soundEnabled ? 'Sonidos activados' : 'Sonidos silenciados', 'info');
-    }
-
-    function updateSoundIcon() {
-      const cls = appState.soundEnabled
-        ? 'fa-solid fa-volume-high text-blue-600 text-xs'
-        : 'fa-solid fa-volume-xmark text-slate-400 text-xs';
-      const iconDesktop = document.getElementById('sound-icon');
-      const iconMobile = document.getElementById('sound-icon-mobile');
-      if (iconDesktop) iconDesktop.className = cls;
-      if (iconMobile) iconMobile.className = cls;
     }
 
     function togglePrivacyMode() {
@@ -1721,201 +722,320 @@
       updatePrivacyButton();
       saveState();
       renderAll();
-      showToast(appState.privacyMode ? 'Modo Iniciales activo (2 primeras letras)' : 'Nombres completos visibles', 'info');
     }
 
-    function updatePrivacyButton() {
-      const btn = document.getElementById('btn-privacy');
-      const txt = document.getElementById('privacy-btn-text');
-      if (!btn || !txt) return;
-      if (appState.privacyMode) {
-        btn.className = 'px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer';
-        txt.textContent = 'Iniciales (AB.)';
-      } else {
-        btn.className = 'px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer';
-        txt.textContent = 'Nombres / Iniciales';
-      }
-    }
-
-    function showToast(msg, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const colors = {
-        positive: 'bg-emerald-600 text-white border-emerald-500',
-        negative: 'bg-rose-600 text-white border-rose-500',
-        info: 'bg-slate-800 text-white border-slate-700'
-      };
-      const toast = document.createElement('div');
-      toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl shadow-lg border text-xs sm:text-sm font-semibold animate-pop pointer-events-auto`;
-      toast.textContent = msg;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => toast.remove(), 250);
-      }, 2600);
-    }
-
-    // =========================================================================
-    // NAVEGACIÓN ENTRE PESTAÑAS
-    // =========================================================================
-    function switchTab(tab) {
-      appState.currentTab = tab;
-      ['daily', 'weekly', 'general'].forEach(t => {
-        const viewEl = document.getElementById(`view-${t}`);
-        const tabEl = document.getElementById(`tab-${t}`);
-        if (t === tab) {
-          viewEl.classList.remove('hidden');
-          tabEl.className = 'py-2.5 px-3 rounded-xl font-display font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer bg-blue-600 text-white shadow-xs';
-        } else {
-          viewEl.classList.add('hidden');
-          tabEl.className = 'py-2.5 px-3 rounded-xl font-display font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer text-slate-700 hover:bg-white/80';
-        }
-      });
-
-      if (tab === 'weekly' && typeof confetti === 'function') {
-        const anyPoints = appState.students.some(s => getStudentMetrics(s).weeklyPoints > 0);
-        if (anyPoints) confetti({ particleCount: 50, spread: 60, origin: { y: 0.65 } });
-      }
+    function cycleSessionTrab(studentId, sessionKey) {
+      const s = appState.students.find(x => x.id === studentId);
+      if (!s) return;
+      s.sessions = s.sessions || createEmptySessions();
+      s.sessions[sessionKey] = s.sessions[sessionKey] || { trab: 0, compPts: 0 };
+      const cur = Number(s.sessions[sessionKey].trab) || 0;
+      s.sessions[sessionKey].trab = cur === 0 ? 1 : (cur === 1 ? -1 : 0);
+      saveState();
       renderAll();
     }
 
-    // =========================================================================
-    // RENDERIZADO DE LAS 3 VISTAS
-    // =========================================================================
+    function changeSessionComp(studentId, sessionKey, delta) {
+      const s = appState.students.find(x => x.id === studentId);
+      if (!s) return;
+      s.sessions = s.sessions || createEmptySessions();
+      s.sessions[sessionKey] = s.sessions[sessionKey] || { trab: 0, compPts: 0 };
+      s.sessions[sessionKey].compPts = (Number(s.sessions[sessionKey].compPts) || 0) + Number(delta);
+      saveState();
+      renderAll();
+    }
+
+    function changeExtraAdjust(studentId, delta) {
+      const s = appState.students.find(x => x.id === studentId);
+      if (!s) return;
+      s.extraAdjust = (Number(s.extraAdjust) || 0) + Number(delta);
+      saveState();
+      renderAll();
+    }
+
+    function generateDefaultIcon() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 192;
+        canvas.height = 192;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return '';
+        const grad = ctx.createLinearGradient(0, 0, 192, 192);
+        grad.addColorStop(0, '#4f46e5');
+        grad.addColorStop(1, '#2563eb');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 192, 192);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 64px "Fredoka", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('4t', 96, 98);
+        return canvas.toDataURL('image/png');
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function applyMobileIcons(srcUrl) {
+      const finalUrl = srcUrl || generateDefaultIcon();
+      if (!finalUrl) return;
+      const appleIcon = document.getElementById('mobile-apple-icon');
+      const favIcon = document.getElementById('mobile-favicon-icon');
+      if (appleIcon) appleIcon.href = finalUrl;
+      if (favIcon) favIcon.href = finalUrl;
+    }
+
+    function renderLogo() {
+      const container = document.getElementById('app-logo-container');
+      const img = document.getElementById('app-logo-img');
+      const icon = document.getElementById('app-logo-icon');
+      applyMobileIcons(appState.logoDataUrl || '');
+      if (!container || !img || !icon) return;
+      if (appState.logoDataUrl) {
+        img.src = appState.logoDataUrl;
+        img.classList.remove('hidden');
+        icon.classList.add('hidden');
+        container.classList.remove('bg-gradient-to-br', 'from-indigo-600', 'to-blue-600', 'text-white');
+        container.classList.add('bg-white');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+        icon.classList.remove('hidden');
+        container.classList.remove('bg-white');
+        container.classList.add('bg-gradient-to-br', 'from-indigo-600', 'to-blue-600', 'text-white');
+      }
+    }
+
+    function openLogoModal() {
+      const urlInput = document.getElementById('logo-url-input');
+      if (urlInput) {
+        urlInput.value = (appState.logoDataUrl && appState.logoDataUrl.startsWith('http')) ? appState.logoDataUrl : '';
+      }
+      const modal = document.getElementById('logo-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLogoModal() {
+      const modal = document.getElementById('logo-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const tempImg = new Image();
+        tempImg.onload = function () {
+          const canvas = document.createElement('canvas');
+          const size = 192;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(tempImg.width, tempImg.height);
+          const sx = (tempImg.width - minSide) / 2;
+          const sy = (tempImg.height - minSide) / 2;
+          ctx.drawImage(tempImg, sx, sy, minSide, minSide, 0, 0, size, size);
+          appState.logoDataUrl = canvas.toDataURL('image/png');
+          renderLogo();
+          saveState();
+          closeLogoModal();
+          showToast('Foto del logo actualizada', 'positive');
+        };
+        tempImg.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function saveLogoUrl() {
+      const url = document.getElementById('logo-url-input').value.trim();
+      if (!url) {
+        showToast('Pega un enlace válido o sube una foto', 'negative');
+        return;
+      }
+      appState.logoDataUrl = url;
+      renderLogo();
+      saveState();
+      closeLogoModal();
+      showToast('Logo actualizado con enlace', 'positive');
+    }
+
+    function resetAppLogo() {
+      appState.logoDataUrl = '';
+      renderLogo();
+      saveState();
+      closeLogoModal();
+      showToast('Logo restaurado', 'info');
+    }
+
+    function switchTab(tab) {
+      appState.currentTab = ['daily', 'monthly', 'general'].includes(tab) ? tab : 'daily';
+      ['daily', 'monthly', 'general'].forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const tabEl = document.getElementById(`tab-${t}`);
+        if (viewEl) {
+          if (t === appState.currentTab) viewEl.classList.remove('hidden');
+          else viewEl.classList.add('hidden');
+        }
+        if (tabEl) {
+          if (t === appState.currentTab) {
+            tabEl.className = 'py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-indigo-600 text-white shadow-2xs';
+          } else {
+            tabEl.className = 'py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80';
+          }
+        }
+      });
+      saveState();
+      renderAll();
+    }
+
     function escapeHtml(str) {
       const div = document.createElement('div');
       div.textContent = str;
       return div.innerHTML;
     }
 
-    function getHabitButtonStyle(habitKey, stateVal) {
-      if (stateVal === 1) {
-        if (habitKey === 'D') return 'bg-gradient-to-br from-emerald-500 to-green-600 text-white border-emerald-600 shadow-xs';
-        if (habitKey === 'E') return 'bg-gradient-to-br from-sky-500 to-blue-600 text-white border-sky-600 shadow-xs';
-        return 'bg-gradient-to-br from-indigo-500 to-purple-600 text-white border-indigo-600 shadow-xs';
-      }
-      if (stateVal === -1) {
-        return 'bg-gradient-to-br from-rose-500 to-red-600 text-white border-rose-600 shadow-xs';
-      }
-      if (habitKey === 'D') return 'bg-emerald-50/70 hover:bg-emerald-100 text-emerald-700 border-emerald-200';
-      if (habitKey === 'E') return 'bg-sky-50/70 hover:bg-sky-100 text-sky-700 border-sky-200';
-      return 'bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 border-indigo-200';
+    function renderSessionSubheaders(weekFilter) {
+      const row = document.getElementById('session-subheaders-row');
+      if (!row) return;
+      row.innerHTML = '';
+      SESSIONS.forEach(s => {
+        const hidden = (weekFilter !== 'all' && String(s.week) !== String(weekFilter)) ? 'hidden' : '';
+        const thTrab = document.createElement('th');
+        thTrab.className = `py-1 px-0.5 border-r border-slate-600/70 bg-slate-700 leading-tight w-[52px] min-w-[52px] max-w-[52px] ${hidden}`;
+        thTrab.innerHTML = `<div class="text-[9px] font-bold text-emerald-200">Trab.</div>`;
+        row.appendChild(thTrab);
+
+        const thComp = document.createElement('th');
+        thComp.className = `py-1 px-0.5 border-r border-slate-600 bg-slate-700/95 leading-tight w-[72px] min-w-[72px] max-w-[72px] ${hidden}`;
+        thComp.innerHTML = `<div class="text-[9px] font-bold text-sky-200">Comp.</div>`;
+        row.appendChild(thComp);
+      });
+    }
+
+    function getTrabajarStyle(val) {
+      if (val === 1) return 'bg-emerald-600 text-white border-emerald-700 shadow-2xs';
+      if (val === -1) return 'bg-rose-600 text-white border-rose-700 shadow-2xs';
+      return 'bg-emerald-50/90 hover:bg-emerald-100 text-emerald-900 border-emerald-300';
     }
 
     function renderAll() {
       renderDailyTable();
-      renderWeeklyView();
+      renderMonthlyView();
       renderGeneralView();
     }
 
     function renderDailyTable() {
-      const dayFilter = document.getElementById('day-filter').value;
-      document.querySelectorAll('[data-day-col]').forEach(th => {
-        const d = th.getAttribute('data-day-col');
-        if (dayFilter === 'all' || dayFilter === d) {
-          th.classList.remove('hidden');
-        } else {
-          th.classList.add('hidden');
-        }
+      const weekFilter = document.getElementById('week-filter').value;
+      document.querySelectorAll('[data-week-col]').forEach(th => {
+        const w = th.getAttribute('data-week-col');
+        if (weekFilter === 'all' || weekFilter === w) th.classList.remove('hidden');
+        else th.classList.add('hidden');
       });
 
-      const dayBgColors = {
-        L: 'bg-blue-50/35',
-        M: 'bg-emerald-50/35',
-        X: 'bg-amber-50/35',
-        J: 'bg-purple-50/35',
-        V: 'bg-rose-50/35'
-      };
-
+      renderSessionSubheaders(weekFilter);
       const tbody = document.getElementById('daily-tbody');
       tbody.innerHTML = '';
 
+      const emptyBanner = document.getElementById('empty-students-banner');
+      if (emptyBanner) {
+        if (appState.students.length === 0) emptyBanner.classList.remove('hidden');
+        else emptyBanner.classList.add('hidden');
+      }
+
       appState.students.forEach((student, idx) => {
         const m = getStudentMetrics(student);
-        const lvl = getWeeklyLevel(m.weeklyPoints);
+        const lvl = getMonthlyLevel(m.monthlyPoints);
         const displayName = formatDisplayName(student.name);
         const tr = document.createElement('tr');
         tr.className = m.goalMet
-          ? 'bg-emerald-50/50 hover:bg-emerald-100/50 transition-colors'
-          : 'hover:bg-blue-50/40 transition-colors';
+          ? 'bg-emerald-50/45 hover:bg-emerald-100/45 transition-colors'
+          : 'hover:bg-slate-50/80 transition-colors';
 
-        let dayCellsHtml = '';
-        DAYS.forEach(day => {
-          const hiddenCls = (dayFilter === 'all' || dayFilter === day) ? '' : 'hidden';
-          const dState = (student.days && student.days[day]) || { D: 0, E: 0, O: 0 };
+        let sessionCellsHtml = '';
+        SESSIONS.forEach(s => {
+          const hiddenCls = (weekFilter === 'all' || weekFilter === String(s.week)) ? '' : 'hidden';
+          const cell = (student.sessions && student.sessions[s.key]) || { trab: 0, compPts: 0 };
+          const trabVal = cell.trab || 0;
+          const trabStyle = getTrabajarStyle(trabVal);
+          const trabText = trabVal === 1 ? '+10' : (trabVal === -1 ? '−10' : '0');
+          const compPts = Number(cell.compPts) || 0;
+          const compLabel = compPts > 0 ? `+${compPts}` : `${compPts}`;
 
-          const buttonsHtml = HABITS.map(h => {
-            const val = dState[h.key] || 0;
-            const btnStyle = getHabitButtonStyle(h.key, val);
-            const signText = val === 1 ? `+${h.points}` : (val === -1 ? `−${h.points}` : h.label);
-            return `
-              <button onclick="cycleHabit('${student.id}', '${day}', '${h.key}')"
-                      title="${h.title}"
-                      class="habit-btn w-8 h-8 sm:w-9 sm:h-8 rounded-lg border font-display font-bold text-[11px] sm:text-xs flex items-center justify-center cursor-pointer ${btnStyle}">
-                ${signText}
+          sessionCellsHtml += `
+            <td class="py-1 px-0.5 text-center border-r border-slate-100 bg-emerald-50/20 w-[52px] min-w-[52px] ${hiddenCls}">
+              <button onclick="cycleSessionTrab('${student.id}', '${s.key}')"
+                      title="${s.shortHeader} · Trab.: 1 toque = +10, 2 toques = −10, 3 toques = 0"
+                      class="habit-btn w-11 h-7 rounded-md border font-display font-bold text-[10px] leading-none inline-flex items-center justify-center cursor-pointer ${trabStyle}">
+                ${trabText}
               </button>
-            `;
-          }).join('');
-
-          dayCellsHtml += `
-            <td class="py-2.5 px-1.5 text-center border-l border-slate-100 ${dayBgColors[day]} ${hiddenCls}">
-              <div class="inline-flex items-center gap-1">
-                ${buttonsHtml}
+            </td>
+            <td class="py-1 px-0.5 text-center border-r border-slate-200/80 bg-sky-50/20 w-[72px] min-w-[72px] ${hiddenCls}">
+              <div class="inline-flex items-center justify-center gap-0.5 bg-white/90 border border-sky-200 rounded-md px-0.5 py-0.5">
+                <button onclick="changeSessionComp('${student.id}', '${s.key}', -5)"
+                        title="${s.shortHeader} · Comp. −5"
+                        class="habit-btn w-4 h-5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 font-display font-bold text-[9px] leading-none flex items-center justify-center cursor-pointer">
+                  −5
+                </button>
+                <span class="min-w-[20px] font-display font-bold text-[11px] text-sky-950 leading-none">
+                  ${compLabel}
+                </span>
+                <button onclick="changeSessionComp('${student.id}', '${s.key}', 5)"
+                        title="${s.shortHeader} · Comp. +5"
+                        class="habit-btn w-4 h-5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-display font-bold text-[9px] leading-none flex items-center justify-center cursor-pointer">
+                  +5
+                </button>
               </div>
             </td>
           `;
         });
 
-        const streakBtnCls = m.hasStreak
-          ? 'bg-gradient-to-r from-amber-400 to-orange-400 text-amber-950 border-amber-500 shadow-xs'
-          : 'bg-amber-50/50 hover:bg-amber-100 text-amber-600/70 border-amber-200';
-
         tr.innerHTML = `
-          <td class="py-2.5 px-3 font-bold text-slate-800 sticky left-0 bg-white/95 z-10">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-xs font-extrabold text-slate-400">${idx + 1}.</span>
-                <span>${escapeHtml(displayName)}</span>
-                ${m.goalMet ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500 text-white font-bold shadow-2xs">Objetivo</span>' : ''}
+          <td class="sticky left-0 z-10 bg-white/95 px-2 py-1.5 font-bold text-slate-800 border-r border-slate-200 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.08)]">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1 flex-wrap leading-tight">
+                <span class="text-[10px] font-extrabold text-slate-400">${idx + 1}.</span>
+                <span class="text-xs">${escapeHtml(displayName)}</span>
+                ${m.goalMet ? '<span class="text-[9px] px-1 py-0.2 rounded-full bg-emerald-500 text-white font-bold">Obj</span>' : ''}
               </div>
-              <span title="${lvl.label}" class="inline-flex items-center justify-center w-7 h-7 rounded-xl border text-base leading-none select-none shrink-0 ${lvl.badge}">
+              <span title="${lvl.label}" class="inline-flex items-center justify-center w-5 h-5 rounded-lg border text-xs shrink-0 ${lvl.badge}">
                 ${lvl.emoji}
               </span>
             </div>
           </td>
-          ${dayCellsHtml}
-          <td class="py-2.5 px-2 text-center border-l border-amber-100 bg-amber-50/25">
-            <button onclick="toggleStreak('${student.id}')" title="Racha semanal (+20 pts)"
-                    class="habit-btn px-2.5 py-1 rounded-xl border font-display font-bold text-xs inline-flex items-center gap-1 cursor-pointer ${streakBtnCls}">
-              <span>🔥</span>
-              <span>${m.hasStreak ? '+20' : '0'}</span>
-            </button>
-          </td>
-          <td class="py-2.5 px-2.5 text-center border-l border-indigo-100 bg-indigo-50/30">
-            <div class="inline-flex items-center justify-center gap-1.5">
-              <button onclick="adjustManualPoints('${student.id}', -5)" title="Restar 5 puntos"
-                      class="w-7 h-7 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center transition cursor-pointer">
+          ${sessionCellsHtml}
+          <td class="py-1.5 px-1 text-center bg-amber-50/40 border-r border-amber-200">
+            <div class="inline-flex items-center justify-center gap-0.5">
+              <button onclick="changeExtraAdjust('${student.id}', -5)" title="Restar 5 a Extra / Racha"
+                      class="habit-btn w-5 h-5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-200 font-bold text-[10px] flex items-center justify-center cursor-pointer">
                 −5
               </button>
-              <span title="Hábitos: ${m.habitPoints} p | Racha: ${m.hasStreak ? '+20' : '0'} p | Ajuste: ${m.adjust >= 0 ? '+' + m.adjust : m.adjust} p"
-                    class="inline-block min-w-[3.4rem] px-2.5 py-1 rounded-xl font-display font-extrabold text-sm sm:text-base ${(m.goalMet && m.weeklyPoints >= MIN_WEEKLY_GOAL) ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white border-emerald-600 shadow-xs' : 'bg-gradient-to-r from-blue-50 to-indigo-100 text-indigo-900 border-indigo-200'} border">
-                ${m.weeklyPoints} p
+              <span class="min-w-[2.1rem] px-1 py-0.5 rounded-md font-display font-extrabold text-[11px] bg-white text-amber-900 border border-amber-200">
+                ${m.extraAdjust >= 0 ? '+' + m.extraAdjust : m.extraAdjust}
               </span>
-              <button onclick="adjustManualPoints('${student.id}', 5)" title="Sumar 5 puntos"
-                      class="w-7 h-7 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-700 border border-emerald-200 font-bold text-xs flex items-center justify-center transition cursor-pointer">
+              <button onclick="changeExtraAdjust('${student.id}', 5)" title="Sumar 5 a Extra / Racha"
+                      class="habit-btn w-5 h-5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-700 border border-emerald-200 font-bold text-[10px] flex items-center justify-center cursor-pointer">
                 +5
               </button>
             </div>
           </td>
-          <td class="py-2.5 px-2 text-center">
+          <td class="sticky right-0 z-10 py-1.5 px-1 text-center bg-indigo-50/95 border-l border-indigo-300 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.12)]">
+            <span class="inline-block min-w-[2.6rem] px-1.5 py-0.5 rounded-lg font-display font-extrabold text-[11px] border ${m.goalMet ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-indigo-950 border-indigo-300'}">
+              ${m.monthlyPoints}p
+            </span>
+          </td>
+          <td class="py-1.5 px-1 text-center">
             <div class="inline-flex items-center gap-0.5">
               <button onclick="openEditModal('${student.id}')" title="Editar nombre"
-                      class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer">
-                <i class="fa-solid fa-pen text-xs"></i>
+                      class="p-1 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">
+                <i class="fa-solid fa-pen text-[10px]"></i>
               </button>
               <button onclick="confirmDeleteStudent('${student.id}')" title="Eliminar alumno"
-                      class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
-                <i class="fa-solid fa-trash-can text-xs"></i>
+                      class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                <i class="fa-solid fa-trash-can text-[10px]"></i>
               </button>
             </div>
           </td>
@@ -1924,99 +1044,88 @@
       });
     }
 
-    function renderWeeklyView() {
+    function renderMonthlyView() {
       const ranked = appState.students
         .map(s => ({ student: s, m: getStudentMetrics(s) }))
-        .sort((a, b) => b.m.weeklyPoints - a.m.weeklyPoints || b.m.generalPoints - a.m.generalPoints || a.student.name.localeCompare(b.student.name, 'es'));
+        .sort((a, b) => b.m.monthlyPoints - a.m.monthlyPoints || b.m.generalPoints - a.m.generalPoints || a.student.name.localeCompare(b.student.name, 'es'));
 
-      const podiumEl = document.getElementById('weekly-podium');
+      const podiumEl = document.getElementById('monthly-podium');
       podiumEl.innerHTML = '';
       const slots = [
-        { idx: 1, medal: '🥈', title: '2.º Puesto', order: 'order-2 md:order-1', h: 'md:min-h-[165px]', cls: 'bg-white/10 border-slate-300/40' },
-        { idx: 0, medal: '🥇', title: '1.er Puesto', order: 'order-1 md:order-2', h: 'md:min-h-[200px]', cls: 'bg-amber-400/20 border-amber-400 ring-2 ring-amber-400/40' },
-        { idx: 2, medal: '🥉', title: '3.er Puesto', order: 'order-3 md:order-3', h: 'md:min-h-[150px]', cls: 'bg-white/10 border-orange-400/40' }
+        { idx: 1, medal: '🥈', title: '2.º Puesto', order: 'order-2 md:order-1', h: 'md:min-h-[145px]', cls: 'bg-white/10 border-slate-300/40' },
+        { idx: 0, medal: '🥇', title: '1.er Puesto', order: 'order-1 md:order-2', h: 'md:min-h-[175px]', cls: 'bg-amber-400/20 border-amber-400 ring-2 ring-amber-400/40' },
+        { idx: 2, medal: '🥉', title: '3.er Puesto', order: 'order-3 md:order-3', h: 'md:min-h-[135px]', cls: 'bg-white/10 border-orange-400/40' }
       ];
 
       slots.forEach(slot => {
         const item = ranked[slot.idx];
         const card = document.createElement('div');
-        card.className = `${slot.order} ${slot.h} ${slot.cls} rounded-2xl border p-4 flex flex-col items-center justify-between text-center`;
-        if (item && item.m.weeklyPoints > 0) {
-          const lvl = getWeeklyLevel(item.m.weeklyPoints);
+        card.className = `${slot.order} ${slot.h} ${slot.cls} rounded-2xl border p-3.5 flex flex-col items-center justify-between text-center`;
+        if (item && item.m.monthlyPoints > 0) {
+          const lvl = getMonthlyLevel(item.m.monthlyPoints);
           card.innerHTML = `
             <div>
-              <div class="text-4xl mb-1">${slot.medal}</div>
-              <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-bold uppercase">${slot.title}</span>
+              <div class="text-3xl mb-0.5">${slot.medal}</div>
+              <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold uppercase">${slot.title}</span>
             </div>
-            <div class="my-2">
-              <div class="font-display text-xl font-bold text-white">${escapeHtml(formatDisplayName(item.student.name))}</div>
-              <div class="text-xs text-blue-200 mt-0.5">${lvl.emoji} ${lvl.label}</div>
+            <div class="my-1.5">
+              <div class="font-display text-lg font-bold text-white">${escapeHtml(formatDisplayName(item.student.name))}</div>
+              <div class="text-[11px] text-indigo-100">${lvl.emoji} ${lvl.label}</div>
             </div>
-            <div class="font-display text-2xl font-extrabold text-amber-300">${item.m.weeklyPoints} <span class="text-xs font-sans text-blue-200">p</span></div>
+            <div class="font-display text-xl font-extrabold text-amber-300">${item.m.monthlyPoints} <span class="text-xs font-sans text-indigo-100">p</span></div>
           `;
         } else {
           card.innerHTML = `
             <div class="opacity-60">
-              <div class="text-3xl mb-1">${slot.medal}</div>
-              <span class="px-2.5 py-0.5 rounded-full bg-white/10 text-xs font-bold">${slot.title}</span>
+              <div class="text-2xl mb-0.5">${slot.medal}</div>
+              <span class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold">${slot.title}</span>
             </div>
-            <div class="my-3 text-xs text-blue-200 opacity-70">Puesto disponible</div>
-            <div class="font-display text-base font-bold text-blue-200 opacity-60">0 p</div>
+            <div class="my-2 text-xs text-indigo-100 opacity-70">Puesto disponible</div>
+            <div class="font-display text-sm font-bold text-indigo-100 opacity-60">0 p</div>
           `;
         }
         podiumEl.appendChild(card);
       });
 
-      const tbody = document.getElementById('weekly-ranking-tbody');
+      const tbody = document.getElementById('monthly-ranking-tbody');
       tbody.innerHTML = '';
       ranked.forEach((item, index) => {
         const rank = index + 1;
         const { student, m } = item;
-        const lvl = getWeeklyLevel(m.weeklyPoints);
-        const pctOfMax = Math.min(100, Math.round((m.weeklyPoints / MAX_WEEKLY_GOAL) * 100));
-        const pctOfMin = Math.min(100, Math.round((m.weeklyPoints / MIN_WEEKLY_GOAL) * 100));
-
+        const lvl = getMonthlyLevel(m.monthlyPoints);
+        const pctMax = Math.min(100, Math.round((m.monthlyPoints / MONTHLY_MAX) * 100));
+        const pctGoal = Math.min(100, Math.round((m.monthlyPoints / MONTHLY_GOAL) * 100));
         let badge = `<span class="font-display font-bold text-slate-500">${rank}.º</span>`;
-        if (m.weeklyPoints > 0) {
-          if (rank === 1) badge = '<span class="text-xl">🥇</span>';
-          else if (rank === 2) badge = '<span class="text-xl">🥈</span>';
-          else if (rank === 3) badge = '<span class="text-xl">🥉</span>';
+        if (m.monthlyPoints > 0) {
+          if (rank === 1) badge = '<span class="text-lg">🥇</span>';
+          else if (rank === 2) badge = '<span class="text-lg">🥈</span>';
+          else if (rank === 3) badge = '<span class="text-lg">🥉</span>';
         }
-
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50 transition-colors';
         tr.innerHTML = `
-          <td class="py-3.5 px-4 text-center">${badge}</td>
-          <td class="py-3.5 px-4 font-bold text-slate-800 text-base">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span>${escapeHtml(formatDisplayName(student.name))}</span>
-              ${m.goalMet ? '<span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold">🎯 Objetivo</span>' : ''}
-            </div>
+          <td class="py-2.5 px-3 text-center">${badge}</td>
+          <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(formatDisplayName(student.name))}</td>
+          <td class="py-2.5 px-3 text-center text-xs font-bold">
+            <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">Trab.:${m.posTrab}/10</span>
+            <span class="px-1.5 py-0.5 rounded ml-1 bg-sky-100 text-sky-800">Comp.:${m.compTotal >= 0 ? '+' + m.compTotal : m.compTotal}p</span>
           </td>
-          <td class="py-3.5 px-4 text-center text-xs font-bold">
-            <span class="px-2 py-0.5 rounded ${m.posD >= 4 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">D:${m.posD}/4</span>
-            <span class="px-2 py-0.5 rounded mx-1 ${m.posE >= 3 ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-600'}">E:${m.posE}/3</span>
-            <span class="px-2 py-0.5 rounded ${m.posO >= 5 ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}">O:${m.posO}/5</span>
-          </td>
-          <td class="py-3.5 px-4">
-            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${lvl.badge}">
+          <td class="py-2.5 px-3">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border ${lvl.badge}">
               ${lvl.emoji} ${lvl.label}
             </span>
           </td>
-          <td class="py-3.5 px-4">
+          <td class="py-2.5 px-3">
             <div class="flex items-center gap-2">
-              <div class="relative flex-1 h-3.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-                <div class="h-full progress-fill ${lvl.bar}" style="width: ${pctOfMax}%"></div>
-                <div class="absolute top-0 bottom-0 w-0.5 bg-slate-800/70" style="left: 64.7%" title="Objetivo 110 p"></div>
+              <div class="relative flex-1 h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                <div class="h-full progress-fill ${lvl.bar}" style="width: ${pctMax}%"></div>
               </div>
-              <span class="text-xs font-bold text-slate-600 w-11 text-right">${pctOfMin}%</span>
+              <span class="text-xs font-bold text-slate-600 w-10 text-right">${pctGoal}%</span>
             </div>
           </td>
-          <td class="py-3.5 px-5 text-right">
-            <span class="font-display font-extrabold text-lg ${m.goalMet ? 'text-emerald-600' : 'text-blue-600'}">
-              ${m.weeklyPoints}
-            </span>
-            <span class="text-xs text-slate-400 font-semibold">/ 170 p</span>
+          <td class="py-2.5 px-4 text-right">
+            <span class="font-display font-extrabold text-base ${m.goalMet ? 'text-emerald-600' : 'text-slate-800'}">${m.monthlyPoints}</span>
+            <span class="text-xs text-slate-400 font-semibold">/ ${MONTHLY_MAX} p</span>
           </td>
         `;
         tbody.appendChild(tr);
@@ -2026,41 +1135,41 @@
     function renderGeneralView() {
       const ranked = appState.students
         .map(s => ({ student: s, m: getStudentMetrics(s) }))
-        .sort((a, b) => b.m.generalPoints - a.m.generalPoints || b.m.weeklyPoints - a.m.weeklyPoints || a.student.name.localeCompare(b.student.name, 'es'));
+        .sort((a, b) => b.m.generalPoints - a.m.generalPoints || b.m.monthlyPoints - a.m.monthlyPoints || a.student.name.localeCompare(b.student.name, 'es'));
 
       const podiumEl = document.getElementById('general-podium');
       podiumEl.innerHTML = '';
       const slots = [
-        { idx: 1, medal: '🥈', title: '2.º General', order: 'order-2 md:order-1', h: 'md:min-h-[165px]', cls: 'bg-white/10 border-slate-300/40' },
-        { idx: 0, medal: '👑', title: '1.º Líder del Curso', order: 'order-1 md:order-2', h: 'md:min-h-[200px]', cls: 'bg-purple-400/20 border-purple-400 ring-2 ring-purple-400/50' },
-        { idx: 2, medal: '🥉', title: '3.er General', order: 'order-3 md:order-3', h: 'md:min-h-[150px]', cls: 'bg-white/10 border-orange-400/40' }
+        { idx: 1, medal: '🥈', title: '2.º General', order: 'order-2 md:order-1', h: 'md:min-h-[145px]', cls: 'bg-white/10 border-slate-300/40' },
+        { idx: 0, medal: '👑', title: '1.º General', order: 'order-1 md:order-2', h: 'md:min-h-[175px]', cls: 'bg-purple-400/20 border-purple-400 ring-2 ring-purple-400/50' },
+        { idx: 2, medal: '🥉', title: '3.er General', order: 'order-3 md:order-3', h: 'md:min-h-[135px]', cls: 'bg-white/10 border-orange-400/40' }
       ];
 
       slots.forEach(slot => {
         const item = ranked[slot.idx];
         const card = document.createElement('div');
-        card.className = `${slot.order} ${slot.h} ${slot.cls} rounded-2xl border p-4 flex flex-col items-center justify-between text-center`;
+        card.className = `${slot.order} ${slot.h} ${slot.cls} rounded-2xl border p-3.5 flex flex-col items-center justify-between text-center`;
         if (item && item.m.generalPoints > 0) {
           const league = getGeneralLeague(item.m.generalPoints);
           card.innerHTML = `
             <div>
-              <div class="text-4xl mb-1">${slot.medal}</div>
-              <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-bold uppercase">${slot.title}</span>
+              <div class="text-3xl mb-0.5">${slot.medal}</div>
+              <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold uppercase">${slot.title}</span>
             </div>
-            <div class="my-2">
-              <div class="font-display text-xl font-bold text-white">${escapeHtml(formatDisplayName(item.student.name))}</div>
-              <div class="text-xs text-purple-200 mt-0.5">${league.emoji} ${league.label}</div>
+            <div class="my-1.5">
+              <div class="font-display text-lg font-bold text-white">${escapeHtml(formatDisplayName(item.student.name))}</div>
+              <div class="text-[11px] text-purple-200">${league.emoji} ${league.label}</div>
             </div>
-            <div class="font-display text-2xl font-extrabold text-amber-300">${item.m.generalPoints} <span class="text-xs font-sans text-purple-200">p</span></div>
+            <div class="font-display text-xl font-extrabold text-amber-300">${item.m.generalPoints} <span class="text-xs font-sans text-purple-200">p</span></div>
           `;
         } else {
           card.innerHTML = `
             <div class="opacity-60">
-              <div class="text-3xl mb-1">${slot.medal}</div>
-              <span class="px-2.5 py-0.5 rounded-full bg-white/10 text-xs font-bold">${slot.title}</span>
+              <div class="text-2xl mb-0.5">${slot.medal}</div>
+              <span class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold">${slot.title}</span>
             </div>
-            <div class="my-3 text-xs text-purple-200 opacity-70">Puesto disponible</div>
-            <div class="font-display text-base font-bold text-purple-200 opacity-60">0 p</div>
+            <div class="my-2 text-xs text-purple-200 opacity-70">Puesto disponible</div>
+            <div class="font-display text-sm font-bold text-purple-200 opacity-60">0 p</div>
           `;
         }
         podiumEl.appendChild(card);
@@ -2072,34 +1181,26 @@
         const rank = index + 1;
         const { student, m } = item;
         const league = getGeneralLeague(m.generalPoints);
-
         let badge = `<span class="font-display font-bold text-slate-500">${rank}.º</span>`;
         if (m.generalPoints > 0) {
-          if (rank === 1) badge = '<span class="text-xl">👑</span>';
-          else if (rank === 2) badge = '<span class="text-xl">🥈</span>';
-          else if (rank === 3) badge = '<span class="text-xl">🥉</span>';
+          if (rank === 1) badge = '<span class="text-lg">👑</span>';
+          else if (rank === 2) badge = '<span class="text-lg">🥈</span>';
+          else if (rank === 3) badge = '<span class="text-lg">🥉</span>';
         }
-
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50 transition-colors';
         tr.innerHTML = `
-          <td class="py-3.5 px-4 text-center">${badge}</td>
-          <td class="py-3.5 px-4 font-bold text-slate-800 text-base">${escapeHtml(formatDisplayName(student.name))}</td>
-          <td class="py-3.5 px-4">
-            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${league.badge}">
+          <td class="py-2.5 px-3 text-center">${badge}</td>
+          <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(formatDisplayName(student.name))}</td>
+          <td class="py-2.5 px-3">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border ${league.badge}">
               ${league.emoji} ${league.label}
             </span>
           </td>
-          <td class="py-3.5 px-4 text-center font-semibold text-slate-500">
-            ${student.pastGeneralPoints || 0} p
-          </td>
-          <td class="py-3.5 px-4 text-center font-semibold text-blue-600">
-            +${m.weeklyPoints} p
-          </td>
-          <td class="py-3.5 px-5 text-right">
-            <span class="font-display font-extrabold text-lg text-purple-700">
-              ${m.generalPoints}
-            </span>
+          <td class="py-2.5 px-3 text-center font-semibold text-slate-500">${student.pastGeneralPoints || 0} p</td>
+          <td class="py-2.5 px-3 text-center font-semibold text-emerald-600">+${m.monthlyPoints} p</td>
+          <td class="py-2.5 px-4 text-right">
+            <span class="font-display font-extrabold text-base text-purple-700">${m.generalPoints}</span>
             <span class="text-xs text-slate-400 font-semibold">p</span>
           </td>
         `;
@@ -2107,16 +1208,12 @@
       });
     }
 
-    // =========================================================================
-    // CIERRE DE SEMANA, REINICIO, GESTIÓN DE ALUMNOS Y EXPORTACIÓN
-    // =========================================================================
-    let confirmCallback = null;
     function openConfirmModal({ title, desc, confirmText, confirmCls, onConfirm }) {
       document.getElementById('modal-title').textContent = title;
       document.getElementById('modal-desc').textContent = desc;
       const btn = document.getElementById('modal-confirm-btn');
       btn.textContent = confirmText;
-      btn.className = `px-4 py-2 rounded-xl text-white text-xs font-bold shadow-xs cursor-pointer ${confirmCls}`;
+      btn.className = `px-3.5 py-2 rounded-xl text-white text-xs font-bold shadow-2xs cursor-pointer ${confirmCls}`;
       confirmCallback = onConfirm;
       const modal = document.getElementById('confirm-modal');
       modal.classList.remove('hidden');
@@ -2135,43 +1232,41 @@
       closeConfirmModal();
     });
 
-    function confirmCloseWeek() {
+    function confirmCloseMonth() {
       openConfirmModal({
-        title: '¿Empezar una Nueva Semana?',
-        desc: 'Los puntos semanales se sumarán y guardarán en la Clasificación General (Fija), y las casillas de Lunes a Viernes volverán a quedar limpias (0) para empezar la nueva semana.',
-        confirmText: 'Sí, nueva semana',
+        title: '¿Cerrar mes en 4t?',
+        desc: 'Los puntos del mes se sumarán a la Clasificación General y las casillas de las 5 semanas volverán a 0.',
+        confirmText: 'Sí, nuevo mes',
         confirmCls: 'bg-amber-500 hover:bg-amber-600',
         onConfirm: () => {
           appState.students.forEach(s => {
             const m = getStudentMetrics(s);
             s.pastGeneralPoints = m.generalPoints;
-            s.days = createEmptyDays();
-            s.streakManual = null;
-            s.manualAdjust = 0;
+            s.sessions = createEmptySessions();
+            s.extraAdjust = 0;
           });
           saveState();
           renderAll();
-          showToast('¡Nueva semana lista! Puntos sumados a la Clasificación General', 'positive');
+          showToast('Nuevo mes iniciado en 4t', 'positive');
         }
       });
     }
 
     function confirmResetAll() {
       openConfirmModal({
-        title: '¿Reiniciar toda la Liga (Nuevo Trimestre)?',
-        desc: 'Se pondrán a 0 tanto los puntos semanales como los acumulados en la Clasificación General, conservando los nombres de tus alumnos.',
-        confirmText: 'Sí, poner todo a 0',
+        title: '¿Reiniciar todo en 4t?',
+        desc: 'Se pondrán a 0 los puntos del mes y los acumulados generales de 4t.',
+        confirmText: 'Sí, poner a 0',
         confirmCls: 'bg-rose-600 hover:bg-rose-700',
         onConfirm: () => {
           appState.students.forEach(s => {
             s.pastGeneralPoints = 0;
-            s.days = createEmptyDays();
-            s.streakManual = null;
-            s.manualAdjust = 0;
+            s.sessions = createEmptySessions();
+            s.extraAdjust = 0;
           });
           saveState();
           renderAll();
-          showToast('Marcadores reiniciados a 0 para el nuevo trimestre', 'info');
+          showToast('Marcadores reiniciados a 0 en 4t', 'info');
         }
       });
     }
@@ -2194,7 +1289,7 @@
       const raw = document.getElementById('bulk-names-textarea').value;
       const sortAlpha = document.getElementById('sort-alpha-checkbox').checked;
       const names = raw.split(/[\n,]+/).map(n => n.trim()).filter(Boolean);
-      if (names.length === 0) {
+      if (!names.length) {
         showToast('Escribe al menos un nombre', 'negative');
         return;
       }
@@ -2205,7 +1300,7 @@
       saveState();
       renderAll();
       closeAddModal();
-      showToast(`Añadido(s) ${names.length} alumno(s)`, 'positive');
+      showToast(`Añadido(s) ${names.length} alumno(s) a 4t`, 'positive');
     }
 
     function handleQuickAdd() {
@@ -2216,7 +1311,7 @@
       input.value = '';
       saveState();
       renderAll();
-      showToast(`${name} añadido a la clase`, 'positive');
+      showToast(`${name} añadido a 4t`, 'positive');
     }
 
     function openEditModal(id) {
@@ -2255,7 +1350,7 @@
       if (!s) return;
       openConfirmModal({
         title: `¿Eliminar a ${s.name}?`,
-        desc: 'Se eliminará este alumno y sus puntos de la lista.',
+        desc: 'Se eliminará este alumno y sus puntos de 4t.',
         confirmText: 'Eliminar',
         confirmCls: 'bg-rose-600 hover:bg-rose-700',
         onConfirm: () => {
@@ -2269,18 +1364,17 @@
 
     function exportCSV() {
       let csv = '\uFEFF';
-      csv += 'Semana;Alumno/a;Deberes (D/4);Estudio (E/3);Orden (O/5);Objetivo Cumplido;Racha (+20);Puntos Semana;Puntos General Acumulados\n';
+      csv += 'Grupo;Bloque;Alumno/a;Trabajar;Comportamiento;Extra / Racha;Total Mes;Total General\n';
       appState.students.forEach(s => {
         const m = getStudentMetrics(s);
         csv += [
-          `"${appState.weekLabel.replace(/"/g, '""')}"`,
+          '"4t"',
+          `"${String(appState.blockLabel || '').replace(/"/g, '""')}"`,
           `"${s.name.replace(/"/g, '""')}"`,
-          `${m.posD}/4`,
-          `${m.posE}/3`,
-          `${m.posO}/5`,
-          m.goalMet ? 'SI' : 'NO',
-          m.hasStreak ? 'SI' : 'NO',
-          m.weeklyPoints,
+          m.trabPoints,
+          m.compTotal,
+          m.extraAdjust,
+          m.monthlyPoints,
           m.generalPoints
         ].join(';') + '\n';
       });
@@ -2288,57 +1382,43 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'liga_del_estudio_primaria.csv';
+      a.download = 'liga_4t.csv';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('Archivo CSV descargado', 'positive');
+      showToast('CSV descargado', 'positive');
     }
 
-    function copyWebCode() {
-      const clonedDoc = document.documentElement.cloneNode(true);
-      clonedDoc.querySelectorAll('[data-bard-client-injected="true"]').forEach(el => el.remove());
-      const htmlContent = '<!DOCTYPE html>\n' + clonedDoc.outerHTML;
-
-      const textArea = document.createElement('textarea');
-      textArea.value = htmlContent;
-      textArea.style.position = 'fixed';
-      textArea.style.left = '-9999px';
-      document.body.appendChild(textArea);
-      textArea.focus();
-      textArea.select();
-      try {
-        document.execCommand('copy');
-        showToast('📋 ¡Código HTML copiado! Ya puedes pegarlo en GitHub', 'positive');
-      } catch (err) {
-        showToast('No se pudo copiar automáticamente; selecciona el código manualmente', 'negative');
-      }
-      document.body.removeChild(textArea);
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const cls = type === 'positive'
+        ? 'bg-emerald-600 text-white'
+        : (type === 'negative' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white');
+      toast.className = `${cls} px-3.5 py-2 rounded-xl shadow-lg text-xs font-bold animate-pop pointer-events-auto`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2400);
     }
 
-    // =========================================================================
-    // INICIALIZACIÓN AL CARGAR LA PÁGINA
-    // =========================================================================
     window.onload = function () {
       loadState();
-      setupBroadcastChannel();
-      if (getDeviceRoomCode()) {
-        updateDeviceSyncBadge(`Sync: ${getDeviceRoomCode().slice(0, 10)}`, true);
-        pullDeviceSync(false);
-        startDeviceSyncPolling();
+      const blockInput = document.getElementById('block-label-input');
+      if (blockInput) {
+        blockInput.value = appState.blockLabel || 'Diciembre · 5 Semanas 4t';
+        blockInput.addEventListener('change', (e) => {
+          appState.blockLabel = e.target.value.trim() || 'Diciembre · 5 Semanas 4t';
+          saveState();
+        });
       }
-      if (getGhConfig()) {
-        updateGithubCloudBadge('GitHub conectado', true);
-        pullFromGithubCloud(false);
-        startGithubAutoPolling();
-      }
-      document.getElementById('week-label-input').addEventListener('change', (e) => {
-        appState.weekLabel = e.target.value.trim() || 'Semana 1 — Lunes a Viernes';
-        saveState();
-      });
+      renderLogo();
       updatePrivacyButton();
-      updateSoundIcon();
       switchTab(appState.currentTab || 'daily');
     };
   </script>
