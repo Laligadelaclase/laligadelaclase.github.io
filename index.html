@@ -611,9 +611,13 @@
         const remoteStudents = Array.isArray(remote.students) ? remote.students : [];
         const localStudents = Array.isArray(appState.students) ? appState.students : [];
 
-        if (remoteTs > localTs && remoteTs > rtdbLastSavedAt && (remoteStudents.length > 0 || localStudents.length === 0)) {
-          appState.students = remoteStudents;
-          appState.updatedAt = remoteTs;
+        const shouldApplyRemote =
+          (remoteTs > localTs && remoteTs > rtdbLastSavedAt && (remoteStudents.length > 0 || localStudents.length === 0)) ||
+          (remoteStudents.length > 0 && localStudents.length === 0);
+
+        if (shouldApplyRemote) {
+          appState.students = remoteStudents.map((st, i) => normalizeStudentRecord(st, i));
+          appState.updatedAt = remoteTs || Date.now();
           if (remote.currentWeek) {
             appState.currentWeek = Number(remote.currentWeek) || 1;
           }
@@ -636,7 +640,7 @@
           } catch (e) {}
 
           if (typeof renderAll === "function") renderAll();
-        } else if (localStudents.length > 0 && remoteTs === 0) {
+        } else if (localStudents.length > 0 && (remoteStudents.length === 0 || remoteTs === 0)) {
           await pushCloudStateNow();
         }
         updateSyncIndicator("Sincronizado en móvil y web", "ok");
@@ -693,14 +697,29 @@
       return map;
     }
 
-    function createStudent(name, idx = 0) {
+    function normalizeStudentRecord(rawStudent, idx = 0) {
+      const days = createEmptyDays();
+      if (rawStudent && rawStudent.days && typeof rawStudent.days === 'object') {
+        DAY_SLOTS.forEach(slot => {
+          const src = rawStudent.days[slot.key] || {};
+          days[slot.key] = {
+            deb: Number(src.deb) || 0,
+            est: Number(src.est) || 0,
+            ord: Number(src.ord) || 0
+          };
+        });
+      }
       return {
-        id: `stu4t_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
-        name: String(name || '').trim(),
-        days: createEmptyDays(),
-        extraAdjust: 0,
-        pastGeneralPoints: 0
+        id: (rawStudent && rawStudent.id) ? String(rawStudent.id) : `stu4t_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+        name: String((rawStudent && rawStudent.name) || '').trim(),
+        days,
+        extraAdjust: Number(rawStudent && rawStudent.extraAdjust) || 0,
+        pastGeneralPoints: Number(rawStudent && rawStudent.pastGeneralPoints) || 0
       };
+    }
+
+    function createStudent(name, idx = 0) {
+      return normalizeStudentRecord({ name }, idx);
     }
 
     function saveState() {
@@ -720,9 +739,45 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.students)) {
+          if (parsed && typeof parsed === 'object') {
             appState = Object.assign({}, appState, parsed);
             appState.currentWeek = Number(appState.currentWeek) || 1;
+            appState.students = Array.isArray(parsed.students)
+              ? parsed.students.map((s, i) => normalizeStudentRecord(s, i)).filter(s => s.name.length > 0)
+              : [];
+          }
+        }
+
+        // Recupera alumnos guardados previamente si la lista actual está vacía
+        if (!Array.isArray(appState.students) || appState.students.length === 0) {
+          const candidateKeys = ['liga_4t_lv_v1', 'liga_4t_v1', 'liga_4t', 'liga_pae_5e_6e_v1'];
+          for (const k of candidateKeys) {
+            const prevRaw = localStorage.getItem(k);
+            if (!prevRaw) continue;
+            const prevParsed = JSON.parse(prevRaw);
+            if (prevParsed && Array.isArray(prevParsed.students) && prevParsed.students.length > 0) {
+              appState.students = prevParsed.students
+                .map((s, i) => normalizeStudentRecord(s, i))
+                .filter(s => s.name.length > 0);
+              if (prevParsed.logoDataUrl && !appState.logoDataUrl) {
+                appState.logoDataUrl = prevParsed.logoDataUrl;
+              }
+              if (prevParsed.privacyMode !== undefined) {
+                appState.privacyMode = !!prevParsed.privacyMode;
+              }
+              if (prevParsed.pastGeneralPoints !== undefined) {
+                appState.students.forEach((st, i) => {
+                  if (!st.pastGeneralPoints && prevParsed.students[i] && prevParsed.students[i].pastGeneralPoints) {
+                    st.pastGeneralPoints = Number(prevParsed.students[i].pastGeneralPoints) || 0;
+                  }
+                });
+              }
+              if (appState.students.length > 0) {
+                appState.updatedAt = Date.now();
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                break;
+              }
+            }
           }
         }
       } catch (e) {
@@ -957,10 +1012,6 @@
       return div.innerHTML;
     }
 
-    function renderDayAndCriteriaSubheaders(weekFilter) {
-      const dayRow = document.getElementById('day-headers-row');
-      const critRow = document.getElementById('criteria-subheaders-row');
-      if (!dayRow || !critRow) return;
     function renderDayAndCriteriaSubheaders() {
       const dayRow = document.getElementById('day-headers-row');
       const critRow = document.getElementById('criteria-subheaders-row');
@@ -1480,8 +1531,9 @@
             return;
           }
           appState = Object.assign({}, appState, parsed);
+          appState.students = parsed.students.map((s, i) => normalizeStudentRecord(s, i)).filter(s => s.name.length > 0);
           const blockInput = document.getElementById('block-label-input');
-          if (blockInput) blockInput.value = appState.blockLabel || 'Diciembre · Semanas 4t (L–V)';
+          if (blockInput) blockInput.value = appState.blockLabel || 'Semana actual 4t (L–V)';
           renderLogo();
           updatePrivacyButton();
           saveState();
