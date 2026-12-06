@@ -731,6 +731,7 @@
 
     let lastLocalEditTime = 0;
     let groupSwitchLockUntil = 0;
+    let manualGroupLock = null;
 
     let appState = window.__paeAppState || {
       currentTab: 'daily',
@@ -768,10 +769,22 @@
     }
 
     function getCurrentGroup() {
-      const grpKey = appState.activeGroup === '5e' ? '5e' : '6e';
+      const grpKey = (manualGroupLock === '5e' || manualGroupLock === '6e')
+        ? manualGroupLock
+        : (appState.activeGroup === '5e' ? '5e' : '6e');
+      appState.activeGroup = grpKey;
       if (!appState.groups[grpKey]) {
         appState.groups[grpKey] = { blockLabel: `Diciembre · PAE ${grpKey}`, students: [] };
       }
+      return appState.groups[grpKey];
+    }
+
+    function getGroupNameLabel() {
+      const grpKey = (manualGroupLock === '5e' || manualGroupLock === '6e')
+        ? manualGroupLock
+        : (appState.activeGroup === '5e' ? '5e' : '6e');
+      return grpKey === '5e' ? 'PAE 5è' : 'PAE 6è';
+    }
       return appState.groups[grpKey];
     }
 
@@ -822,7 +835,11 @@
     }
 
     function syncGroupUI() {
-      const is5e = appState.activeGroup === '5e';
+      const currentKey = (manualGroupLock === '5e' || manualGroupLock === '6e')
+        ? manualGroupLock
+        : (appState.activeGroup === '5e' ? '5e' : '6e');
+      appState.activeGroup = currentKey;
+      const is5e = currentKey === '5e';
       const b5 = document.getElementById('btn-group-5e');
       const b6 = document.getElementById('btn-group-6e');
       if (b5) b5.className = `px-2 py-0.5 rounded-md text-[11px] font-display font-bold transition cursor-pointer ${is5e ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}`;
@@ -842,8 +859,10 @@
 
     function switchGroup(grp) {
       markLocalAction();
-      groupSwitchLockUntil = Date.now() + 3000;
-      appState.activeGroup = grp === '5e' ? '5e' : '6e';
+      groupSwitchLockUntil = Date.now() + 10000;
+      const targetGroup = grp === '5e' ? '5e' : '6e';
+      manualGroupLock = targetGroup;
+      appState.activeGroup = targetGroup;
       syncGroupUI();
       saveState();
       renderAll();
@@ -851,6 +870,9 @@
 
     function saveState() {
       markLocalAction();
+      if (manualGroupLock === '5e' || manualGroupLock === '6e') {
+        appState.activeGroup = manualGroupLock;
+      }
       window.__paeAppState = appState;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
