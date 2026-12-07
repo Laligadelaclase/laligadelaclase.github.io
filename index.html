@@ -167,6 +167,13 @@
             Semana 1 (L–V)
           </button>
 
+          <button onclick="confirmZeroCurrentWeek()"
+                  title="Pone a 0 todas las puntuaciones de la semana actual"
+                  class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer">
+            <i class="fa-solid fa-eraser"></i>
+            <span>Poner puntos a 0</span>
+          </button>
+
           <button onclick="confirmNextWeek()"
                   class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-forward-step"></i>
@@ -186,17 +193,11 @@
           <table class="w-[1526px] min-w-[1526px] text-left border-collapse table-fixed">
             <colgroup>
               <col class="w-[170px]" />
-              <!-- Lun (3 cols x 82px = 246px) -->
               <col class="w-[82px]" /><col class="w-[82px]" /><col class="w-[82px]" />
-              <!-- Mar (246px) -->
               <col class="w-[82px]" /><col class="w-[82px]" /><col class="w-[82px]" />
-              <!-- Mié (246px) -->
               <col class="w-[82px]" /><col class="w-[82px]" /><col class="w-[82px]" />
-              <!-- Jue (246px) -->
               <col class="w-[82px]" /><col class="w-[82px]" /><col class="w-[82px]" />
-              <!-- Vie (246px) -->
               <col class="w-[82px]" /><col class="w-[82px]" /><col class="w-[82px]" />
-              <!-- Extra / Racha, Total Semana, Edit -->
               <col class="w-[116px]" />
               <col class="w-[104px]" />
               <col class="w-[66px]" />
@@ -629,6 +630,7 @@
     let firestoreTimer = null;
     let firestoreLastSavedAt = 0;
     let firestoreUnsubscribe = null;
+    let localExplicitChangeUntil = 0;
 
     function updateSyncIndicator(text, mode) {
       const badge = document.getElementById("sync-status-badge");
@@ -671,7 +673,7 @@
         const remoteStudents = Array.isArray(remote.students) ? remote.students : [];
         const localStudents = Array.isArray(appState.students) ? appState.students : [];
 
-        if (localStudents.length > 0 && localTs > remoteTs && (Date.now() - localTs < 30000)) {
+        if (Date.now() < localExplicitChangeUntil || (localStudents.length > 0 && localTs >= remoteTs && (Date.now() - localTs < 60000))) {
           updateSyncIndicator("Sincronizado en Firestore", "ok");
           return;
         }
@@ -698,40 +700,11 @@
           remoteStudents.length > 0 &&
           (
             localStudents.length === 0 ||
-            (remoteTs > localTs && (hasRemoteScoreData || !hasLocalScoreData))
+            (remoteTs > localTs && hasRemoteScoreData && !hasLocalScoreData)
           );
 
         if (shouldApplyRemote) {
-          const localByName = new Map(localStudents.map(s => [String(s.name || "").trim().toLowerCase(), s]));
-          appState.students = remoteStudents.map((st, i) => {
-            const norm = normalizeStudentRecord(st, i);
-            const loc = localByName.get(norm.name.trim().toLowerCase());
-            if (loc) {
-              const normHasScores =
-                norm.extraAdjust !== 0 ||
-                norm.pastGeneralPoints !== 0 ||
-                DAY_SLOTS.some(sl => {
-                  const c = norm.days[sl.key] || {};
-                  return c.deb !== 0 || c.est !== 0 || c.ord !== 0;
-                });
-              const locHasScores =
-                (Number(loc.extraAdjust) || 0) !== 0 ||
-                (Number(loc.pastGeneralPoints) || 0) !== 0 ||
-                DAY_SLOTS.some(sl => {
-                  const c = (loc.days && loc.days[sl.key]) || {};
-                  return (Number(c.deb) || 0) !== 0 || (Number(c.est) || 0) !== 0 || (Number(c.ord) || 0) !== 0;
-                });
-              if (!normHasScores && locHasScores && (Number(appState.updatedAt) || 0) >= remoteTs) {
-                return Object.assign({}, norm, {
-                  days: cloneDaysMap(loc.days),
-                  extraAdjust: Number(loc.extraAdjust) || 0,
-                  pastGeneralPoints: Math.max(norm.pastGeneralPoints, Number(loc.pastGeneralPoints) || 0)
-                });
-              }
-              norm.pastGeneralPoints = Math.max(norm.pastGeneralPoints, Number(loc.pastGeneralPoints) || 0);
-            }
-            return norm;
-          });
+          appState.students = remoteStudents.map((st, i) => normalizeStudentRecord(st, i));
           appState.updatedAt = Math.max(remoteTs || Date.now(), localTs);
           if (remote.currentWeek) {
             appState.currentWeek = Number(remote.currentWeek) || 1;
@@ -740,10 +713,10 @@
             appState.selectedWeekRange = remote.selectedWeekRange;
           }
           if (remote.weeksHistory && typeof remote.weeksHistory === "object") {
-            appState.weeksHistory = Object.assign({}, remote.weeksHistory, appState.weeksHistory || {});
+            appState.weeksHistory = Object.assign({}, remote.weeksHistory);
           }
           if (remote.monthlyAccum && typeof remote.monthlyAccum === "object") {
-            appState.monthlyAccum = Object.assign({}, remote.monthlyAccum, appState.monthlyAccum || {});
+            appState.monthlyAccum = Object.assign({}, remote.monthlyAccum);
           }
           if (remote.blockLabel) {
             appState.blockLabel = remote.blockLabel;
@@ -864,6 +837,9 @@
     window.pushCloudStateNow = pushCloudStateNow;
     window.pullCloudStateNow = pullCloudStateNow;
     window.startCloudSync = initFirestoreSync;
+    window.markLocalExplicitChange = function (ms = 25000) {
+      localExplicitChangeUntil = Date.now() + ms;
+    };
 
     if (document.readyState === "loading") {
       window.addEventListener("DOMContentLoaded", () => {
@@ -905,6 +881,7 @@
     let calendarCursorDate = new Date(2026, 11, 7);
     let pendingConfirmAction = null;
     let audioCtx = null;
+    let manualZeroLockUntil = 0;
 
     // --- Sonidos suaves en botones de puntuación ---
     function playScoreSound(kind) {
@@ -1360,6 +1337,7 @@
       appState.blockLabel = `Semana ${appState.currentWeek} (${weekInfo.rangeText})`;
       const blkInp = document.getElementById("block-label-input");
       if (blkInp) blkInp.value = appState.blockLabel;
+      if (typeof window.markLocalExplicitChange === "function") window.markLocalExplicitChange(25000);
       saveState();
       closeCalendarModal();
       renderAll();
@@ -1443,6 +1421,18 @@
       }
       playScoreSound(nextVal > 0 ? "pos" : nextVal < 0 ? "neg" : "zero");
       st.days[dayKey] = cell;
+      if (typeof window.markLocalExplicitChange === "function") window.markLocalExplicitChange(25000);
+      snapshotCurrentWeekToHistory();
+      saveState();
+      renderAll();
+    }
+
+    function adjustExtra(studentId, delta) {
+      const st = appState.students.find(s => s.id === studentId);
+      if (!st) return;
+      playScoreSound(delta > 0 ? "pos" : "neg");
+      st.extraAdjust = (Number(st.extraAdjust) || 0) + delta;
+      if (typeof window.markLocalExplicitChange === "function") window.markLocalExplicitChange(25000);
       snapshotCurrentWeekToHistory();
       saveState();
       renderAll();
@@ -1865,6 +1855,27 @@
       );
     }
 
+    function confirmZeroCurrentWeek() {
+      openConfirmModal(
+        "Poner puntos a 0",
+        "Se pondrán a 0 todas las casillas (L–V) y extras de la semana actual en todos los alumnos.",
+        () => {
+          appState.students.forEach(st => {
+            st.days = cloneDaysMap(null);
+            st.extraAdjust = 0;
+          });
+          snapshotCurrentWeekToHistory();
+          manualZeroLockUntil = Date.now() + 15000;
+          saveState();
+          if (typeof window.pushCloudStateNow === "function") {
+            window.pushCloudStateNow();
+          }
+          renderAll();
+          showToast("Puntuaciones semanales puestas a 0");
+        }
+      );
+    }
+
     function confirmNextWeek() {
       openConfirmModal(
         "Nueva semana (L–V)",
@@ -2026,6 +2037,7 @@
           snapshotCurrentWeekToHistory();
           appState.blockLabel = blkInp.value;
           loadWeekFromHistory(appState.currentWeek, appState.selectedWeekRange);
+          if (typeof window.markLocalExplicitChange === "function") window.markLocalExplicitChange(25000);
           saveState();
           renderAll();
         });
