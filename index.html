@@ -882,6 +882,7 @@
     let pendingConfirmAction = null;
     let audioCtx = null;
     let manualZeroLockUntil = 0;
+    let activeWeekStorageKey = "week_1";
 
     // --- Sonidos suaves en botones de puntuación ---
     function playScoreSound(kind) {
@@ -985,9 +986,9 @@
       return `week_${Number(weekNum) || 1}`;
     }
 
-    function snapshotCurrentWeekToHistory() {
+    function snapshotCurrentWeekToHistory(explicitKey) {
       appState.weeksHistory = appState.weeksHistory || {};
-      const key = getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
+      const key = explicitKey || activeWeekStorageKey || getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
       const weekSnapshot = {};
       (appState.students || []).forEach(s => {
         weekSnapshot[s.id] = {
@@ -996,11 +997,12 @@
         };
       });
       appState.weeksHistory[key] = weekSnapshot;
+      activeWeekStorageKey = key;
     }
 
-    function loadWeekFromHistory(weekNum, rangeObj) {
+    function loadWeekFromHistory(weekNum, rangeObj, explicitKey) {
       appState.weeksHistory = appState.weeksHistory || {};
-      const key = getWeekStorageKey(weekNum, rangeObj);
+      const key = explicitKey || getWeekStorageKey(weekNum, rangeObj);
       const savedWeek = appState.weeksHistory[key] || {};
       (appState.students || []).forEach(s => {
         const entry = savedWeek[s.id];
@@ -1012,6 +1014,7 @@
           s.extraAdjust = 0;
         }
       });
+      activeWeekStorageKey = key;
     }
 
     function computeCurrentWeekPoints(student) {
@@ -1037,7 +1040,7 @@
 
     function syncStudentMonthBucket(student) {
       appState.monthlyAccum = appState.monthlyAccum || {};
-      const currentKey = getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
+      const currentKey = activeWeekStorageKey || getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
       const wPts = computeCurrentWeekPoints(student);
 
       if (!appState.monthlyAccum[student.id] || typeof appState.monthlyAccum[student.id] !== "object") {
@@ -1325,7 +1328,7 @@
 
     function selectCalendarWeek(weekInfo) {
       if (!weekInfo || !weekInfo.startIso) return;
-      snapshotCurrentWeekToHistory();
+      snapshotCurrentWeekToHistory(activeWeekStorageKey);
       appState.currentWeek = Number(weekInfo.index) || 1;
       appState.selectedWeekRange = {
         index: Number(weekInfo.index) || 1,
@@ -1333,10 +1336,11 @@
         endIso: weekInfo.endIso,
         rangeText: weekInfo.rangeText
       };
-      loadWeekFromHistory(appState.currentWeek, appState.selectedWeekRange);
       appState.blockLabel = `Semana ${appState.currentWeek} (${weekInfo.rangeText})`;
       const blkInp = document.getElementById("block-label-input");
       if (blkInp) blkInp.value = appState.blockLabel;
+      const nextKey = getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
+      loadWeekFromHistory(appState.currentWeek, appState.selectedWeekRange, nextKey);
       if (typeof window.markLocalExplicitChange === "function") window.markLocalExplicitChange(25000);
       saveState();
       closeCalendarModal();
@@ -1422,7 +1426,7 @@
       playScoreSound(nextVal > 0 ? "pos" : nextVal < 0 ? "neg" : "zero");
       st.days[dayKey] = cell;
       if (typeof window.markLocalExplicitChange === "function") window.markLocalExplicitChange(25000);
-      snapshotCurrentWeekToHistory();
+      snapshotCurrentWeekToHistory(activeWeekStorageKey);
       saveState();
       renderAll();
     }
@@ -1433,17 +1437,7 @@
       playScoreSound(delta > 0 ? "pos" : "neg");
       st.extraAdjust = (Number(st.extraAdjust) || 0) + delta;
       if (typeof window.markLocalExplicitChange === "function") window.markLocalExplicitChange(25000);
-      snapshotCurrentWeekToHistory();
-      saveState();
-      renderAll();
-    }
-
-    function adjustExtra(studentId, delta) {
-      const st = appState.students.find(s => s.id === studentId);
-      if (!st) return;
-      playScoreSound(delta > 0 ? "pos" : "neg");
-      st.extraAdjust = (Number(st.extraAdjust) || 0) + delta;
-      snapshotCurrentWeekToHistory();
+      snapshotCurrentWeekToHistory(activeWeekStorageKey);
       saveState();
       renderAll();
     }
@@ -1485,7 +1479,7 @@
         const stats = getStudentStats(st);
         const days = cloneDaysMap(st.days);
         const extra = Number(st.extraAdjust) || 0;
-        const level = getMonthLevelInfo(stats.monthlyPoints);
+        const level = getMonthLevelInfo(stats.weekTotal);
         const rowBg = idx % 2 === 0 ? "bg-white" : "bg-slate-50/60";
 
         const dayCellsHtml = DAY_SLOTS.map((slot, sIdx) => {
@@ -1511,12 +1505,12 @@
         return `
           <tr class="${rowBg} hover:bg-indigo-50/30 transition h-12">
             <td class="sticky left-0 z-10 ${rowBg} px-3 py-1.5 font-semibold text-slate-800 border-r border-slate-200 shadow-[4px_0_8px_-3px_rgba(0,0,0,0.14)] align-middle">
-              <div class="flex items-center gap-1.5 max-w-[144px]" title="${st.name} · ${level.label}">
+              <div class="flex items-center gap-1.5 max-w-[144px]" title="${st.name} · Semana: ${stats.weekTotal}p · ${level.label}">
                 <span class="text-sm shrink-0 leading-none">${level.emoji}</span>
                 <span class="truncate">${formatStudentName(st.name)}</span>
               </div>
               <div class="text-[10px] font-medium text-slate-400 leading-tight pl-5">
-                Mes: <strong class="text-slate-600">${stats.monthlyPoints}p</strong>
+                Semana: <strong class="text-slate-600">${stats.weekTotal}p</strong>
               </div>
             </td>
 
@@ -2023,6 +2017,8 @@
       if (blkInp && appState.blockLabel) {
         blkInp.value = appState.blockLabel;
       }
+      activeWeekStorageKey = getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
+      snapshotCurrentWeekToHistory(activeWeekStorageKey);
       updatePrivacyButton();
       renderLogo();
     }
@@ -2033,10 +2029,11 @@
 
       const blkInp = document.getElementById("block-label-input");
       if (blkInp) {
-        blkInp.addEventListener("input", () => {
-          snapshotCurrentWeekToHistory();
+        blkInp.addEventListener("change", () => {
+          snapshotCurrentWeekToHistory(activeWeekStorageKey);
           appState.blockLabel = blkInp.value;
-          loadWeekFromHistory(appState.currentWeek, appState.selectedWeekRange);
+          const nextKey = getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
+          loadWeekFromHistory(appState.currentWeek, appState.selectedWeekRange, nextKey);
           if (typeof window.markLocalExplicitChange === "function") window.markLocalExplicitChange(25000);
           saveState();
           renderAll();
