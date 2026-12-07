@@ -648,7 +648,6 @@
   <script>
     const STORAGE_KEY = "liga_4t_state_v1";
     const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
-    const DEVICE_WEEK_STORAGE_KEY = "liga_4t_device_week_v1";
     const PUBLIC_COLLECTION_NAME = "liga_4t_public";
     const PUBLIC_DOC_ID = "grupo_4t_current";
     const DAYS_LV = ["Lun", "Mar", "Mié", "Jue", "Vie"];
@@ -727,6 +726,41 @@
       });
     }
 
+    function normalizeWeekDates(rawDates) {
+      if (!Array.isArray(rawDates) || rawDates.length !== 5) {
+        return [7, 8, 9, 10, 11];
+      }
+      return rawDates.map((n, idx) => {
+        const parsed = Number(n);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : (idx + 7);
+      });
+    }
+
+    function getComparableStatePayload() {
+      return {
+        students: state.students,
+        weekLabel: currentWeekLabel,
+        weekDates: normalizeWeekDates(currentWeekDates)
+      };
+    }
+
+    function applyStateSnapshot(source) {
+      if (!source || typeof source !== "object") return;
+      if (Array.isArray(source.students)) {
+        state.students = normalizeStudentsList(source.students);
+      }
+      if (typeof source.weekLabel === "string" && source.weekLabel.trim()) {
+        currentWeekLabel = source.weekLabel.trim();
+      }
+      if (Array.isArray(source.weekDates) && source.weekDates.length === 5) {
+        currentWeekDates = normalizeWeekDates(source.weekDates);
+      }
+      const blockInput = document.getElementById("block-label-input");
+      if (blockInput) {
+        blockInput.value = `${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
+      }
+    }
+
     function createEmptyWeekDays() {
       const daysObj = {};
       DAYS_LV.forEach((day) => {
@@ -750,11 +784,12 @@
     };
 
     function saveState() {
+      const comparable = getComparableStatePayload();
+      const serialized = JSON.stringify(comparable);
       const payload = {
-        students: state.students,
+        ...comparable,
         updatedAt: Date.now()
       };
-      const serialized = JSON.stringify({ students: state.students });
 
       try {
         localStorage.setItem(STORAGE_KEY, serialized);
@@ -776,33 +811,6 @@
           console.error("Error sincronizando con Firestore:", err);
           setSyncBadge("error", "Error al sincronizar en la nube");
         });
-    }
-
-    function saveDeviceWeekSelection() {
-      try {
-        localStorage.setItem(DEVICE_WEEK_STORAGE_KEY, JSON.stringify({
-          weekLabel: currentWeekLabel,
-          weekDates: currentWeekDates
-        }));
-      } catch (err) {
-        console.error("Error guardando la semana del dispositivo:", err);
-      }
-    }
-
-    function loadDeviceWeekSelection() {
-      try {
-        const raw = localStorage.getItem(DEVICE_WEEK_STORAGE_KEY);
-        if (!raw) return false;
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed.weekLabel === "string" && Array.isArray(parsed.weekDates) && parsed.weekDates.length === 5) {
-          currentWeekLabel = parsed.weekLabel;
-          currentWeekDates = parsed.weekDates.map((n) => Number(n) || 1);
-          return true;
-        }
-      } catch (err) {
-        console.error("Error cargando la semana del dispositivo:", err);
-      }
-      return false;
     }
 
     function updateWebAppManifest(pngIconUrl) {
@@ -849,7 +857,7 @@
           return;
         }
         const parsed = JSON.parse(raw);
-        state.students = normalizeStudentsList(parsed?.students);
+        applyStateSnapshot(parsed);
       } catch (err) {
         console.error("Error cargando el estado local:", err);
       }
@@ -904,11 +912,12 @@
           cloudDocRef,
           (snap) => {
             if (!snap.exists()) {
+              const comparable = getComparableStatePayload();
               const initialPayload = {
-                students: state.students,
+                ...comparable,
                 updatedAt: Date.now()
               };
-              lastRemoteSerialize = JSON.stringify({ students: state.students });
+              lastRemoteSerialize = JSON.stringify(comparable);
               fsMod.setDoc(cloudDocRef, initialPayload, { merge: true }).catch((e) => {
                 console.error("Error creando documento inicial:", e);
               });
@@ -918,13 +927,22 @@
             const data = snap.data() || {};
             if (!Array.isArray(data.students)) return;
 
-            const normalized = normalizeStudentsList(data.students);
-            const remoteSerialized = JSON.stringify({ students: normalized });
+            const normalizedSnapshot = {
+              students: normalizeStudentsList(data.students),
+              weekLabel: typeof data.weekLabel === "string" && data.weekLabel.trim()
+                ? data.weekLabel.trim()
+                : currentWeekLabel,
+              weekDates: Array.isArray(data.weekDates) && data.weekDates.length === 5
+                ? normalizeWeekDates(data.weekDates)
+                : normalizeWeekDates(currentWeekDates)
+            };
+
+            const remoteSerialized = JSON.stringify(normalizedSnapshot);
             if (remoteSerialized === lastRemoteSerialize) return;
 
             lastRemoteSerialize = remoteSerialized;
             isApplyingRemoteSnapshot = true;
-            state.students = normalized;
+            applyStateSnapshot(normalizedSnapshot);
             try {
               localStorage.setItem(STORAGE_KEY, remoteSerialized);
             } catch (e) {
@@ -1735,12 +1753,12 @@
 
     function selectCalendarWeek(weekNum, datesArr) {
       currentWeekLabel = `Semana ${weekNum}`;
-      currentWeekDates = Array.isArray(datesArr) && datesArr.length === 5 ? datesArr : [7, 8, 9, 10, 11];
-      saveDeviceWeekSelection();
+      currentWeekDates = normalizeWeekDates(datesArr);
       const blockInput = document.getElementById("block-label-input");
       if (blockInput) {
         blockInput.value = `${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
       }
+      saveState();
       closeCalendarModal();
       renderAllViews();
       showToast(`Mostrando ${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`, "info");
@@ -1805,14 +1823,20 @@
       loadState();
       const savedLogo = localStorage.getItem(LOGO_STORAGE_KEY) || "";
       syncLogoPreview(savedLogo);
-      const restoredWeek = loadDeviceWeekSelection();
-      if (!restoredWeek) {
+      if (!Array.isArray(currentWeekDates) || currentWeekDates.length !== 5) {
         const initialWeek = getWeekMondayToFriday(new Date());
         currentWeekDates = initialWeek.map((d) => d.dayNum);
       }
       const blockInput = document.getElementById("block-label-input");
       if (blockInput) {
         blockInput.value = `${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
+        blockInput.addEventListener("change", () => {
+          const val = blockInput.value.trim();
+          if (val) {
+            currentWeekLabel = val.split("(")[0].trim() || currentWeekLabel;
+            saveState();
+          }
+        });
       }
       renderAllViews();
       switchTab("daily");
