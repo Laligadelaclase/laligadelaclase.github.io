@@ -7,6 +7,7 @@
   <meta property="og:title" content="Liga 4t" />
   <meta name="twitter:title" content="Liga 4t" />
   <meta property="og:description" content="Seguimiento semanal (L–V) y clasificación de 4t" />
+  <link id="mobile-app-manifest" rel="manifest" href="" />
   <link id="mobile-favicon-icon" rel="icon" type="image/png" href="" />
   <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -463,9 +464,9 @@
     <span class="hidden sm:inline">·</span>
     <span>la-classe-de-4t.web.app</span>
     <span class="hidden sm:inline">·</span>
-    <span id="sync-status-badge" class="inline-flex items-center gap-1 text-emerald-700 font-semibold select-none">
-      <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-      <span id="sync-status-label">Guardado local activo</span>
+    <span id="sync-status-badge" class="inline-flex items-center gap-1 text-amber-700 font-semibold select-none">
+      <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+      <span id="sync-status-label">Conectando con Firestore...</span>
     </span>
   </footer>
 
@@ -647,6 +648,8 @@
   <script>
     const STORAGE_KEY = "liga_4t_state_v1";
     const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
+    const PUBLIC_COLLECTION_NAME = "liga_4t_public";
+    const PUBLIC_DOC_ID = "grupo_4t_current";
     const DAYS_LV = ["Lun", "Mar", "Mié", "Jue", "Vie"];
     const CRITERIA = [
       { key: "deb", short: "Deb.", label: "Deberes", pos: 10, neg: -10 },
@@ -666,8 +669,99 @@
 
     let currentWeekDates = [7, 8, 9, 10, 11];
     let currentWeekLabel = "Semana 1";
+    let activeManifestUrl = "";
     let privacyMode = false;
     let pendingConfirmAction = null;
+
+    let cloudDb = null;
+    let cloudDocRef = null;
+    let cloudUser = null;
+    let cloudUnsubscribe = null;
+    let isApplyingRemoteSnapshot = false;
+    let lastRemoteSerialize = "";
+    let pendingCloudRetryTimer = null;
+    let cloudAuthReadyPromise = null;
+
+    function setSyncBadge(mode, text) {
+      const badge = document.getElementById("sync-status-badge");
+      const dot = document.getElementById("sync-status-dot");
+      const label = document.getElementById("sync-status-label");
+      if (!badge || !dot || !label) return;
+
+      badge.classList.remove("text-emerald-700", "text-amber-700", "text-rose-700");
+      dot.classList.remove("bg-emerald-500", "bg-amber-500", "bg-rose-500");
+
+      if (mode === "online") {
+        badge.classList.add("text-emerald-700");
+        dot.classList.add("bg-emerald-500");
+      } else if (mode === "error") {
+        badge.classList.add("text-rose-700");
+        dot.classList.add("bg-rose-500");
+      } else {
+        badge.classList.add("text-amber-700");
+        dot.classList.add("bg-amber-500");
+      }
+      label.textContent = text;
+    }
+
+    function normalizeStudentsList(rawStudents) {
+      if (!Array.isArray(rawStudents) || rawStudents.length === 0) {
+        return INITIAL_NAMES.map((name, idx) => createDefaultStudent(name, idx));
+      }
+      return rawStudents.map((st, idx) => {
+        const safeDays = createEmptyWeekDays();
+        DAYS_LV.forEach((day) => {
+          const src = (st.days && st.days[day]) || {};
+          safeDays[day] = {
+            deb: Number(src.deb) || 0,
+            est: Number(src.est) || 0,
+            ord: Number(src.ord) || 0
+          };
+        });
+        return {
+          id: st.id || `stu_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+          name: String(st.name || INITIAL_NAMES[idx] || `Alumno ${idx + 1}`),
+          days: safeDays,
+          extra: Number(st.extra) || 0,
+          prevMonthsPoints: Number(st.prevMonthsPoints) || 0
+        };
+      });
+    }
+
+    function normalizeWeekDates(rawDates) {
+      if (!Array.isArray(rawDates) || rawDates.length !== 5) {
+        return [7, 8, 9, 10, 11];
+      }
+      return rawDates.map((n, idx) => {
+        const parsed = Number(n);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : (idx + 7);
+      });
+    }
+
+    function getComparableStatePayload() {
+      return {
+        students: normalizeStudentsList(state.students),
+        weekLabel: String(currentWeekLabel || "Semana 1").trim() || "Semana 1",
+        weekDates: normalizeWeekDates(currentWeekDates)
+      };
+    }
+
+    function applyStateSnapshot(source) {
+      if (!source || typeof source !== "object") return;
+      if (Array.isArray(source.students)) {
+        state.students = normalizeStudentsList(source.students);
+      }
+      if (typeof source.weekLabel === "string" && source.weekLabel.trim()) {
+        currentWeekLabel = source.weekLabel.trim();
+      }
+      if (Array.isArray(source.weekDates) && source.weekDates.length === 5) {
+        currentWeekDates = normalizeWeekDates(source.weekDates);
+      }
+      const blockInput = document.getElementById("block-label-input");
+      if (blockInput) {
+        blockInput.value = `${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
+      }
+    }
 
     function createEmptyWeekDays() {
       const daysObj = {};
@@ -680,52 +774,240 @@
     function createDefaultStudent(name, index = 0) {
       return {
         id: `stu_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 6)}`,
-        name: name.trim(),
+        name: String(name || `Alumno ${index + 1}`).trim(),
         days: createEmptyWeekDays(),
         extra: 0,
         prevMonthsPoints: 0
       };
     }
 
-    let state = {
-      students: INITIAL_NAMES.map((n, idx) => createDefaultStudent(n, idx))
+    const state = {
+      students: INITIAL_NAMES.map((name, idx) => createDefaultStudent(name, idx))
     };
 
-    function saveState() {
+    async function pushCurrentStateToCloud(force = false) {
+      const comparable = getComparableStatePayload();
+      const serialized = JSON.stringify(comparable);
+      if (!force && serialized === lastRemoteSerialize) return;
+
+      if (cloudAuthReadyPromise) {
+        try {
+          await cloudAuthReadyPromise;
+        } catch (e) {
+          console.error("Esperando sesión de autenticación:", e);
+        }
+      }
+
+      if (!cloudUser || !cloudDocRef || !window.__liga4tFirestore) {
+        return;
+      }
+
+      const payload = {
+        ...comparable,
+        updatedAt: Date.now()
+      };
+
+      const { setDoc } = window.__liga4tFirestore;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        lastRemoteSerialize = serialized;
+        await setDoc(cloudDocRef, payload, { merge: true });
+        if (pendingCloudRetryTimer) {
+          clearTimeout(pendingCloudRetryTimer);
+          pendingCloudRetryTimer = null;
+        }
+        setSyncBadge("online", "Sincronizado en tiempo real");
+      } catch (err) {
+        console.error("Error sincronizando con Firestore:", err);
+        setSyncBadge("error", "Reintentando sincronización...");
+        if (!pendingCloudRetryTimer) {
+          pendingCloudRetryTimer = setTimeout(() => {
+            pendingCloudRetryTimer = null;
+            pushCurrentStateToCloud(true);
+          }, 2500);
+        }
+      }
+    }
+
+    function saveState() {
+      const comparable = getComparableStatePayload();
+      const serialized = JSON.stringify(comparable);
+
+      try {
+        localStorage.setItem(STORAGE_KEY, serialized);
       } catch (err) {
         console.error("Error guardando el estado local:", err);
+      }
+
+      if (isApplyingRemoteSnapshot) return;
+      pushCurrentStateToCloud(false);
+    }
+
+    function updateWebAppManifest(pngIconUrl) {
+      try {
+        const manifestEl = document.getElementById("mobile-app-manifest");
+        if (!manifestEl || !pngIconUrl) return;
+
+        const manifestData = {
+          name: "Liga 4t",
+          short_name: "Liga 4t",
+          description: "Seguimiento semanal (L–V) y clasificación de 4t",
+          start_url: "./",
+          display: "standalone",
+          background_color: "#f8fafc",
+          theme_color: "#4f46e5",
+          icons: [
+            {
+              src: pngIconUrl,
+              sizes: "180x180",
+              type: "image/png",
+              purpose: "any maskable"
+            }
+          ]
+        };
+
+        const blob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
+        const nextUrl = URL.createObjectURL(blob);
+        manifestEl.href = nextUrl;
+
+        if (activeManifestUrl) {
+          URL.revokeObjectURL(activeManifestUrl);
+        }
+        activeManifestUrl = nextUrl;
+      } catch (err) {
+        console.error("Error actualizando el manifiesto de la app:", err);
       }
     }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.students) && parsed.students.length > 0) {
-          state.students = parsed.students.map((st, idx) => {
-            const safeDays = createEmptyWeekDays();
-            DAYS_LV.forEach((day) => {
-              const src = (st.days && st.days[day]) || {};
-              safeDays[day] = {
-                deb: Number(src.deb) || 0,
-                est: Number(src.est) || 0,
-                ord: Number(src.ord) || 0
-              };
-            });
-            return {
-              id: st.id || `stu_${idx}_${Math.random().toString(36).slice(2, 6)}`,
-              name: String(st.name || INITIAL_NAMES[idx] || `Alumno ${idx + 1}`),
-              days: safeDays,
-              extra: Number(st.extra) || 0,
-              prevMonthsPoints: Number(st.prevMonthsPoints) || 0
-            };
-          });
+        if (!raw) {
+          state.students = INITIAL_NAMES.map((n, idx) => createDefaultStudent(n, idx));
+          return;
         }
+        const parsed = JSON.parse(raw);
+        applyStateSnapshot(parsed);
       } catch (err) {
         console.error("Error cargando el estado local:", err);
+      }
+    }
+
+    async function initRealtimeCloudSync() {
+      try {
+        if (typeof __firebase_config === "undefined" || !__firebase_config) {
+          setSyncBadge("online", "Guardado local activo");
+          return;
+        }
+
+        const firebaseConfig = typeof __firebase_config === "string"
+          ? JSON.parse(__firebase_config)
+          : __firebase_config;
+        const appId = typeof __app_id !== "undefined" && __app_id
+          ? String(__app_id)
+          : "default-app-id";
+
+        cloudAuthReadyPromise = (async () => {
+          const [appMod, authMod, fsMod] = await Promise.all([
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+          ]);
+
+          const app = appMod.apps && appMod.apps.length > 0
+            ? appMod.getApp()
+            : appMod.initializeApp(firebaseConfig);
+          const auth = authMod.getAuth(app);
+          const db = fsMod.getFirestore(app);
+          cloudDb = db;
+          window.__liga4tFirestore = fsMod;
+
+          if (!auth.currentUser) {
+            if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+              await authMod.signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+              await authMod.signInAnonymously(auth);
+            }
+          }
+
+          cloudUser = auth.currentUser;
+          if (!cloudUser) {
+            throw new Error("No se pudo autenticar el usuario en Firebase Auth");
+          }
+
+          cloudDocRef = fsMod.doc(db, "artifacts", appId, "public", "data", PUBLIC_COLLECTION_NAME, PUBLIC_DOC_ID);
+          return fsMod;
+        })();
+
+        const fsMod = await cloudAuthReadyPromise;
+        setSyncBadge("online", "Sincronizado en tiempo real");
+
+        if (typeof cloudUnsubscribe === "function") {
+          cloudUnsubscribe();
+        }
+
+        cloudUnsubscribe = fsMod.onSnapshot(
+          cloudDocRef,
+          (snap) => {
+            if (!snap.exists()) {
+              pushCurrentStateToCloud(true);
+              return;
+            }
+
+            const data = snap.data() || {};
+            if (!Array.isArray(data.students)) return;
+
+            const normalizedSnapshot = {
+              students: normalizeStudentsList(data.students),
+              weekLabel: typeof data.weekLabel === "string" && data.weekLabel.trim()
+                ? data.weekLabel.trim()
+                : currentWeekLabel,
+              weekDates: Array.isArray(data.weekDates) && data.weekDates.length === 5
+                ? normalizeWeekDates(data.weekDates)
+                : normalizeWeekDates(currentWeekDates)
+            };
+
+            const remoteSerialized = JSON.stringify(normalizedSnapshot);
+            const localSerialized = JSON.stringify(getComparableStatePayload());
+            if (remoteSerialized === localSerialized) {
+              lastRemoteSerialize = remoteSerialized;
+              setSyncBadge("online", "Sincronizado en tiempo real");
+              return;
+            }
+
+            lastRemoteSerialize = remoteSerialized;
+            isApplyingRemoteSnapshot = true;
+            applyStateSnapshot(normalizedSnapshot);
+            try {
+              localStorage.setItem(STORAGE_KEY, remoteSerialized);
+            } catch (e) {
+              console.error("Error actualizando caché local:", e);
+            }
+            renderAllViews();
+            isApplyingRemoteSnapshot = false;
+            setSyncBadge("online", "Sincronizado en tiempo real");
+          },
+          (err) => {
+            console.error("Error en escucha en tiempo real de Firestore:", err);
+            setSyncBadge("error", "Reconectando en tiempo real...");
+            if (!pendingCloudRetryTimer) {
+              pendingCloudRetryTimer = setTimeout(() => {
+                pendingCloudRetryTimer = null;
+                initRealtimeCloudSync();
+              }, 3000);
+            }
+          }
+        );
+
+        await pushCurrentStateToCloud(true);
+      } catch (err) {
+        console.error("Error inicializando sincronización:", err);
+        setSyncBadge("error", "Reconectando a la nube...");
+        if (!pendingCloudRetryTimer) {
+          pendingCloudRetryTimer = setTimeout(() => {
+            pendingCloudRetryTimer = null;
+            initRealtimeCloudSync();
+          }, 3000);
+        }
       }
     }
 
@@ -755,6 +1037,7 @@
           const apple = document.getElementById("apple-touch-icon");
           if (fav) fav.href = pngUrl;
           if (apple) apple.href = pngUrl;
+          updateWebAppManifest(pngUrl);
         };
 
         if (customDataUrl) {
@@ -970,7 +1253,7 @@
       const rangeText = `${firstDay} ${firstNum} – ${lastDay} ${lastNum}`;
 
       if (thEl) {
-        thEl.textContent = `currentWeekLabel({rangeText})`;
+        thEl.textContent = `${currentWeekLabel} (${rangeText})`;
       }
       if (pillEl) {
         pillEl.textContent = `${currentWeekLabel} · ${rangeText}`;
@@ -992,7 +1275,7 @@
       if (dayRow) {
         dayRow.innerHTML = DAYS_LV.map((day, idx) => {
           const dayNum = currentWeekDates[idx] ?? (idx + 7);
-          return `<th colspan="3" class="py-1 px-1 dayPalette[idx]">{day} ${dayNum}</th>`;
+          return `<th colspan="3" class="py-1 px-1 ${dayPalette[idx]}">${day} ${dayNum}</th>`;
         }).join("");
       }
 
@@ -1002,7 +1285,7 @@
           const borderClass = dIdx === DAYS_LV.length - 1 ? "border-r-2 border-slate-400" : "border-r border-slate-300";
           CRITERIA.forEach((c, cIdx) => {
             const extraBorder = cIdx === CRITERIA.length - 1 ? borderClass : "border-r border-slate-200";
-            critHtml.push(`<th class="py-1 px-0.5 bg-slate-100 text-slate-700 extraBorder">{c.short}</th>`);
+            critHtml.push(`<th class="py-1 px-0.5 bg-slate-100 text-slate-700 ${extraBorder}">${c.short}</th>`);
           });
         });
         critRow.innerHTML = critHtml.join("");
@@ -1085,7 +1368,7 @@
             dayCellsHtml.push(`
               <td class="px-0.5 py-1.5 ${colBg} ${cBorder} align-middle">
                 <button type="button"
-                        onclick="cycleDayCriterion('st.id','{day}', '${crit.key}')"
+                        onclick="cycleDayCriterion('${st.id}', '${day}', '${crit.key}')"
                         title="${displayName} · ${day} ${currentWeekDates[dIdx] ?? ''} · ${crit.label}: ${formatSignedValue(val)}"
                         class="weekly-crit-btn habit-btn w-11 h-7 rounded-lg border text-[11px] font-bold inline-flex items-center justify-center cursor-pointer ${getCriterionButtonStyle(val)}">
                   ${formatSignedValue(val)}
@@ -1108,7 +1391,7 @@
                 <div class="font-bold text-slate-900 truncate max-w-full text-xs sm:text-sm">${displayName}</div>
                 <div class="inline-flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600 mt-0.5">
                   <span>${breakdown.total}p</span>
-                  <span title="level.label">{level.icon}</span>
+                  <span title="${level.label}">${level.icon}</span>
                 </div>
               </div>
             </td>
@@ -1507,7 +1790,7 @@
         const rangeLabel = `${w.days[0].labelWithNum} – ${w.days[4].labelWithNum}`;
         return `
           <button type="button"
-                  onclick="selectCalendarWeek(w.weekNum,[{nums.join(",")}])"
+                  onclick="selectCalendarWeek(${w.weekNum}, [${nums.join(",")}])"
                   class="w-full text-left px-3 py-2 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/70 transition flex items-center justify-between cursor-pointer">
             <span class="font-display text-xs font-bold text-slate-800">Semana ${w.weekNum}</span>
             <span class="text-xs font-semibold text-indigo-700">${rangeLabel}</span>
@@ -1518,14 +1801,15 @@
 
     function selectCalendarWeek(weekNum, datesArr) {
       currentWeekLabel = `Semana ${weekNum}`;
-      currentWeekDates = Array.isArray(datesArr) && datesArr.length === 5 ? datesArr : [7, 8, 9, 10, 11];
+      currentWeekDates = normalizeWeekDates(datesArr);
       const blockInput = document.getElementById("block-label-input");
       if (blockInput) {
-        blockInput.value = `currentWeekLabel({DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
+        blockInput.value = `${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
       }
+      saveState();
       closeCalendarModal();
       renderAllViews();
-      showToast(`Mostrando currentWeekLabel({DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`, "info");
+      showToast(`Mostrando ${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`, "info");
     }
 
     function shiftCalendarMonth(delta = 0) {
@@ -1587,16 +1871,31 @@
       loadState();
       const savedLogo = localStorage.getItem(LOGO_STORAGE_KEY) || "";
       syncLogoPreview(savedLogo);
-      const initialWeek = getWeekMondayToFriday(new Date());
-      currentWeekDates = initialWeek.map((d) => d.dayNum);
+      if (!Array.isArray(currentWeekDates) || currentWeekDates.length !== 5) {
+        const initialWeek = getWeekMondayToFriday(new Date());
+        currentWeekDates = initialWeek.map((d) => d.dayNum);
+      }
       const blockInput = document.getElementById("block-label-input");
       if (blockInput) {
-        blockInput.value = `currentWeekLabel({DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
+        blockInput.value = `${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
+        blockInput.addEventListener("change", () => {
+          const val = blockInput.value.trim();
+          if (val) {
+            currentWeekLabel = val.split("(")[0].trim() || currentWeekLabel;
+            saveState();
+          }
+        });
       }
       renderAllViews();
       switchTab("daily");
+      initRealtimeCloudSync();
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          initRealtimeCloudSync();
+        }
+      });
     });
   </script>
 </body>
 </html>
-
