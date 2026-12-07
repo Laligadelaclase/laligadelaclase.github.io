@@ -1757,7 +1757,7 @@
       const firebaseApp = getApps().length ? getApps()[0] : initializeApp(cfg);
       const auth = getAuth(firebaseApp);
       const db = getFirestore(firebaseApp);
-      const docRef = doc(db, "artifacts", appId, "public", "data", "liga_4t_state");
+      const docRef = doc(db, "artifacts", appId, "public", "data", "liga_4t", "state");
 
       let firestoreReady = false;
 
