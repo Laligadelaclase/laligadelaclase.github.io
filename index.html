@@ -671,25 +671,11 @@
         const remoteStudents = Array.isArray(remote.students) ? remote.students : [];
         const localStudents = Array.isArray(appState.students) ? appState.students : [];
 
-        const hasRemoteScoreData = remoteStudents.some(st => {
-          if (!st || typeof st !== "object") return false;
-          if ((Number(st.extraAdjust) || 0) !== 0 || (Number(st.pastGeneralPoints) || 0) !== 0) return true;
-          const d = st.days || {};
-          return Object.keys(d).some(k => {
-            const cell = d[k] || {};
-            return (Number(cell.deb) || 0) !== 0 || (Number(cell.est) || 0) !== 0 || (Number(cell.ord) || 0) !== 0;
-          });
-        });
-
-        const hasLocalScoreData = localStudents.some(st => {
-          if (!st || typeof st !== "object") return false;
-          if ((Number(st.extraAdjust) || 0) !== 0 || (Number(st.pastGeneralPoints) || 0) !== 0) return true;
-          const d = st.days || {};
-          return Object.keys(d).some(k => {
-            const cell = d[k] || {};
-            return (Number(cell.deb) || 0) !== 0 || (Number(cell.est) || 0) !== 0 || (Number(cell.ord) || 0) !== 0;
-          });
-        });
+        // Respetar siempre los cambios locales más recientes (incluidos los puestas a 0, como el -5 de Leonidas)
+        if (localStudents.length > 0 && localTs > remoteTs && (Date.now() - localTs < 30000)) {
+          updateSyncIndicator("Sincronizado en Firestore", "ok");
+          return;
+        }
 
         const shouldApplyRemote =
           remoteStudents.length > 0 &&
@@ -782,7 +768,7 @@
       try {
         const payload = buildCloudPayload();
         const docRef = doc(firestoreDb, FIRESTORE_DOC_PATH[0], FIRESTORE_DOC_PATH[1]);
-        await setDoc(docRef, payload, { merge: true });
+        await setDoc(docRef, payload, { merge: false });
         firestoreLastSavedAt = Date.now();
         updateSyncIndicator("Sincronizado en Firestore", "ok");
       } catch (err) {
@@ -942,6 +928,14 @@
       if (rangeObj && rangeObj.startIso && rangeObj.endIso) {
         return `range_${rangeObj.startIso}_${rangeObj.endIso}`;
       }
+      const cleanLabel = String((appState && appState.blockLabel) || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9áéíóúñ]+/gi, "_")
+        .replace(/^_+|_+$/g, "");
+      if (cleanLabel && cleanLabel !== "semana_actual_4t_l_v") {
+        return `w${Number(weekNum) || 1}_${cleanLabel}`;
+      }
       return `week_${Number(weekNum) || 1}`;
     }
 
@@ -950,22 +944,10 @@
       const key = getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
       const weekSnapshot = {};
       (appState.students || []).forEach(s => {
-        const hasAnyDayScore = DAY_SLOTS.some(slot => {
-          const c = (s.days && s.days[slot.key]) || {};
-          return (Number(c.deb) || 0) !== 0 || (Number(c.est) || 0) !== 0 || (Number(c.ord) || 0) !== 0;
-        });
-        const prevEntry = (appState.weeksHistory[key] && appState.weeksHistory[key][s.id]) || null;
-        if (hasAnyDayScore || (Number(s.extraAdjust) || 0) !== 0 || !prevEntry) {
-          weekSnapshot[s.id] = {
-            days: cloneDaysMap(s.days),
-            extraAdjust: Number(s.extraAdjust) || 0
-          };
-        } else {
-          weekSnapshot[s.id] = {
-            days: cloneDaysMap(prevEntry.days),
-            extraAdjust: Number(prevEntry.extraAdjust) || 0
-          };
-        }
+        weekSnapshot[s.id] = {
+          days: cloneDaysMap(s.days),
+          extraAdjust: Number(s.extraAdjust) || 0
+        };
       });
       appState.weeksHistory[key] = weekSnapshot;
     }
@@ -979,6 +961,10 @@
         if (entry && typeof entry === "object") {
           s.days = cloneDaysMap(entry.days);
           s.extraAdjust = Number(entry.extraAdjust) || 0;
+        } else {
+          // Si la semana no tiene datos guardados todavía, empieza limpia en 0
+          s.days = cloneDaysMap(null);
+          s.extraAdjust = 0;
         }
       });
     }
@@ -1004,6 +990,7 @@
       };
     }
 
+    // Actualiza la semana activa dentro del mes sin resucitar datos borrados
     function syncStudentMonthBucket(student) {
       appState.monthlyAccum = appState.monthlyAccum || {};
       const currentKey = getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
@@ -1022,17 +1009,8 @@
 
       const bucket = appState.monthlyAccum[student.id];
       bucket.weeksMap = bucket.weeksMap || {};
-      const prevWeekEntry = bucket.weeksMap[currentKey];
-      const currentHasData =
-        wPts.weekTotal !== 0 ||
-        wPts.debPoints !== 0 ||
-        wPts.estPoints !== 0 ||
-        wPts.ordPoints !== 0 ||
-        wPts.extraAdjust !== 0;
-
-      if (currentHasData || !prevWeekEntry) {
-        bucket.weeksMap[currentKey] = wPts;
-      }
+      // Guardar siempre el valor actual de la semana activa (incluyendo 0 o -5)
+      bucket.weeksMap[currentKey] = wPts;
 
       let sumTotal = Number(bucket.priorWeeksTotal) || 0;
       let sumDeb = Number(bucket.priorDeb) || 0;
@@ -1682,6 +1660,7 @@
       if (!raw) return;
       appState.students.push(createStudent(raw, appState.students.length));
       inp.value = "";
+      snapshotCurrentWeekToHistory();
       saveState();
       renderAll();
       showToast(`Añadido: ${raw}`);
@@ -1721,6 +1700,7 @@
       if (sortChk && sortChk.checked) {
         appState.students.sort((a, b) => a.name.localeCompare(b.name, "es"));
       }
+      snapshotCurrentWeekToHistory();
       saveState();
       closeAddModal();
       renderAll();
@@ -1803,6 +1783,7 @@
         `¿Quieres eliminar a ${st.name} de Liga 4t?`,
         () => {
           appState.students = appState.students.filter(s => s.id !== studentId);
+          snapshotCurrentWeekToHistory();
           saveState();
           renderAll();
           showToast(`${st.name} eliminado`);
@@ -1823,6 +1804,7 @@
           });
           appState.currentWeek = (Number(appState.currentWeek) || 1) + 1;
           appState.selectedWeekRange = null;
+          loadWeekFromHistory(appState.currentWeek, appState.selectedWeekRange);
           appState.blockLabel = `Semana ${appState.currentWeek} (L–V)`;
           const blkInp = document.getElementById("block-label-input");
           if (blkInp) blkInp.value = appState.blockLabel;
@@ -1853,6 +1835,7 @@
               weeksMap: {}
             };
           });
+          appState.weeksHistory = {};
           appState.currentWeek = 1;
           appState.selectedWeekRange = null;
           saveState();
@@ -1965,9 +1948,14 @@
 
       const blkInp = document.getElementById("block-label-input");
       if (blkInp) {
+        let prevLabel = blkInp.value;
         blkInp.addEventListener("input", () => {
+          snapshotCurrentWeekToHistory();
+          prevLabel = blkInp.value;
           appState.blockLabel = blkInp.value;
+          loadWeekFromHistory(appState.currentWeek, appState.selectedWeekRange);
           saveState();
+          renderAll();
         });
       }
 
