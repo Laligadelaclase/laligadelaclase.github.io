@@ -47,6 +47,36 @@
     .progress-fill {
       transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
     }
+    .weekly-scroll-wrap {
+      -webkit-overflow-scrolling: touch;
+      scrollbar-gutter: stable;
+    }
+    @media (max-width: 639px) {
+      .weekly-table {
+        width: 1270px !important;
+        min-width: 1270px !important;
+      }
+      .weekly-col-name {
+        width: 118px !important;
+      }
+      .weekly-col-crit {
+        width: 66px !important;
+      }
+      .weekly-col-extra {
+        width: 102px !important;
+      }
+      .weekly-col-total {
+        width: 84px !important;
+      }
+      .weekly-col-edit {
+        width: 50px !important;
+      }
+      .weekly-crit-btn {
+        width: 2.5rem !important;
+        height: 1.65rem !important;
+        font-size: 10px !important;
+      }
+    }
     @keyframes popScale {
       0% { transform: scale(0.95); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
@@ -192,34 +222,34 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-[1526px] min-w-[1526px] text-left border-collapse table-fixed">
+        <div class="overflow-x-auto weekly-scroll-wrap">
+          <table class="weekly-table w-[1526px] min-w-[1526px] text-left border-collapse table-fixed">
             <colgroup>
-              <col class="w-[170px]" />
-              <col class="w-[82px]" /><col class="w-[82px]" /><col class="w-[82px]" />
-              <col class="w-[82px]" /><col class="w-[82px]" /><col class="w-[82px]" />
-              <col class="w-[82px]" /><col class="w-[82px]" /><col class="w-[82px]" />
-              <col class="w-[82px]" /><col class="w-[82px]" /><col class="w-[82px]" />
-              <col class="w-[82px]" /><col class="w-[82px]" /><col class="w-[82px]" />
-              <col class="w-[116px]" />
-              <col class="w-[104px]" />
-              <col class="w-[66px]" />
+              <col class="weekly-col-name w-[170px]" />
+              <col class="weekly-col-crit w-[82px]" /><col class="weekly-col-crit w-[82px]" /><col class="weekly-col-crit w-[82px]" />
+              <col class="weekly-col-crit w-[82px]" /><col class="weekly-col-crit w-[82px]" /><col class="weekly-col-crit w-[82px]" />
+              <col class="weekly-col-crit w-[82px]" /><col class="weekly-col-crit w-[82px]" /><col class="weekly-col-crit w-[82px]" />
+              <col class="weekly-col-crit w-[82px]" /><col class="weekly-col-crit w-[82px]" /><col class="weekly-col-crit w-[82px]" />
+              <col class="weekly-col-crit w-[82px]" /><col class="weekly-col-crit w-[82px]" /><col class="weekly-col-crit w-[82px]" />
+              <col class="weekly-col-extra w-[116px]" />
+              <col class="weekly-col-total w-[104px]" />
+              <col class="weekly-col-edit w-[66px]" />
             </colgroup>
             <thead>
               <tr class="bg-slate-800 text-white text-center font-display text-xs sm:text-sm align-middle">
-                <th rowspan="3" class="sticky left-0 z-20 bg-slate-900 text-left px-3 py-2 w-[170px] border-r border-slate-700 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.25)] align-middle">
+                <th rowspan="3" class="weekly-col-name sticky left-0 z-20 bg-slate-900 text-left px-2 sm:px-3 py-2 w-[170px] border-r border-slate-700 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.25)] align-middle">
                   Alumno/a (4t)
                 </th>
                 <th id="active-week-th" colspan="15" class="py-1.5 px-2 border-r-2 border-slate-500 bg-indigo-900/95 align-middle">
                   Semana 1 (L–V)
                 </th>
-                <th rowspan="3" class="px-1.5 py-1.5 bg-amber-600 text-white w-[116px] border-r border-amber-500 text-[10px] leading-tight align-middle">
+                <th rowspan="3" class="weekly-col-extra px-1 sm:px-1.5 py-1.5 bg-amber-600 text-white w-[116px] border-r border-amber-500 text-[10px] leading-tight align-middle">
                   Extra / Racha<br><span class="text-[9px] font-sans font-normal text-amber-100">(−5 / +5)</span>
                 </th>
-                <th rowspan="3" class="sticky right-0 z-20 px-2 py-1.5 bg-indigo-700 text-white w-[104px] border-l border-r border-indigo-800 shadow-[-4px_0_8px_-2px_rgba(0,0,0,0.25)] text-[10px] leading-tight align-middle">
+                <th rowspan="3" class="weekly-col-total sticky right-0 z-20 px-1.5 sm:px-2 py-1.5 bg-indigo-700 text-white w-[104px] border-l border-r border-indigo-800 shadow-[-4px_0_8px_-2px_rgba(0,0,0,0.25)] text-[10px] leading-tight align-middle">
                   Total Semana<br><span class="text-[9px] font-sans font-normal text-indigo-100">(Fijo · L–V)</span>
                 </th>
-                <th rowspan="3" class="px-1 py-1.5 bg-slate-800 text-slate-300 w-[66px] text-[10px] align-middle">
+                <th rowspan="3" class="weekly-col-edit px-1 py-1.5 bg-slate-800 text-slate-300 w-[66px] text-[10px] align-middle">
                   Edit
                 </th>
               </tr>
@@ -598,8 +628,54 @@
     </div>
   </div>
 
+  <!-- Modal Configuración Firebase para sincronización entre ordenadores -->
+  <div id="firebase-config-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-slate-200 animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm">
+            <i class="fa-solid fa-cloud"></i>
+          </div>
+          <div>
+            <h3 class="font-display text-base font-bold text-slate-900">Sincronización entre ordenadores</h3>
+            <p class="text-[11px] text-slate-500">Conecta este navegador con tu proyecto Firebase de 4t</p>
+          </div>
+        </div>
+        <button onclick="closeFirebaseModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-600 mb-2">
+        Pega aquí el objeto JSON de configuración de tu app web de Firebase (con <code>apiKey</code>, <code>authDomain</code>, <code>projectId</code>, etc.) o el bloque <code>firebaseConfig</code>:
+      </p>
+      <textarea id="firebase-config-textarea" rows="6"
+                placeholder='{"apiKey":"...","authDomain":"la-classe-de-4t.firebaseapp.com","projectId":"la-classe-de-4t","appId":"..."}'
+                class="w-full p-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-xs font-mono text-slate-700 mb-3"></textarea>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="clearSavedFirebaseConfig()"
+                class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
+          Borrar config guardada
+        </button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeFirebaseModal()"
+                  class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+            Cancelar
+          </button>
+          <button type="button" onclick="saveAndConnectFirebaseConfig()"
+                  class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-2xs cursor-pointer">
+            Guardar y conectar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = "liga_4t_lv_state_v1";
+    const FIREBASE_CFG_STORAGE_KEY = "liga_4t_firebase_cfg_v1";
+    const APP_BUILD_VERSION = "2026-12-07-v2";
     const DAYS_LV = [
       { key: "mon", short: "Lun" },
       { key: "tue", short: "Mar" },
@@ -640,17 +716,124 @@
       if (label && text) label.textContent = text;
       if (!badge || !dot) return;
       if (mode === "live") {
-        badge.className = "inline-flex items-center gap-1 text-emerald-700 font-semibold select-none";
+        badge.className = "inline-flex items-center gap-1 text-emerald-700 font-semibold cursor-pointer select-none";
         dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse";
       } else if (mode === "error") {
-        badge.className = "inline-flex items-center gap-1 text-rose-700 font-semibold select-none";
+        badge.className = "inline-flex items-center gap-1 text-rose-700 underline decoration-rose-400 font-semibold cursor-pointer select-none";
         dot.className = "w-1.5 h-1.5 rounded-full bg-rose-500";
       } else {
-        badge.className = "inline-flex items-center gap-1 text-amber-700 font-semibold select-none";
+        badge.className = "inline-flex items-center gap-1 text-amber-700 underline decoration-amber-400 font-semibold cursor-pointer select-none";
         dot.className = "w-1.5 h-1.5 rounded-full bg-amber-500";
       }
+      badge.title = "Haz clic para configurar o revisar la sincronización Firebase";
+      badge.onclick = () => openFirebaseModal();
     }
     window.setSyncStatus = setSyncStatus;
+
+    function parseFirebaseConfigInput(rawText) {
+      const text = String(rawText || "").trim();
+      if (!text) return null;
+      try {
+        const direct = JSON.parse(text);
+        if (direct && typeof direct === "object" && direct.apiKey && direct.projectId) {
+          return direct;
+        }
+      } catch (e) {}
+
+      const objMatch = text.match(/\{[\s\S]*\}/);
+      if (!objMatch) return null;
+      const normalizedJson = objMatch[0]
+        .replace(/\/\/[^\n]*/g, "")
+        .replace(/([{,]\s*)([A-Za-z0-9_]+)\s*:/g, '$1"$2":')
+        .replace(/'/g, '"')
+        .replace(/,\s*([}\]])/g, "$1");
+      try {
+        const parsed = JSON.parse(normalizedJson);
+        if (parsed && typeof parsed === "object" && parsed.apiKey && parsed.projectId) {
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function openFirebaseModal() {
+      const ta = document.getElementById("firebase-config-textarea");
+      if (ta) {
+        try {
+          const saved = localStorage.getItem(FIREBASE_CFG_STORAGE_KEY);
+          ta.value = saved ? JSON.stringify(JSON.parse(saved), null, 2) : "";
+        } catch (e) {
+          ta.value = "";
+        }
+      }
+      const m = document.getElementById("firebase-config-modal");
+      if (m) { m.classList.remove("hidden"); m.classList.add("flex"); }
+    }
+
+    function closeFirebaseModal() {
+      const m = document.getElementById("firebase-config-modal");
+      if (m) { m.classList.add("hidden"); m.classList.remove("flex"); }
+    }
+
+    function saveAndConnectFirebaseConfig() {
+      const ta = document.getElementById("firebase-config-textarea");
+      const parsed = parseFirebaseConfigInput(ta ? ta.value : "");
+      if (!parsed) {
+        showToast("Configuración inválida: incluye apiKey y projectId");
+        return;
+      }
+      try {
+        localStorage.setItem(FIREBASE_CFG_STORAGE_KEY, JSON.stringify(parsed));
+      } catch (e) {}
+      window.FIREBASE_CONFIG = parsed;
+      closeFirebaseModal();
+      if (typeof window.__connectFirestoreWithConfig === "function") {
+        window.__connectFirestoreWithConfig(parsed);
+      } else {
+        window.location.reload();
+      }
+    }
+
+    function clearSavedFirebaseConfig() {
+      try {
+        localStorage.removeItem(FIREBASE_CFG_STORAGE_KEY);
+      } catch (e) {}
+      delete window.FIREBASE_CONFIG;
+      closeFirebaseModal();
+      setSyncStatus("error", "Sin configuración de Firebase (pulsa aquí para añadir)");
+      showToast("Configuración de Firebase eliminada");
+    }
+
+    function registerServiceWorkerAndUpdates() {
+      if (!("serviceWorker" in navigator)) return;
+      const swCode = `
+        const CACHE_NAME = "liga-4t-cache-${APP_BUILD_VERSION}";
+        self.addEventListener("install", (event) => {
+          self.skipWaiting();
+        });
+        self.addEventListener("activate", (event) => {
+          event.waitUntil(
+            caches.keys().then((keys) =>
+              Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+            ).then(() => self.clients.claim())
+          );
+        });
+        self.addEventListener("fetch", (event) => {
+          if (event.request.method !== "GET") return;
+          event.respondWith(
+            fetch(event.request, { cache: "no-store" }).catch(() => caches.match(event.request))
+          );
+        });
+      `;
+      try {
+        const blob = new Blob([swCode], { type: "application/javascript" });
+        const swUrl = URL.createObjectURL(blob);
+        navigator.serviceWorker.register(swUrl).then((reg) => {
+          reg.update().catch(() => {});
+          setTimeout(() => URL.revokeObjectURL(swUrl), 5000);
+        }).catch(() => {});
+      } catch (e) {}
+    }
 
     function showToast(message) {
       const container = document.getElementById("toast-container");
@@ -881,7 +1064,7 @@
         <button type="button"
                 onclick="cycleDayCriterion('${studentId}', '${dayKey}', '${critKey}', ${stepAbs})"
                 title="${critKey.toUpperCase()}: +${stepAbs} / −${stepAbs} / 0"
-                class="habit-btn w-11 h-6 rounded-md border font-display font-bold text-[10px] inline-flex items-center justify-center cursor-pointer ${cls}">
+                class="habit-btn weekly-crit-btn w-11 h-6 rounded-md border font-display font-bold text-[10px] inline-flex items-center justify-center cursor-pointer ${cls}">
           ${text}
         </button>
       `;
@@ -902,16 +1085,16 @@
       const datesMap = getActiveWeekDatesMap();
       if (dayRow) {
         dayRow.innerHTML = DAYS_LV.map(d => {
-          return `<th colspan="3" class="py-1 px-1 text-center border-r-2 border-slate-500">${datesMap[d.key] || d.short}</th>`;
+          return `<th colspan="3" class="py-1.5 px-1 text-center border-r-2 border-slate-500 whitespace-nowrap">${datesMap[d.key] || d.short}</th>`;
         }).join("");
       }
 
       if (critRow) {
         critRow.innerHTML = DAYS_LV.map(() => {
           return `
-            <th class="py-0.5 px-0.5 border-r border-slate-600 text-center text-emerald-300">Deb</th>
-            <th class="py-0.5 px-0.5 border-r border-slate-600 text-center text-sky-300">Est</th>
-            <th class="py-0.5 px-0.5 border-r-2 border-slate-500 text-center text-violet-300">Ord</th>
+            <th class="py-1 px-0.5 border-r border-slate-600 text-center text-emerald-300">Deb</th>
+            <th class="py-1 px-0.5 border-r border-slate-600 text-center text-sky-300">Est</th>
+            <th class="py-1 px-0.5 border-r-2 border-slate-500 text-center text-violet-300">Ord</th>
           `;
         }).join("");
       }
@@ -948,12 +1131,12 @@
 
           return `
             <tr class="hover:bg-slate-50/90 transition">
-              <td class="sticky left-0 z-10 bg-white px-2.5 py-1.5 border-r border-slate-200 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.12)]">
-                <div class="flex items-start gap-1.5">
+              <td class="sticky left-0 z-10 bg-white px-2 sm:px-2.5 py-1.5 border-r border-slate-200 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.12)]">
+                <div class="flex items-start gap-1 sm:gap-1.5">
                   <span class="text-sm shrink-0 mt-0.5" title="${lvl.label}">${lvl.emoji}</span>
                   <div class="min-w-0 leading-tight">
-                    <div class="font-bold text-slate-800 truncate text-xs sm:text-sm">${formatStudentName(st.name)}</div>
-                    <div class="text-[10px] font-display font-bold text-indigo-700 mt-0.5">
+                    <div class="font-bold text-slate-800 truncate text-[11px] sm:text-sm">${formatStudentName(st.name)}</div>
+                    <div class="text-[9px] sm:text-[10px] font-display font-bold text-indigo-700 mt-0.5">
                       Sem: ${stats.weekTotal}p · Mes: ${stats.monthlyPoints}p
                     </div>
                   </div>
@@ -1485,6 +1668,7 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      registerServiceWorkerAndUpdates();
       loadState();
       renderAll();
 
@@ -1516,12 +1700,24 @@
       }
     };
 
+    function getSavedLocalFirebaseConfig() {
+      try {
+        const raw = localStorage.getItem(FIREBASE_CFG_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && parsed.apiKey && parsed.projectId ? parsed : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
     function resolveFirebaseConfig() {
       const candidates = [
         typeof window.__firebase_config !== "undefined" ? window.__firebase_config : null,
         typeof __firebase_config !== "undefined" ? __firebase_config : null,
         typeof window.FIREBASE_CONFIG !== "undefined" ? window.FIREBASE_CONFIG : null,
-        typeof window.firebaseConfig !== "undefined" ? window.firebaseConfig : null
+        typeof window.firebaseConfig !== "undefined" ? window.firebaseConfig : null,
+        getSavedLocalFirebaseConfig()
       ];
 
       for (const item of candidates) {
@@ -1538,14 +1734,24 @@
       return null;
     }
 
-    const cfg = resolveFirebaseConfig();
+    let unsubscribeSnapshot = null;
+    let activeFirestoreTimer = null;
 
-    if (!cfg || !cfg.apiKey || !cfg.projectId) {
-      updateSyncBadge("error", "Sin configuración de Firebase (solo local)");
-    } else {
+    function connectFirestore(cfg) {
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        updateSyncBadge("error", "Sin config Firebase (pulsa aquí para conectar)");
+        return;
+      }
+
+      if (typeof unsubscribeSnapshot === "function") {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+
       const appId =
         (typeof window.__app_id !== "undefined" && window.__app_id) ||
         (typeof __app_id !== "undefined" && __app_id) ||
+        cfg.projectId ||
         "la-classe-de-4t";
 
       const firebaseApp = getApps().length ? getApps()[0] : initializeApp(cfg);
@@ -1554,12 +1760,11 @@
       const docRef = doc(db, "artifacts", appId, "public", "data", "liga_4t_state");
 
       let firestoreReady = false;
-      let writeTimer = null;
 
       window.__pushStateToFirestore = function (stateObj) {
         if (!firestoreReady) return;
-        clearTimeout(writeTimer);
-        writeTimer = setTimeout(async () => {
+        clearTimeout(activeFirestoreTimer);
+        activeFirestoreTimer = setTimeout(async () => {
           try {
             await setDoc(docRef, {
               payload: JSON.stringify(stateObj),
@@ -1568,7 +1773,7 @@
             updateSyncBadge("live", "Sincronizado en tiempo real");
           } catch (err) {
             console.error("Error guardando en Firestore:", err);
-            updateSyncBadge("error", "Error al sincronizar con Firestore");
+            updateSyncBadge("error", "Error al sincronizar (revisa reglas)");
           }
         }, 160);
       };
@@ -1603,7 +1808,7 @@
           updateSyncBadge("error", "Revisa reglas de Firestore");
         }
 
-        onSnapshot(docRef, (snap) => {
+        unsubscribeSnapshot = onSnapshot(docRef, (snap) => {
           if (!snap.exists() || !snap.data() || !snap.data().payload) return;
           if (Date.now() - lastLocalMutationAt < 450) return;
           try {
@@ -1633,6 +1838,9 @@
         updateSyncBadge("error", "Activa Auth Anónimo en Firebase");
       });
     }
+
+    window.__connectFirestoreWithConfig = connectFirestore;
+    connectFirestore(resolveFirebaseConfig());
   </script>
 </body>
 </html>
