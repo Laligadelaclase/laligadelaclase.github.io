@@ -7,6 +7,7 @@
   <meta property="og:title" content="Liga 4t" />
   <meta name="twitter:title" content="Liga 4t" />
   <meta property="og:description" content="Seguimiento semanal (L–V) y clasificación de 4t" />
+  <link id="mobile-app-manifest" rel="manifest" href="" />
   <link id="mobile-favicon-icon" rel="icon" type="image/png" href="" />
   <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -463,9 +464,9 @@
     <span class="hidden sm:inline">·</span>
     <span>la-classe-de-4t.web.app</span>
     <span class="hidden sm:inline">·</span>
-    <span id="sync-status-badge" class="inline-flex items-center gap-1 text-emerald-700 font-semibold select-none">
-      <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-      <span id="sync-status-label">Guardado local activo</span>
+    <span id="sync-status-badge" class="inline-flex items-center gap-1 text-amber-700 font-semibold select-none">
+      <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+      <span id="sync-status-label">Conectando con Firestore...</span>
     </span>
   </footer>
 
@@ -647,6 +648,9 @@
   <script>
     const STORAGE_KEY = "liga_4t_state_v1";
     const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
+    const DEVICE_WEEK_STORAGE_KEY = "liga_4t_device_week_v1";
+    const PUBLIC_COLLECTION_NAME = "liga_4t_public";
+    const PUBLIC_DOC_ID = "grupo_4t_current";
     const DAYS_LV = ["Lun", "Mar", "Mié", "Jue", "Vie"];
     const CRITERIA = [
       { key: "deb", short: "Deb.", label: "Deberes", pos: 10, neg: -10 },
@@ -666,8 +670,62 @@
 
     let currentWeekDates = [7, 8, 9, 10, 11];
     let currentWeekLabel = "Semana 1";
+    let activeManifestUrl = "";
     let privacyMode = false;
     let pendingConfirmAction = null;
+
+    let cloudDb = null;
+    let cloudDocRef = null;
+    let cloudUser = null;
+    let cloudUnsubscribe = null;
+    let isApplyingRemoteSnapshot = false;
+    let lastRemoteSerialize = "";
+
+    function setSyncBadge(mode, text) {
+      const badge = document.getElementById("sync-status-badge");
+      const dot = document.getElementById("sync-status-dot");
+      const label = document.getElementById("sync-status-label");
+      if (!badge || !dot || !label) return;
+
+      badge.classList.remove("text-emerald-700", "text-amber-700", "text-rose-700");
+      dot.classList.remove("bg-emerald-500", "bg-amber-500", "bg-rose-500");
+
+      if (mode === "online") {
+        badge.classList.add("text-emerald-700");
+        dot.classList.add("bg-emerald-500");
+      } else if (mode === "error") {
+        badge.classList.add("text-rose-700");
+        dot.classList.add("bg-rose-500");
+      } else {
+        badge.classList.add("text-amber-700");
+        dot.classList.add("bg-amber-500");
+      }
+      label.textContent = text;
+    }
+
+    function normalizeStudentsList(rawStudents) {
+      if (!Array.isArray(rawStudents) || rawStudents.length === 0) {
+        return INITIAL_NAMES.map((name, idx) => createDefaultStudent(name, idx));
+      }
+      return rawStudents.map((st, idx) => {
+        const safeDays = createEmptyWeekDays();
+        DAYS_LV.forEach((day) => {
+          const src = (st.days && st.days[day]) || {};
+          safeDays[day] = {
+            deb: Number(src.deb) || 0,
+            est: Number(src.est) || 0,
+            ord: Number(src.ord) || 0
+          };
+        });
+        return {
+          id: st.id || `stu_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+          name: String(st.name || INITIAL_NAMES[idx] || `Alumno ${idx + 1}`),
+          days: safeDays,
+          extra: Number(st.extra) || 0,
+          prevMonthsPoints: Number(st.prevMonthsPoints) || 0
+        };
+      });
+    }
 
     function createEmptyWeekDays() {
       const daysObj = {};
@@ -680,52 +738,210 @@
     function createDefaultStudent(name, index = 0) {
       return {
         id: `stu_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 6)}`,
-        name: name.trim(),
+        name: String(name || `Alumno ${index + 1}`).trim(),
         days: createEmptyWeekDays(),
         extra: 0,
         prevMonthsPoints: 0
       };
     }
 
-    let state = {
-      students: INITIAL_NAMES.map((n, idx) => createDefaultStudent(n, idx))
+    const state = {
+      students: INITIAL_NAMES.map((name, idx) => createDefaultStudent(name, idx))
     };
 
     function saveState() {
+      const payload = {
+        students: state.students,
+        updatedAt: Date.now()
+      };
+      const serialized = JSON.stringify({ students: state.students });
+
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_KEY, serialized);
       } catch (err) {
         console.error("Error guardando el estado local:", err);
+      }
+
+      if (isApplyingRemoteSnapshot) return;
+      if (!cloudUser || !cloudDocRef || !window.__liga4tFirestore) return;
+      if (serialized === lastRemoteSerialize) return;
+
+      lastRemoteSerialize = serialized;
+      const { setDoc } = window.__liga4tFirestore;
+      setDoc(cloudDocRef, payload, { merge: true })
+        .then(() => {
+          setSyncBadge("online", "Sincronizado en tiempo real");
+        })
+        .catch((err) => {
+          console.error("Error sincronizando con Firestore:", err);
+          setSyncBadge("error", "Error al sincronizar en la nube");
+        });
+    }
+
+    function saveDeviceWeekSelection() {
+      try {
+        localStorage.setItem(DEVICE_WEEK_STORAGE_KEY, JSON.stringify({
+          weekLabel: currentWeekLabel,
+          weekDates: currentWeekDates
+        }));
+      } catch (err) {
+        console.error("Error guardando la semana del dispositivo:", err);
+      }
+    }
+
+    function loadDeviceWeekSelection() {
+      try {
+        const raw = localStorage.getItem(DEVICE_WEEK_STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.weekLabel === "string" && Array.isArray(parsed.weekDates) && parsed.weekDates.length === 5) {
+          currentWeekLabel = parsed.weekLabel;
+          currentWeekDates = parsed.weekDates.map((n) => Number(n) || 1);
+          return true;
+        }
+      } catch (err) {
+        console.error("Error cargando la semana del dispositivo:", err);
+      }
+      return false;
+    }
+
+    function updateWebAppManifest(pngIconUrl) {
+      try {
+        const manifestEl = document.getElementById("mobile-app-manifest");
+        if (!manifestEl || !pngIconUrl) return;
+
+        const manifestData = {
+          name: "Liga 4t",
+          short_name: "Liga 4t",
+          description: "Seguimiento semanal (L–V) y clasificación de 4t",
+          start_url: "./",
+          display: "standalone",
+          background_color: "#f8fafc",
+          theme_color: "#4f46e5",
+          icons: [
+            {
+              src: pngIconUrl,
+              sizes: "180x180",
+              type: "image/png",
+              purpose: "any maskable"
+            }
+          ]
+        };
+
+        const blob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
+        const nextUrl = URL.createObjectURL(blob);
+        manifestEl.href = nextUrl;
+
+        if (activeManifestUrl) {
+          URL.revokeObjectURL(activeManifestUrl);
+        }
+        activeManifestUrl = nextUrl;
+      } catch (err) {
+        console.error("Error actualizando el manifiesto de la app:", err);
       }
     }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.students) && parsed.students.length > 0) {
-          state.students = parsed.students.map((st, idx) => {
-            const safeDays = createEmptyWeekDays();
-            DAYS_LV.forEach((day) => {
-              const src = (st.days && st.days[day]) || {};
-              safeDays[day] = {
-                deb: Number(src.deb) || 0,
-                est: Number(src.est) || 0,
-                ord: Number(src.ord) || 0
-              };
-            });
-            return {
-              id: st.id || `stu_${idx}_${Math.random().toString(36).slice(2, 6)}`,
-              name: String(st.name || INITIAL_NAMES[idx] || `Alumno ${idx + 1}`),
-              days: safeDays,
-              extra: Number(st.extra) || 0,
-              prevMonthsPoints: Number(st.prevMonthsPoints) || 0
-            };
-          });
+        if (!raw) {
+          state.students = INITIAL_NAMES.map((n, idx) => createDefaultStudent(n, idx));
+          return;
         }
+        const parsed = JSON.parse(raw);
+        state.students = normalizeStudentsList(parsed?.students);
       } catch (err) {
         console.error("Error cargando el estado local:", err);
+      }
+    }
+
+    async function initRealtimeCloudSync() {
+      try {
+        if (typeof __firebase_config === "undefined" || !__firebase_config) {
+          setSyncBadge("online", "Guardado local activo");
+          return;
+        }
+
+        const firebaseConfig = typeof __firebase_config === "string"
+          ? JSON.parse(__firebase_config)
+          : __firebase_config;
+        const appId = typeof __app_id !== "undefined" && __app_id
+          ? String(__app_id)
+          : "default-app-id";
+
+        const [appMod, authMod, fsMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+          import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+        ]);
+
+        const app = appMod.initializeApp(firebaseConfig);
+        const auth = authMod.getAuth(app);
+        const db = fsMod.getFirestore(app);
+        cloudDb = db;
+        window.__liga4tFirestore = fsMod;
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await authMod.signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await authMod.signInAnonymously(auth);
+        }
+
+        cloudUser = auth.currentUser;
+        if (!cloudUser) {
+          setSyncBadge("error", "Sin sesión activa para sincronizar");
+          return;
+        }
+
+        cloudDocRef = fsMod.doc(db, "artifacts", appId, "public", "data", PUBLIC_COLLECTION_NAME, PUBLIC_DOC_ID);
+        setSyncBadge("online", "Sincronizado en tiempo real");
+
+        if (typeof cloudUnsubscribe === "function") {
+          cloudUnsubscribe();
+        }
+
+        cloudUnsubscribe = fsMod.onSnapshot(
+          cloudDocRef,
+          (snap) => {
+            if (!snap.exists()) {
+              const initialPayload = {
+                students: state.students,
+                updatedAt: Date.now()
+              };
+              lastRemoteSerialize = JSON.stringify({ students: state.students });
+              fsMod.setDoc(cloudDocRef, initialPayload, { merge: true }).catch((e) => {
+                console.error("Error creando documento inicial:", e);
+              });
+              return;
+            }
+
+            const data = snap.data() || {};
+            if (!Array.isArray(data.students)) return;
+
+            const normalized = normalizeStudentsList(data.students);
+            const remoteSerialized = JSON.stringify({ students: normalized });
+            if (remoteSerialized === lastRemoteSerialize) return;
+
+            lastRemoteSerialize = remoteSerialized;
+            isApplyingRemoteSnapshot = true;
+            state.students = normalized;
+            try {
+              localStorage.setItem(STORAGE_KEY, remoteSerialized);
+            } catch (e) {
+              console.error("Error actualizando caché local:", e);
+            }
+            renderAllViews();
+            isApplyingRemoteSnapshot = false;
+            setSyncBadge("online", "Sincronizado en tiempo real");
+          },
+          (err) => {
+            console.error("Error en escucha en tiempo real de Firestore:", err);
+            setSyncBadge("error", "Error de conexión en tiempo real");
+          }
+        );
+      } catch (err) {
+        console.error("Error inicializando sincronización:", err);
+        setSyncBadge("error", "No se pudo conectar a la nube");
       }
     }
 
@@ -755,6 +971,7 @@
           const apple = document.getElementById("apple-touch-icon");
           if (fav) fav.href = pngUrl;
           if (apple) apple.href = pngUrl;
+          updateWebAppManifest(pngUrl);
         };
 
         if (customDataUrl) {
@@ -1519,6 +1736,7 @@
     function selectCalendarWeek(weekNum, datesArr) {
       currentWeekLabel = `Semana ${weekNum}`;
       currentWeekDates = Array.isArray(datesArr) && datesArr.length === 5 ? datesArr : [7, 8, 9, 10, 11];
+      saveDeviceWeekSelection();
       const blockInput = document.getElementById("block-label-input");
       if (blockInput) {
         blockInput.value = `${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
@@ -1587,14 +1805,18 @@
       loadState();
       const savedLogo = localStorage.getItem(LOGO_STORAGE_KEY) || "";
       syncLogoPreview(savedLogo);
-      const initialWeek = getWeekMondayToFriday(new Date());
-      currentWeekDates = initialWeek.map((d) => d.dayNum);
+      const restoredWeek = loadDeviceWeekSelection();
+      if (!restoredWeek) {
+        const initialWeek = getWeekMondayToFriday(new Date());
+        currentWeekDates = initialWeek.map((d) => d.dayNum);
+      }
       const blockInput = document.getElementById("block-label-input");
       if (blockInput) {
         blockInput.value = `${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
       }
       renderAllViews();
       switchTab("daily");
+      initRealtimeCloudSync();
     });
   </script>
 </body>
