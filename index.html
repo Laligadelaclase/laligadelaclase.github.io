@@ -673,7 +673,7 @@
         const remoteStudents = Array.isArray(remote.students) ? remote.students : [];
         const localStudents = Array.isArray(appState.students) ? appState.students : [];
 
-        if (Date.now() < localExplicitChangeUntil || (localStudents.length > 0 && localTs >= remoteTs && (Date.now() - localTs < 60000))) {
+        if (Date.now() < localExplicitChangeUntil || Date.now() < manualZeroLockUntil || localStudents.length > 0) {
           updateSyncIndicator("Sincronizado en Firestore", "ok");
           return;
         }
@@ -1015,119 +1015,19 @@
         }
       });
       activeWeekStorageKey = key;
-    }
-
-    function computeCurrentWeekPoints(student) {
-      let debPoints = 0;
-      let estPoints = 0;
-      let ordPoints = 0;
-      DAY_SLOTS.forEach(slot => {
-        const cell = (student.days && student.days[slot.key]) || {};
-        debPoints += Number(cell.deb) || 0;
-        estPoints += Number(cell.est) || 0;
-        ordPoints += Number(cell.ord) || 0;
-      });
-      const extraAdjust = Number(student.extraAdjust) || 0;
-      const weekTotal = debPoints + estPoints + ordPoints + extraAdjust;
-      return {
-        debPoints,
-        estPoints,
-        ordPoints,
-        extraAdjust,
-        weekTotal
-      };
-    }
-
-    function syncStudentMonthBucket(student) {
-      appState.monthlyAccum = appState.monthlyAccum || {};
-      const currentKey = activeWeekStorageKey || getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
-      const wPts = computeCurrentWeekPoints(student);
-
-      if (!appState.monthlyAccum[student.id] || typeof appState.monthlyAccum[student.id] !== "object") {
-        appState.monthlyAccum[student.id] = {
-          priorWeeksTotal: 0,
-          priorDeb: 0,
-          priorEst: 0,
-          priorOrd: 0,
-          priorExtra: 0,
-          weeksMap: {}
-        };
-      }
-
-      const bucket = appState.monthlyAccum[student.id];
-      bucket.weeksMap = bucket.weeksMap || {};
-      bucket.weeksMap[currentKey] = wPts;
-
-      let sumTotal = Number(bucket.priorWeeksTotal) || 0;
-      let sumDeb = Number(bucket.priorDeb) || 0;
-      let sumEst = Number(bucket.priorEst) || 0;
-      let sumOrd = Number(bucket.priorOrd) || 0;
-      let sumExtra = Number(bucket.priorExtra) || 0;
-
-      Object.keys(bucket.weeksMap).forEach(k => {
-        const item = bucket.weeksMap[k];
-        if (item && typeof item === "object") {
-          sumTotal += Number(item.weekTotal) || 0;
-          sumDeb += Number(item.debPoints) || 0;
-          sumEst += Number(item.estPoints) || 0;
-          sumOrd += Number(item.ordPoints) || 0;
-          sumExtra += Number(item.extraAdjust) || 0;
-        }
-      });
-
-      return {
-        debPoints: sumDeb,
-        estPoints: sumEst,
-        ordPoints: sumOrd,
-        extraAdjust: sumExtra,
-        monthlyPoints: sumTotal
-      };
-    }
-
-    function getStudentStats(student) {
-      const week = computeCurrentWeekPoints(student);
-      const month = syncStudentMonthBucket(student);
-      const pastGeneral = Number(student.pastGeneralPoints) || 0;
-      const generalPoints = pastGeneral + month.monthlyPoints;
-      return {
-        weekTotal: week.weekTotal,
-        debPoints: month.debPoints,
-        estPoints: month.estPoints,
-        ordPoints: month.ordPoints,
-        extraAdjust: month.extraAdjust,
-        monthlyPoints: month.monthlyPoints,
-        pastGeneralPoints: pastGeneral,
-        generalPoints
-      };
-    }
-
-    function showToast(msg, tone = "info") {
-      const container = document.getElementById("toast-container");
-      if (!container) return;
-      const el = document.createElement("div");
-      const colors = tone === "warn"
-        ? "bg-amber-900 text-amber-50 border-amber-700"
-        : "bg-slate-900 text-white border-slate-700";
-      el.className = `px-3.5 py-2 rounded-xl border text-xs font-semibold shadow-lg animate-pop ${colors}`;
-      el.textContent = msg;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = "0";
-        el.style.transition = "opacity 0.2s ease";
-        setTimeout(() => el.remove(), 220);
-      }, 2400);
-    }
-
-    function formatStudentName(name) {
-      const clean = String(name || "").trim();
-      if (!appState.privacyMode) return clean;
-      return clean.slice(0, 2).toUpperCase();
-    }
-
-    function updatePrivacyButton() {
-      const txt = document.getElementById("privacy-btn-text");
-      if (txt) {
-        txt.textContent = appState.privacyMode ? "Nombres: Iniciales" : "Nombres: Completos";
+      if (appState.monthlyAccum && typeof appState.monthlyAccum === "object") {
+        (appState.students || []).forEach(s => {
+          const bucket = appState.monthlyAccum[s.id];
+          if (bucket && bucket.weeksMap && !savedWeek[s.id]) {
+            bucket.weeksMap[key] = {
+              debPoints: 0,
+              estPoints: 0,
+              ordPoints: 0,
+              extraAdjust: 0,
+              weekTotal: 0
+            };
+          }
+        });
       }
     }
 
@@ -1136,6 +1036,117 @@
       updatePrivacyButton();
       saveState();
       renderAll();
+    }
+
+    function updatePrivacyButton() {
+      const btnText = document.getElementById("privacy-btn-text");
+      if (!btnText) return;
+      btnText.textContent = appState.privacyMode ? "Nombres: Iniciales" : "Nombres: Completos";
+    }
+
+    function formatStudentName(name) {
+      const clean = String(name || "").trim();
+      if (!clean) return "";
+      if (!appState.privacyMode) return clean;
+      return clean.slice(0, 2).toUpperCase() + ".";
+    }
+
+    function showToast(message) {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+      const toast = document.createElement("div");
+      toast.className = "bg-slate-900 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl shadow-lg border border-slate-700 animate-pop pointer-events-auto";
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.remove();
+      }, 2400);
+    }
+
+    function syncStudentMonthBucket(student) {
+      if (!student || typeof student !== "object") return {
+        weekTotal: 0,
+        monthlyPoints: 0,
+        generalPoints: 0,
+        debPoints: 0,
+        estPoints: 0,
+        ordPoints: 0,
+        extraAdjust: 0,
+        pastGeneralPoints: 0
+      };
+
+      const days = cloneDaysMap(student.days);
+      const extra = Number(student.extraAdjust) || 0;
+      const pastGeneral = Number(student.pastGeneralPoints) || 0;
+
+      let weekDeb = 0;
+      let weekEst = 0;
+      let weekOrd = 0;
+
+      DAY_SLOTS.forEach(slot => {
+        const cell = days[slot.key] || { deb: 0, est: 0, ord: 0 };
+        weekDeb += Number(cell.deb) || 0;
+        weekEst += Number(cell.est) || 0;
+        weekOrd += Number(cell.ord) || 0;
+      });
+
+      const weekTotal = weekDeb + weekEst + weekOrd + extra;
+      const weekKey = activeWeekStorageKey || getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
+
+      appState.monthlyAccum = appState.monthlyAccum || {};
+      const bucket = appState.monthlyAccum[student.id] || {
+        priorWeeksTotal: 0,
+        priorDeb: 0,
+        priorEst: 0,
+        priorOrd: 0,
+        priorExtra: 0,
+        weeksMap: {}
+      };
+      bucket.weeksMap = bucket.weeksMap || {};
+      bucket.weeksMap[weekKey] = {
+        debPoints: weekDeb,
+        estPoints: weekEst,
+        ordPoints: weekOrd,
+        extraAdjust: extra,
+        weekTotal
+      };
+      appState.monthlyAccum[student.id] = bucket;
+
+      let sumDeb = Number(bucket.priorDeb) || 0;
+      let sumEst = Number(bucket.priorEst) || 0;
+      let sumOrd = Number(bucket.priorOrd) || 0;
+      let sumExtra = Number(bucket.priorExtra) || 0;
+      let sumWeeks = Number(bucket.priorWeeksTotal) || 0;
+
+      Object.keys(bucket.weeksMap).forEach(k => {
+        const wEntry = bucket.weeksMap[k];
+        if (!wEntry || typeof wEntry !== "object") return;
+        sumDeb += Number(wEntry.debPoints) || 0;
+        sumEst += Number(wEntry.estPoints) || 0;
+        sumOrd += Number(wEntry.ordPoints) || 0;
+        sumExtra += Number(wEntry.extraAdjust) || 0;
+        if (k !== weekKey) {
+          sumWeeks += Number(wEntry.weekTotal) || 0;
+        }
+      });
+
+      const monthlyPoints = sumWeeks + weekTotal;
+      const generalPoints = pastGeneral + monthlyPoints;
+
+      return {
+        weekTotal,
+        monthlyPoints,
+        generalPoints,
+        debPoints: sumDeb,
+        estPoints: sumEst,
+        ordPoints: sumOrd,
+        extraAdjust: extra,
+        pastGeneralPoints: pastGeneral
+      };
+    }
+
+    function getStudentStats(student) {
+      return syncStudentMonthBucket(student);
     }
 
     function renderLogo() {
