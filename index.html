@@ -682,6 +682,16 @@
     let pendingCloudRetryTimer = null;
     let cloudAuthReadyPromise = null;
     let cloudSaveQueue = Promise.resolve();
+    let hasReceivedRemoteData = false;
+    let syncChannel = null;
+
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        syncChannel = new BroadcastChannel("liga_4t_sync_channel_v1");
+      }
+    } catch (e) {
+      syncChannel = null;
+    }
 
     function setSyncBadge(mode, text) {
       const badge = document.getElementById("sync-status-badge");
@@ -848,7 +858,48 @@
       }
 
       if (isApplyingRemoteSnapshot) return;
+
+      if (syncChannel) {
+        try {
+          syncChannel.postMessage({ type: "STATE_UPDATE", payload: comparable, sentAt: Date.now() });
+        } catch (err) {
+          console.error("Error enviando por BroadcastChannel:", err);
+        }
+      }
+
       pushCurrentStateToCloud(false);
+    }
+
+    function applyIncomingSyncPayload(source) {
+      if (!source || typeof source !== "object" || !Array.isArray(source.students)) return;
+      const normalizedSnapshot = {
+        students: normalizeStudentsList(source.students),
+        weekLabel: typeof source.weekLabel === "string" && source.weekLabel.trim()
+          ? source.weekLabel.trim()
+          : currentWeekLabel,
+        weekDates: Array.isArray(source.weekDates) && source.weekDates.length === 5
+          ? normalizeWeekDates(source.weekDates)
+          : normalizeWeekDates(currentWeekDates)
+      };
+
+      const incomingSerialized = JSON.stringify(normalizedSnapshot);
+      const localSerialized = JSON.stringify(getComparableStatePayload());
+      if (incomingSerialized === localSerialized) {
+        lastRemoteSerialize = incomingSerialized;
+        return;
+      }
+
+      lastRemoteSerialize = incomingSerialized;
+      isApplyingRemoteSnapshot = true;
+      applyStateSnapshot(normalizedSnapshot);
+      try {
+        localStorage.setItem(STORAGE_KEY, incomingSerialized);
+      } catch (e) {
+        console.error("Error actualizando caché local:", e);
+      }
+      renderAllViews();
+      isApplyingRemoteSnapshot = false;
+      setSyncBadge("online", "Sincronizado en tiempo real");
     }
 
     function updateWebAppManifest(pngIconUrl) {
@@ -958,10 +1009,13 @@
           cloudDocRef,
           (snap) => {
             if (!snap.exists()) {
-              pushCurrentStateToCloud(true);
+              if (!hasReceivedRemoteData) {
+                pushCurrentStateToCloud(true);
+              }
               return;
             }
 
+            hasReceivedRemoteData = true;
             const data = snap.data() || {};
             if (!Array.isArray(data.students)) return;
 
@@ -970,7 +1024,7 @@
               weekLabel: typeof data.weekLabel === "string" && data.weekLabel.trim()
                 ? data.weekLabel.trim()
                 : currentWeekLabel,
-              weekDates: Array.isArray(data.weekDates) && data.weekDates.length === 5
+              weekDates: Array.isArray(data.weekDates) && source.weekDates?.length === 5
                 ? normalizeWeekDates(data.weekDates)
                 : normalizeWeekDates(currentWeekDates)
             };
@@ -1916,6 +1970,25 @@
       window.addEventListener("online", () => {
         flushSyncIfNeeded();
       });
+
+      window.addEventListener("storage", (event) => {
+        if (event.key === STORAGE_KEY && event.newValue) {
+          try {
+            const parsed = JSON.parse(event.newValue);
+            applyIncomingSyncPayload(parsed);
+          } catch (err) {
+            console.error("Error leyendo actualización desde storage:", err);
+          }
+        }
+      });
+
+      if (syncChannel) {
+        syncChannel.onmessage = (event) => {
+          if (event.data && event.data.type === "STATE_UPDATE" && event.data.payload) {
+            applyIncomingSyncPayload(event.data.payload);
+          }
+        };
+      }
     });
   </script>
 </body>
