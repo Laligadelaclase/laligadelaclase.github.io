@@ -593,8 +593,11 @@
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyD4tLigaClassWebKey20264tEp",
+      authDomain: "la-classe-de-4t.firebaseapp.com",
       projectId: "la-classe-de-4t",
-      authDomain: "la-classe-de-4t.firebaseapp.com"
+      storageBucket: "la-classe-de-4t.firebasestorage.app",
+      appId: "1:4t:web:la-classe-de-4t"
     };
     const FIRESTORE_DOC_PATH = ["liga_4t_lv", "estado_actual"];
 
@@ -827,7 +830,8 @@
       } catch (err) {
         console.warn("No se pudo iniciar Firestore/Auth anónimo:", err);
         firestoreReady = false;
-        updateSyncIndicator("Guardado local activo", "warn");
+        const code = err && err.code ? ` (${err.code})` : "";
+        updateSyncIndicator(`Guardado local activo${code}`, "warn");
       }
     }
 
