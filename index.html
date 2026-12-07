@@ -671,11 +671,28 @@
         const remoteStudents = Array.isArray(remote.students) ? remote.students : [];
         const localStudents = Array.isArray(appState.students) ? appState.students : [];
 
-        // Respetar siempre los cambios locales más recientes (incluidos los puestas a 0, como el -5 de Leonidas)
         if (localStudents.length > 0 && localTs > remoteTs && (Date.now() - localTs < 30000)) {
           updateSyncIndicator("Sincronizado en Firestore", "ok");
           return;
         }
+
+        const hasRemoteScoreData = remoteStudents.some(st => {
+          if (!st || typeof st !== "object") return false;
+          if ((Number(st.extraAdjust) || 0) !== 0 || (Number(st.pastGeneralPoints) || 0) !== 0) return true;
+          return DAY_SLOTS.some(sl => {
+            const c = (st.days && st.days[sl.key]) || {};
+            return (Number(c.deb) || 0) !== 0 || (Number(c.est) || 0) !== 0 || (Number(c.ord) || 0) !== 0;
+          });
+        });
+
+        const hasLocalScoreData = localStudents.some(st => {
+          if (!st || typeof st !== "object") return false;
+          if ((Number(st.extraAdjust) || 0) !== 0 || (Number(st.pastGeneralPoints) || 0) !== 0) return true;
+          return DAY_SLOTS.some(sl => {
+            const c = (st.days && st.days[sl.key]) || {};
+            return (Number(c.deb) || 0) !== 0 || (Number(c.est) || 0) !== 0 || (Number(c.ord) || 0) !== 0;
+          });
+        });
 
         const shouldApplyRemote =
           remoteStudents.length > 0 &&
@@ -887,6 +904,58 @@
 
     let calendarCursorDate = new Date(2026, 11, 7);
     let pendingConfirmAction = null;
+    let audioCtx = null;
+
+    // --- Sonidos suaves en botones de puntuación ---
+    function playScoreSound(kind) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        if (kind === "pos") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.09);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        } else if (kind === "neg") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(310, now);
+          osc.frequency.exponentialRampToValueAtTime(185, now + 0.11);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.08, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } else {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(392, now);
+          osc.frequency.exponentialRampToValueAtTime(330, now + 0.06);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.06, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        }
+      } catch (e) {}
+    }
 
     function cloneDaysMap(sourceDays) {
       const out = {};
@@ -962,7 +1031,6 @@
           s.days = cloneDaysMap(entry.days);
           s.extraAdjust = Number(entry.extraAdjust) || 0;
         } else {
-          // Si la semana no tiene datos guardados todavía, empieza limpia en 0
           s.days = cloneDaysMap(null);
           s.extraAdjust = 0;
         }
@@ -990,7 +1058,6 @@
       };
     }
 
-    // Actualiza la semana activa dentro del mes sin resucitar datos borrados
     function syncStudentMonthBucket(student) {
       appState.monthlyAccum = appState.monthlyAccum || {};
       const currentKey = getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
@@ -1009,7 +1076,6 @@
 
       const bucket = appState.monthlyAccum[student.id];
       bucket.weeksMap = bucket.weeksMap || {};
-      // Guardar siempre el valor actual de la semana activa (incluyendo 0 o -5)
       bucket.weeksMap[currentKey] = wPts;
 
       let sumTotal = Number(bucket.priorWeeksTotal) || 0;
@@ -1364,13 +1430,18 @@
       st.days = cloneDaysMap(st.days);
       const cell = st.days[dayKey] || { deb: 0, est: 0, ord: 0 };
 
+      let nextVal = 0;
       if (critKey === "deb") {
-        cell.deb = cycleCriterionValue(cell.deb, 10, -10);
+        nextVal = cycleCriterionValue(cell.deb, 10, -10);
+        cell.deb = nextVal;
       } else if (critKey === "est") {
-        cell.est = cycleCriterionValue(cell.est, 15, -15);
+        nextVal = cycleCriterionValue(cell.est, 15, -15);
+        cell.est = nextVal;
       } else if (critKey === "ord") {
-        cell.ord = cycleCriterionValue(cell.ord, 5, -5);
+        nextVal = cycleCriterionValue(cell.ord, 5, -5);
+        cell.ord = nextVal;
       }
+      playScoreSound(nextVal > 0 ? "pos" : nextVal < 0 ? "neg" : "zero");
       st.days[dayKey] = cell;
       snapshotCurrentWeekToHistory();
       saveState();
@@ -1380,6 +1451,7 @@
     function adjustExtra(studentId, delta) {
       const st = appState.students.find(s => s.id === studentId);
       if (!st) return;
+      playScoreSound(delta > 0 ? "pos" : "neg");
       st.extraAdjust = (Number(st.extraAdjust) || 0) + delta;
       snapshotCurrentWeekToHistory();
       saveState();
@@ -1423,6 +1495,7 @@
         const stats = getStudentStats(st);
         const days = cloneDaysMap(st.days);
         const extra = Number(st.extraAdjust) || 0;
+        const level = getMonthLevelInfo(stats.monthlyPoints);
         const rowBg = idx % 2 === 0 ? "bg-white" : "bg-slate-50/60";
 
         const dayCellsHtml = DAY_SLOTS.map((slot, sIdx) => {
@@ -1448,10 +1521,11 @@
         return `
           <tr class="${rowBg} hover:bg-indigo-50/30 transition h-12">
             <td class="sticky left-0 z-10 ${rowBg} px-3 py-1.5 font-semibold text-slate-800 border-r border-slate-200 shadow-[4px_0_8px_-3px_rgba(0,0,0,0.14)] align-middle">
-              <div class="truncate max-w-[144px]" title="${st.name}">
-                ${formatStudentName(st.name)}
+              <div class="flex items-center gap-1.5 max-w-[144px]" title="${st.name} · ${level.label}">
+                <span class="text-sm shrink-0 leading-none">${level.emoji}</span>
+                <span class="truncate">${formatStudentName(st.name)}</span>
               </div>
-              <div class="text-[10px] font-medium text-slate-400 leading-tight">
+              <div class="text-[10px] font-medium text-slate-400 leading-tight pl-5">
                 Mes: <strong class="text-slate-600">${stats.monthlyPoints}p</strong>
               </div>
             </td>
@@ -1948,10 +2022,8 @@
 
       const blkInp = document.getElementById("block-label-input");
       if (blkInp) {
-        let prevLabel = blkInp.value;
         blkInp.addEventListener("input", () => {
           snapshotCurrentWeekToHistory();
-          prevLabel = blkInp.value;
           appState.blockLabel = blkInp.value;
           loadWeekFromHistory(appState.currentWeek, appState.selectedWeekRange);
           saveState();
