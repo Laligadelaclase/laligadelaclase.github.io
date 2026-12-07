@@ -418,7 +418,7 @@
     <span class="hidden sm:inline">·</span>
     <span id="sync-status-badge" class="inline-flex items-center gap-1 text-amber-700 font-semibold select-none">
       <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-      <span id="sync-status-label">Conectando con la nube...</span>
+      <span id="sync-status-label">Conectando con Firestore...</span>
     </span>
   </footer>
 
@@ -506,7 +506,7 @@
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <textarea id="bulk-names-textarea" rows="5" placeholder="Ej. Lucía&#10;Pablo&#10;Elena"
+      <textarea id="bulk-names-textarea" rows="5" placeholder="Ej. Leonidas&#10;Boutayna&#10;Damian"
                 class="w-full p-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-xs sm:text-sm text-slate-700 mb-3"></textarea>
       <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 mb-4 cursor-pointer">
         <input type="checkbox" id="sort-alpha-checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
@@ -558,37 +558,52 @@
       </div>
       <div class="space-y-3 text-xs text-slate-600">
         <button type="button" onclick="document.getElementById('logo-file-input').click()"
-                class="w-full py-2.5 px-3 rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/60 hover:bg-indigo-100/70 text-indigo-800 font-bold transition flex items-center justify-center gap-2 cursor-pointer">
-          <i class="fa-solid fa-upload"></i>
-          <span>Elegir foto desde mi dispositivo</span>
+                class="w-full py-2.5 px-3 rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/60 hover:bg-indigo-100 text-indigo-800 font-bold transition cursor-pointer">
+          <i class="fa-solid fa-upload mr-1"></i> Subir imagen desde el dispositivo
         </button>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">O pegar enlace de imagen</label>
-          <input type="url" id="logo-url-input" placeholder="https://ejemplo.com/logo.png"
-                 class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-xs text-slate-800" />
-        </div>
+        <input type="url" id="logo-url-input" placeholder="O pega aquí la URL de una imagen..."
+               class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 outline-none" />
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 mt-4">
-        <button type="button" onclick="resetAppLogo()" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
-          Quitar foto
+      <div class="flex items-center justify-between gap-2 pt-4">
+        <button type="button" onclick="resetAppLogo()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+          Restaurar icono
         </button>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="closeLogoModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
-            Cancelar
+        <div class="flex gap-1.5">
+          <button type="button" onclick="closeLogoModal()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+            Cerrar
           </button>
-          <button type="button" onclick="saveLogoUrl()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer">
-            Guardar enlace
+          <button type="button" onclick="saveLogoUrl()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+            Guardar URL
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Sincronización directa por REST con Realtime Database de la-classe-de-4t -->
-  <script>
-    const RTDB_URL = "https://la-classe-de-4t-default-rtdb.europe-west1.firebasedatabase.app/liga_4t_lv_data.json";
-    let rtdbTimer = null;
-    let rtdbLastSavedAt = 0;
+  <!-- Sincronización con Cloud Firestore de la-classe-de-4t -->
+  <script type="module">
+    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const FIREBASE_CONFIG = {
+      projectId: "la-classe-de-4t",
+      authDomain: "la-classe-de-4t.firebaseapp.com"
+    };
+    const FIRESTORE_DOC_PATH = ["liga_4t_lv", "estado_actual"];
+
+    let firestoreDb = null;
+    let firestoreAuth = null;
+    let firestoreReady = false;
+    let firestoreTimer = null;
+    let firestoreLastSavedAt = 0;
+    let firestoreUnsubscribe = null;
 
     function updateSyncIndicator(text, mode) {
       const badge = document.getElementById("sync-status-badge");
@@ -597,80 +612,110 @@
       label.textContent = text;
       if (mode === "ok") {
         badge.className = "inline-flex items-center gap-1 text-emerald-700 font-semibold select-none";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span id="sync-status-label">${text}</span>`;
       } else if (mode === "warn") {
         badge.className = "inline-flex items-center gap-1 text-amber-700 font-semibold select-none";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span id="sync-status-label">${text}</span>`;
       } else {
         badge.className = "inline-flex items-center gap-1 text-slate-600 font-semibold select-none";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span id="sync-status-label">${text}</span>`;
       }
     }
 
-    async function pushCloudStateNow() {
-      if (typeof appState === "undefined" || !appState) return;
-      try {
-        const ts = Date.now();
-        appState.updatedAt = ts;
-        const payload = {
-          updatedAt: ts,
-          currentWeek: Number(appState.currentWeek) || 1,
-          selectedWeekRange: appState.selectedWeekRange || null,
-          blockLabel: appState.blockLabel || "Semana actual 4t (L–V)",
-          logoDataUrl: appState.logoDataUrl || "",
-          privacyMode: !!appState.privacyMode,
-          students: Array.isArray(appState.students) ? appState.students : []
-        };
-        const res = await fetch(RTDB_URL, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        if (res.ok) {
-          rtdbLastSavedAt = ts;
-          updateSyncIndicator("Sincronizado en móvil y web", "ok");
-        } else {
-          updateSyncIndicator("Guardado local (revisa reglas RTDB)", "warn");
-        }
-      } catch (e) {
-        updateSyncIndicator("Guardado local (sin conexión nube)", "warn");
-      }
+    function buildCloudPayload() {
+      const ts = Date.now();
+      appState.updatedAt = ts;
+      return {
+        updatedAt: ts,
+        currentWeek: Number(appState.currentWeek) || 1,
+        selectedWeekRange: appState.selectedWeekRange || null,
+        blockLabel: appState.blockLabel || "Semana actual 4t (L–V)",
+        logoDataUrl: appState.logoDataUrl || "",
+        privacyMode: !!appState.privacyMode,
+        weeksHistory: (appState.weeksHistory && typeof appState.weeksHistory === "object") ? appState.weeksHistory : {},
+        monthlyAccum: (appState.monthlyAccum && typeof appState.monthlyAccum === "object") ? appState.monthlyAccum : {},
+        students: Array.isArray(appState.students) ? appState.students : []
+      };
     }
 
-    function scheduleCloudSync() {
-      clearTimeout(rtdbTimer);
-      rtdbTimer = setTimeout(() => {
-        pushCloudStateNow();
-      }, 250);
-    }
-
-    async function pullCloudStateNow() {
+    function applyRemoteSnapshotData(remote) {
+      if (!remote || typeof remote !== "object" || typeof appState === "undefined" || !appState) return;
       try {
-        const res = await fetch(RTDB_URL + "?t=" + Date.now(), { cache: "no-store" });
-        if (!res.ok) {
-          updateSyncIndicator("Guardado local (revisa reglas RTDB)", "warn");
-          return;
-        }
-        const remote = await res.json();
-        if (!remote || typeof remote !== "object") {
-          updateSyncIndicator("Conectado (nube vacía)", "ok");
-          return;
-        }
-
         const remoteTs = Number(remote.updatedAt) || 0;
         const localTs = Number(appState.updatedAt) || 0;
         const remoteStudents = Array.isArray(remote.students) ? remote.students : [];
         const localStudents = Array.isArray(appState.students) ? appState.students : [];
 
+        const hasRemoteScoreData = remoteStudents.some(st => {
+          if (!st || typeof st !== "object") return false;
+          if ((Number(st.extraAdjust) || 0) !== 0 || (Number(st.pastGeneralPoints) || 0) !== 0) return true;
+          const d = st.days || {};
+          return Object.keys(d).some(k => {
+            const cell = d[k] || {};
+            return (Number(cell.deb) || 0) !== 0 || (Number(cell.est) || 0) !== 0 || (Number(cell.ord) || 0) !== 0;
+          });
+        });
+
+        const hasLocalScoreData = localStudents.some(st => {
+          if (!st || typeof st !== "object") return false;
+          if ((Number(st.extraAdjust) || 0) !== 0 || (Number(st.pastGeneralPoints) || 0) !== 0) return true;
+          const d = st.days || {};
+          return Object.keys(d).some(k => {
+            const cell = d[k] || {};
+            return (Number(cell.deb) || 0) !== 0 || (Number(cell.est) || 0) !== 0 || (Number(cell.ord) || 0) !== 0;
+          });
+        });
+
         const shouldApplyRemote =
-          (remoteTs > localTs && remoteTs > rtdbLastSavedAt && (remoteStudents.length > 0 || localStudents.length === 0)) ||
-          (remoteStudents.length > 0 && localStudents.length === 0);
+          remoteStudents.length > 0 &&
+          (
+            localStudents.length === 0 ||
+            (remoteTs > localTs && (hasRemoteScoreData || !hasLocalScoreData))
+          );
 
         if (shouldApplyRemote) {
-          appState.students = remoteStudents.map((st, i) => normalizeStudentRecord(st, i));
-          appState.updatedAt = remoteTs || Date.now();
+          const localByName = new Map(localStudents.map(s => [String(s.name || "").trim().toLowerCase(), s]));
+          appState.students = remoteStudents.map((st, i) => {
+            const norm = normalizeStudentRecord(st, i);
+            const loc = localByName.get(norm.name.trim().toLowerCase());
+            if (loc) {
+              const normHasScores =
+                norm.extraAdjust !== 0 ||
+                norm.pastGeneralPoints !== 0 ||
+                DAY_SLOTS.some(sl => {
+                  const c = norm.days[sl.key] || {};
+                  return c.deb !== 0 || c.est !== 0 || c.ord !== 0;
+                });
+              const locHasScores =
+                (Number(loc.extraAdjust) || 0) !== 0 ||
+                (Number(loc.pastGeneralPoints) || 0) !== 0 ||
+                DAY_SLOTS.some(sl => {
+                  const c = (loc.days && loc.days[sl.key]) || {};
+                  return (Number(c.deb) || 0) !== 0 || (Number(c.est) || 0) !== 0 || (Number(c.ord) || 0) !== 0;
+                });
+              if (!normHasScores && locHasScores && (Number(appState.updatedAt) || 0) >= remoteTs) {
+                return Object.assign({}, norm, {
+                  days: cloneDaysMap(loc.days),
+                  extraAdjust: Number(loc.extraAdjust) || 0,
+                  pastGeneralPoints: Math.max(norm.pastGeneralPoints, Number(loc.pastGeneralPoints) || 0)
+                });
+              }
+              norm.pastGeneralPoints = Math.max(norm.pastGeneralPoints, Number(loc.pastGeneralPoints) || 0);
+            }
+            return norm;
+          });
+          appState.updatedAt = Math.max(remoteTs || Date.now(), localTs);
           if (remote.currentWeek) {
             appState.currentWeek = Number(remote.currentWeek) || 1;
           }
           if (remote.selectedWeekRange !== undefined) {
             appState.selectedWeekRange = remote.selectedWeekRange;
+          }
+          if (remote.weeksHistory && typeof remote.weeksHistory === "object") {
+            appState.weeksHistory = Object.assign({}, remote.weeksHistory, appState.weeksHistory || {});
+          }
+          if (remote.monthlyAccum && typeof remote.monthlyAccum === "object") {
+            appState.monthlyAccum = Object.assign({}, remote.monthlyAccum, appState.monthlyAccum || {});
           }
           if (remote.blockLabel) {
             appState.blockLabel = remote.blockLabel;
@@ -679,413 +724,360 @@
               blkInp.value = appState.blockLabel;
             }
           }
-          if (remote.logoDataUrl !== undefined) {
+          if (remote.logoDataUrl !== undefined && remote.logoDataUrl) {
             appState.logoDataUrl = remote.logoDataUrl;
             if (typeof renderLogo === "function") renderLogo();
           }
-          appState.privacyMode = !!remote.privacyMode;
-          if (typeof updatePrivacyButton === "function") updatePrivacyButton();
+          if (remote.privacyMode !== undefined) {
+            appState.privacyMode = !!remote.privacyMode;
+            if (typeof updatePrivacyButton === "function") updatePrivacyButton();
+          }
 
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
           } catch (e) {}
 
           if (typeof renderAll === "function") renderAll();
-        } else if (localStudents.length > 0 && (remoteStudents.length === 0 || remoteTs === 0)) {
-          await pushCloudStateNow();
+        } else if (firestoreReady && localStudents.length > 0 && (remoteStudents.length === 0 || (!hasRemoteScoreData && hasLocalScoreData))) {
+          pushCloudStateNow();
         }
-        updateSyncIndicator("Sincronizado en móvil y web", "ok");
-      } catch (e) {
-        updateSyncIndicator("Guardado local (sin conexión nube)", "warn");
+        updateSyncIndicator("Sincronizado en Firestore", "ok");
+      } catch (err) {
+        console.warn("Error aplicando datos de Firestore:", err);
+        updateSyncIndicator("Guardado local activo", "warn");
       }
+    }
+
+    async function pushCloudStateNow() {
+      if (typeof appState === "undefined" || !appState) return;
+      if (!firestoreDb || !firestoreReady) {
+        updateSyncIndicator("Guardado local activo", "warn");
+        return;
+      }
+      try {
+        const payload = buildCloudPayload();
+        const docRef = doc(firestoreDb, FIRESTORE_DOC_PATH[0], FIRESTORE_DOC_PATH[1]);
+        await setDoc(docRef, payload, { merge: true });
+        firestoreLastSavedAt = Date.now();
+        updateSyncIndicator("Sincronizado en Firestore", "ok");
+      } catch (err) {
+        console.warn("Error guardando en Firestore:", err);
+        updateSyncIndicator("Guardado local activo", "warn");
+      }
+    }
+
+    async function pullCloudStateNow() {
+      if (!firestoreDb || !firestoreReady) return;
+      try {
+        const docRef = doc(firestoreDb, FIRESTORE_DOC_PATH[0], FIRESTORE_DOC_PATH[1]);
+        const snap = await getDoc(docRef);
+        if (snap.exists()) {
+          applyRemoteSnapshotData(snap.data());
+        } else if (typeof appState !== "undefined" && Array.isArray(appState.students) && appState.students.length > 0) {
+          await pushCloudStateNow();
+        } else {
+          updateSyncIndicator("Sincronizado en Firestore", "ok");
+        }
+      } catch (err) {
+        console.warn("Error leyendo Firestore:", err);
+        updateSyncIndicator("Guardado local activo", "warn");
+      }
+    }
+
+    function scheduleCloudPush() {
+      if (firestoreTimer) clearTimeout(firestoreTimer);
+      firestoreTimer = setTimeout(() => {
+        pushCloudStateNow();
+      }, 250);
+    }
+
+    function attachFirestoreListener() {
+      if (!firestoreDb || !firestoreReady || firestoreUnsubscribe) return;
+      const docRef = doc(firestoreDb, FIRESTORE_DOC_PATH[0], FIRESTORE_DOC_PATH[1]);
+      firestoreUnsubscribe = onSnapshot(
+        docRef,
+        snap => {
+          if (Date.now() - firestoreLastSavedAt < 400) return;
+          if (snap.exists()) {
+            applyRemoteSnapshotData(snap.data());
+          }
+        },
+        err => {
+          console.warn("Listener de Firestore detenido:", err);
+          updateSyncIndicator("Guardado local activo", "warn");
+        }
+      );
+    }
+
+    async function initFirestoreSync() {
+      try {
+        const app = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
+        firestoreDb = getFirestore(app);
+        firestoreAuth = getAuth(app);
+
+        onAuthStateChanged(firestoreAuth, async user => {
+          if (user) {
+            firestoreReady = true;
+            await pullCloudStateNow();
+            attachFirestoreListener();
+          }
+        });
+
+        await signInAnonymously(firestoreAuth);
+      } catch (err) {
+        console.warn("No se pudo iniciar Firestore/Auth anónimo:", err);
+        firestoreReady = false;
+        updateSyncIndicator("Guardado local activo", "warn");
+      }
+    }
+
+    window.scheduleCloudPush = scheduleCloudPush;
+    window.pushCloudStateNow = pushCloudStateNow;
+    window.pullCloudStateNow = pullCloudStateNow;
+    window.startCloudSync = initFirestoreSync;
+
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", () => {
+        initFirestoreSync();
+      });
+    } else {
+      initFirestoreSync();
     }
   </script>
 
+  <!-- Lógica principal de Liga 4t -->
   <script>
-    const STORAGE_KEY = 'liga_4t_lv_v1';
-    const MONTHLY_GOAL = 130;
-    const MONTHLY_MAX = 150;
-
-    // Puntuaciones por criterio (1 toque = +pts, 2 toques = -pts, 3 toques = 0)
-    const CRITERIA_CONFIG = {
-      deb: { label: 'Deb.', title: 'Deberes (+10 / −10 / 0)', pts: 10 },
-      est: { label: 'Est.', title: 'Estudio (+15 / −15 / 0)', pts: 15 },
-      ord: { label: 'Ord.', title: 'Orden y limpieza (+5 / −5 / 0)', pts: 5 }
-    };
-
-    const WEEKDAYS = [
-      { code: 'l', label: 'Lun' },
-      { code: 'm', label: 'Mar' },
-      { code: 'x', label: 'Mié' },
-      { code: 'j', label: 'Jue' },
-      { code: 'v', label: 'Vie' }
+    const STORAGE_KEY = "liga_4t_lv_state_v1";
+    const DEFAULT_CLASS_NAMES = [
+      "Leonidas", "Boutayna", "Damian", "Leire", "Aina", "Andreu", "Madisson",
+      "Hamza", "Eliana", "Andy", "Danna", "Aaron", "Gael", "Laia", "Jeidhel",
+      "Anahy", "Kloe", "Aryan", "Marianna", "Elsa", "Erick", "Dulce", "Alexis"
+    ];
+    const DAY_SLOTS = [
+      { key: "l", short: "Lun" },
+      { key: "m", short: "Mar" },
+      { key: "x", short: "Mié" },
+      { key: "j", short: "Jue" },
+      { key: "v", short: "Vie" }
     ];
 
-    // Solo una semana activa de lunes a viernes
-    const DAY_SLOTS = WEEKDAYS.map(d => ({
-      key: `day_${d.code}`,
-      dayLabel: d.label,
-      shortHeader: d.label
-    }));
-
-    // Sonidos de botón (Web Audio API): verde positivo / rojo negativo
-    let audioCtx = null;
-    function playScoreSound(toneType) {
-      try {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) return;
-        if (!audioCtx) audioCtx = new AudioContextClass();
-        if (audioCtx.state === 'suspended') {
-          audioCtx.resume();
-        }
-
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-
-        if (toneType === 'positive') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(523.25, now);
-          osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.14);
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.19);
-        } else if (toneType === 'negative') {
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(293.66, now);
-          osc.frequency.exponentialRampToValueAtTime(164.81, now + 0.18);
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.21);
-        } else {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(392.0, now);
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.07, now + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.1);
-        }
-      } catch (e) {}
-    }
-
     let appState = {
-      currentTab: 'daily',
+      updatedAt: 0,
       currentWeek: 1,
       selectedWeekRange: null,
-      blockLabel: 'Semana actual 4t (L–V)',
-      logoDataUrl: '',
+      blockLabel: "Semana actual 4t (L–V)",
+      logoDataUrl: "",
       privacyMode: false,
-      updatedAt: 0,
+      weeksHistory: {},
+      monthlyAccum: {},
       students: []
     };
 
-    let calendarCursorYear = new Date().getFullYear();
-    let calendarCursorMonth = new Date().getMonth();
-    let confirmCallback = null;
+    let calendarCursorDate = new Date(2026, 11, 7);
+    let pendingConfirmAction = null;
 
-    function createEmptyDays() {
-      const map = {};
+    function cloneDaysMap(sourceDays) {
+      const out = {};
       DAY_SLOTS.forEach(slot => {
-        map[slot.key] = { deb: 0, est: 0, ord: 0 };
+        const cell = (sourceDays && sourceDays[slot.key]) || {};
+        out[slot.key] = {
+          deb: Number(cell.deb) || 0,
+          est: Number(cell.est) || 0,
+          ord: Number(cell.ord) || 0
+        };
       });
-      return map;
+      return out;
     }
 
-    function normalizeStudentRecord(rawStudent, idx = 0) {
-      const days = createEmptyDays();
-      if (rawStudent && rawStudent.days && typeof rawStudent.days === 'object') {
-        DAY_SLOTS.forEach(slot => {
-          const src = rawStudent.days[slot.key] || {};
-          days[slot.key] = {
-            deb: Number(src.deb) || 0,
-            est: Number(src.est) || 0,
-            ord: Number(src.ord) || 0
-          };
-        });
-      }
+    function createStudent(name, index = 0) {
+      const cleanName = String(name || "").trim();
       return {
-        id: (rawStudent && rawStudent.id) ? String(rawStudent.id) : `stu4t_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
-        name: String((rawStudent && rawStudent.name) || '').trim(),
-        days,
-        extraAdjust: Number(rawStudent && rawStudent.extraAdjust) || 0,
-        pastGeneralPoints: Number(rawStudent && rawStudent.pastGeneralPoints) || 0
+        id: "st_" + Date.now() + "_" + index + "_" + Math.random().toString(36).slice(2, 7),
+        name: cleanName,
+        days: cloneDaysMap(null),
+        extraAdjust: 0,
+        pastGeneralPoints: 0
       };
     }
 
-    function createStudent(name, idx = 0) {
-      return normalizeStudentRecord({ name }, idx);
+    function normalizeStudentRecord(raw, index = 0) {
+      const rec = (raw && typeof raw === "object") ? raw : {};
+      const cleanName = String(rec.name || "").trim();
+      return {
+        id: String(rec.id || ("st_" + index + "_" + Math.random().toString(36).slice(2, 7))),
+        name: cleanName,
+        days: cloneDaysMap(rec.days),
+        extraAdjust: Number(rec.extraAdjust) || 0,
+        pastGeneralPoints: Number(rec.pastGeneralPoints) || 0
+      };
     }
 
-    function saveState() {
-      appState.updatedAt = Date.now();
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        console.warn('No se pudo guardar en localStorage:', e);
+    function getWeekStorageKey(weekNum, rangeObj) {
+      if (rangeObj && rangeObj.startIso && rangeObj.endIso) {
+        return `range_${rangeObj.startIso}_${rangeObj.endIso}`;
       }
-      if (typeof scheduleCloudSync === 'function') {
-        scheduleCloudSync();
-      }
+      return `week_${Number(weekNum) || 1}`;
     }
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') {
-            appState = Object.assign({}, appState, parsed);
-            appState.currentWeek = Number(appState.currentWeek) || 1;
-            appState.students = Array.isArray(parsed.students)
-              ? parsed.students.map((s, i) => normalizeStudentRecord(s, i)).filter(s => s.name.length > 0)
-              : [];
-          }
+    function snapshotCurrentWeekToHistory() {
+      appState.weeksHistory = appState.weeksHistory || {};
+      const key = getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
+      const weekSnapshot = {};
+      (appState.students || []).forEach(s => {
+        const hasAnyDayScore = DAY_SLOTS.some(slot => {
+          const c = (s.days && s.days[slot.key]) || {};
+          return (Number(c.deb) || 0) !== 0 || (Number(c.est) || 0) !== 0 || (Number(c.ord) || 0) !== 0;
+        });
+        const prevEntry = (appState.weeksHistory[key] && appState.weeksHistory[key][s.id]) || null;
+        if (hasAnyDayScore || (Number(s.extraAdjust) || 0) !== 0 || !prevEntry) {
+          weekSnapshot[s.id] = {
+            days: cloneDaysMap(s.days),
+            extraAdjust: Number(s.extraAdjust) || 0
+          };
+        } else {
+          weekSnapshot[s.id] = {
+            days: cloneDaysMap(prevEntry.days),
+            extraAdjust: Number(prevEntry.extraAdjust) || 0
+          };
         }
+      });
+      appState.weeksHistory[key] = weekSnapshot;
+    }
 
-        // Recupera alumnos guardados previamente si la lista actual está vacía
-        if (!Array.isArray(appState.students) || appState.students.length === 0) {
-          const candidateKeys = ['liga_4t_lv_v1', 'liga_4t_v1', 'liga_4t', 'liga_pae_5e_6e_v1'];
-          for (const k of candidateKeys) {
-            const prevRaw = localStorage.getItem(k);
-            if (!prevRaw) continue;
-            const prevParsed = JSON.parse(prevRaw);
-            if (prevParsed && Array.isArray(prevParsed.students) && prevParsed.students.length > 0) {
-              appState.students = prevParsed.students
-                .map((s, i) => normalizeStudentRecord(s, i))
-                .filter(s => s.name.length > 0);
-              if (prevParsed.logoDataUrl && !appState.logoDataUrl) {
-                appState.logoDataUrl = prevParsed.logoDataUrl;
-              }
-              if (prevParsed.privacyMode !== undefined) {
-                appState.privacyMode = !!prevParsed.privacyMode;
-              }
-              if (prevParsed.pastGeneralPoints !== undefined) {
-                appState.students.forEach((st, i) => {
-                  if (!st.pastGeneralPoints && prevParsed.students[i] && prevParsed.students[i].pastGeneralPoints) {
-                    st.pastGeneralPoints = Number(prevParsed.students[i].pastGeneralPoints) || 0;
-                  }
-                });
-              }
-              if (appState.students.length > 0) {
-                appState.updatedAt = Date.now();
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-                break;
-              }
-            }
-          }
+    function loadWeekFromHistory(weekNum, rangeObj) {
+      appState.weeksHistory = appState.weeksHistory || {};
+      const key = getWeekStorageKey(weekNum, rangeObj);
+      const savedWeek = appState.weeksHistory[key] || {};
+      (appState.students || []).forEach(s => {
+        const entry = savedWeek[s.id];
+        if (entry && typeof entry === "object") {
+          s.days = cloneDaysMap(entry.days);
+          s.extraAdjust = Number(entry.extraAdjust) || 0;
         }
-      } catch (e) {
-        console.warn('No se pudo leer el estado guardado:', e);
-      }
-    }
-
-    // Calcula las semanas (L–V) que tocan los días de un mes concreto
-    function getMonthWeekRanges(year, monthIndex) {
-      const firstDay = new Date(year, monthIndex, 1);
-      const lastDay = new Date(year, monthIndex + 1, 0);
-      const ranges = [];
-
-      // Retrocedemos al lunes de la semana donde empieza el día 1 del mes
-      const startDow = firstDay.getDay(); // 0=Dom, 1=Lun...
-      const diffToMonday = startDow === 0 ? -6 : 1 - startDow;
-      let cursor = new Date(year, monthIndex, 1 + diffToMonday);
-      let weekNum = 1;
-
-      while (cursor <= lastDay) {
-        const weekDays = [];
-        for (let i = 0; i < 5; i++) {
-          const d = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + i);
-          weekDays.push({
-            dayNumber: d.getDate(),
-            monthIndex: d.getMonth(),
-            year: d.getFullYear(),
-            inSelectedMonth: d.getMonth() === monthIndex && d.getFullYear() === year,
-            shortDate: `${d.getDate()}/${d.getMonth() + 1}`
-          });
-        }
-        if (weekDays.some(wd => wd.inSelectedMonth)) {
-          const inMonthDays = weekDays.filter(wd => wd.inSelectedMonth);
-          const firstIn = inMonthDays[0];
-          const lastIn = inMonthDays[inMonthDays.length - 1];
-          const monthShort = new Date(year, monthIndex, 1).toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
-          ranges.push({
-            weekNumber: weekNum,
-            year,
-            monthIndex,
-            days: weekDays,
-            rangeText: `${firstIn.dayNumber}–${lastIn.dayNumber} ${monthShort}`,
-            fullLabel: `Sem ${weekNum} (${firstIn.dayNumber}–${lastIn.dayNumber} ${monthShort})`
-          });
-          weekNum++;
-        }
-        cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 7);
-      }
-      return ranges;
-    }
-
-    function openCalendarModal() {
-      const baseDate = (appState.selectedWeekRange && typeof appState.selectedWeekRange.year === 'number' && typeof appState.selectedWeekRange.monthIndex === 'number')
-        ? new Date(appState.selectedWeekRange.year, appState.selectedWeekRange.monthIndex, 1)
-        : new Date();
-      calendarCursorYear = baseDate.getFullYear();
-      calendarCursorMonth = baseDate.getMonth();
-      renderCalendarModal();
-      const modal = document.getElementById('calendar-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeCalendarModal() {
-      const modal = document.getElementById('calendar-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function shiftCalendarMonth(delta) {
-      const d = new Date(calendarCursorYear, calendarCursorMonth + Number(delta), 1);
-      calendarCursorYear = d.getFullYear();
-      calendarCursorMonth = d.getMonth();
-      renderCalendarModal();
-    }
-
-    function renderCalendarModal() {
-      const titleEl = document.getElementById('calendar-month-title');
-      const listEl = document.getElementById('calendar-weeks-list');
-      if (!titleEl || !listEl) return;
-
-      const monthLabel = new Date(calendarCursorYear, calendarCursorMonth, 1)
-        .toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-      titleEl.textContent = monthLabel;
-
-      const ranges = getMonthWeekRanges(calendarCursorYear, calendarCursorMonth);
-      listEl.innerHTML = '';
-
-      ranges.forEach(r => {
-        const isSelected = !!(
-          appState.selectedWeekRange &&
-          appState.selectedWeekRange.year === r.year &&
-          appState.selectedWeekRange.monthIndex === r.monthIndex &&
-          appState.selectedWeekRange.weekNumber === r.weekNumber
-        );
-
-        const dayPills = r.days.map((wd, idx) => {
-          const dayName = WEEKDAYS[idx].label;
-          const dimCls = wd.inSelectedMonth
-            ? 'bg-white text-slate-800 border-slate-200 font-bold'
-            : 'bg-slate-100/70 text-slate-400 border-slate-200/70';
-          return `
-            <div class="px-2 py-1 rounded-lg border text-[10px] text-center ${dimCls}">
-              <div class="text-[9px] uppercase opacity-75">${dayName}</div>
-              <div>${wd.dayNumber}</div>
-            </div>
-          `;
-        }).join('');
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.onclick = () => selectCalendarWeek(r);
-        btn.className = `w-full text-left p-3 rounded-xl border transition cursor-pointer ${
-          isSelected
-            ? 'bg-indigo-50/90 border-indigo-400 ring-2 ring-indigo-300/60'
-            : 'bg-white hover:bg-slate-50 border-slate-200'
-        }`;
-        btn.innerHTML = `
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="font-display text-xs sm:text-sm font-bold text-indigo-950">
-              Semana ${r.weekNumber} · ${r.rangeText}
-            </span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
-              isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
-            }">
-              ${isSelected ? 'Activa' : 'Elegir semana'}
-            </span>
-          </div>
-          <div class="grid grid-cols-5 gap-1.5">${dayPills}</div>
-        `;
-        listEl.appendChild(btn);
       });
     }
 
-    function selectCalendarWeek(rangeObj) {
-      appState.selectedWeekRange = rangeObj;
-      appState.currentWeek = rangeObj.weekNumber;
-      const monthName = new Date(rangeObj.year, rangeObj.monthIndex, 1)
-        .toLocaleDateString('es-ES', { month: 'long' });
-      const capMonth = monthName.charAt(0).toUpperCase() + monthName.slice(1);
-      appState.blockLabel = `${capMonth} · ${rangeObj.fullLabel}`;
-      const blkInp = document.getElementById('block-label-input');
-      if (blkInp) blkInp.value = appState.blockLabel;
-      playScoreSound('positive');
-      saveState();
-      renderAll();
-      closeCalendarModal();
-      showToast(`Seleccionada ${rangeObj.fullLabel}`, 'positive');
-    }
-
-    function getStudentMetrics(student) {
+    function computeCurrentWeekPoints(student) {
       let debPoints = 0;
       let estPoints = 0;
       let ordPoints = 0;
-
       DAY_SLOTS.forEach(slot => {
-        const cell = (student.days && student.days[slot.key]) || { deb: 0, est: 0, ord: 0 };
-        debPoints += (Number(cell.deb) || 0) * CRITERIA_CONFIG.deb.pts;
-        estPoints += (Number(cell.est) || 0) * CRITERIA_CONFIG.est.pts;
-        ordPoints += (Number(cell.ord) || 0) * CRITERIA_CONFIG.ord.pts;
+        const cell = (student.days && student.days[slot.key]) || {};
+        debPoints += Number(cell.deb) || 0;
+        estPoints += Number(cell.est) || 0;
+        ordPoints += Number(cell.ord) || 0;
       });
-
       const extraAdjust = Number(student.extraAdjust) || 0;
-      const monthlyPoints = debPoints + estPoints + ordPoints + extraAdjust;
-      const goalMet = monthlyPoints >= MONTHLY_GOAL;
-      const generalPoints = (Number(student.pastGeneralPoints) || 0) + monthlyPoints;
-
+      const weekTotal = debPoints + estPoints + ordPoints + extraAdjust;
       return {
         debPoints,
         estPoints,
         ordPoints,
         extraAdjust,
-        monthlyPoints,
-        goalMet,
+        weekTotal
+      };
+    }
+
+    function syncStudentMonthBucket(student) {
+      appState.monthlyAccum = appState.monthlyAccum || {};
+      const currentKey = getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
+      const wPts = computeCurrentWeekPoints(student);
+
+      if (!appState.monthlyAccum[student.id] || typeof appState.monthlyAccum[student.id] !== "object") {
+        appState.monthlyAccum[student.id] = {
+          priorWeeksTotal: 0,
+          priorDeb: 0,
+          priorEst: 0,
+          priorOrd: 0,
+          priorExtra: 0,
+          weeksMap: {}
+        };
+      }
+
+      const bucket = appState.monthlyAccum[student.id];
+      bucket.weeksMap = bucket.weeksMap || {};
+      const prevWeekEntry = bucket.weeksMap[currentKey];
+      const currentHasData =
+        wPts.weekTotal !== 0 ||
+        wPts.debPoints !== 0 ||
+        wPts.estPoints !== 0 ||
+        wPts.ordPoints !== 0 ||
+        wPts.extraAdjust !== 0;
+
+      if (currentHasData || !prevWeekEntry) {
+        bucket.weeksMap[currentKey] = wPts;
+      }
+
+      let sumTotal = Number(bucket.priorWeeksTotal) || 0;
+      let sumDeb = Number(bucket.priorDeb) || 0;
+      let sumEst = Number(bucket.priorEst) || 0;
+      let sumOrd = Number(bucket.priorOrd) || 0;
+      let sumExtra = Number(bucket.priorExtra) || 0;
+
+      Object.keys(bucket.weeksMap).forEach(k => {
+        const item = bucket.weeksMap[k];
+        if (item && typeof item === "object") {
+          sumTotal += Number(item.weekTotal) || 0;
+          sumDeb += Number(item.debPoints) || 0;
+          sumEst += Number(item.estPoints) || 0;
+          sumOrd += Number(item.ordPoints) || 0;
+          sumExtra += Number(item.extraAdjust) || 0;
+        }
+      });
+
+      return {
+        debPoints: sumDeb,
+        estPoints: sumEst,
+        ordPoints: sumOrd,
+        extraAdjust: sumExtra,
+        monthlyPoints: sumTotal
+      };
+    }
+
+    function getStudentStats(student) {
+      const week = computeCurrentWeekPoints(student);
+      const month = syncStudentMonthBucket(student);
+      const pastGeneral = Number(student.pastGeneralPoints) || 0;
+      const generalPoints = pastGeneral + month.monthlyPoints;
+      return {
+        weekTotal: week.weekTotal,
+        debPoints: month.debPoints,
+        estPoints: month.estPoints,
+        ordPoints: month.ordPoints,
+        extraAdjust: month.extraAdjust,
+        monthlyPoints: month.monthlyPoints,
+        pastGeneralPoints: pastGeneral,
         generalPoints
       };
     }
 
-    function getMonthlyLevel(pts) {
-      if (pts >= 130) return { emoji: '🏆', label: 'Objetivo 130p+', badge: 'bg-emerald-100 text-emerald-900 border-emerald-300', bar: 'bg-emerald-500' };
-      if (pts >= 100) return { emoji: '🔥', label: 'Nivel Constancia', badge: 'bg-amber-100 text-amber-900 border-amber-300', bar: 'bg-amber-500' };
-      if (pts >= 60) return { emoji: '🚀', label: 'Nivel Avance', badge: 'bg-indigo-100 text-indigo-900 border-indigo-300', bar: 'bg-indigo-500' };
-      if (pts >= 20) return { emoji: '⚡', label: 'Nivel Aprendiz', badge: 'bg-sky-100 text-sky-900 border-sky-300', bar: 'bg-sky-500' };
-      return { emoji: '🌱', label: 'Principiante', badge: 'bg-slate-100 text-slate-800 border-slate-300', bar: 'bg-slate-400' };
+    function showToast(msg, tone = "info") {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+      const el = document.createElement("div");
+      const colors = tone === "warn"
+        ? "bg-amber-900 text-amber-50 border-amber-700"
+        : "bg-slate-900 text-white border-slate-700";
+      el.className = `px-3.5 py-2 rounded-xl border text-xs font-semibold shadow-lg animate-pop ${colors}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.2s ease";
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
     }
 
-    function getGeneralLeague(pts) {
-      if (pts >= 770) return { emoji: '💎', label: 'Leyenda', badge: 'bg-purple-100 text-purple-800 border-purple-300' };
-      if (pts >= 440) return { emoji: '🥇', label: 'Oro', badge: 'bg-amber-100 text-amber-800 border-amber-300' };
-      if (pts >= 220) return { emoji: '🥈', label: 'Plata', badge: 'bg-slate-200 text-slate-800 border-slate-300' };
-      return { emoji: '🥉', label: 'Bronce', badge: 'bg-orange-100 text-orange-800 border-orange-300' };
-    }
-
-    function formatDisplayName(name) {
-      if (!appState.privacyMode) return name;
-      const clean = String(name || '').trim();
-      return clean.length <= 2 ? clean.toUpperCase() : clean.substring(0, 2).toUpperCase() + '.';
+    function formatStudentName(name) {
+      const clean = String(name || "").trim();
+      if (!appState.privacyMode) return clean;
+      return clean.slice(0, 2).toUpperCase();
     }
 
     function updatePrivacyButton() {
-      const txt = document.getElementById('privacy-btn-text');
+      const txt = document.getElementById("privacy-btn-text");
       if (txt) {
-        txt.textContent = appState.privacyMode ? 'Nombres: Iniciales' : 'Nombres: Completos';
+        txt.textContent = appState.privacyMode ? "Nombres: Iniciales" : "Nombres: Completos";
       }
     }
 
@@ -1096,225 +1088,539 @@
       renderAll();
     }
 
-    function cycleDayCriterion(studentId, dayKey, critKey) {
-      const s = appState.students.find(x => x.id === studentId);
-      if (!s || !CRITERIA_CONFIG[critKey]) return;
-      s.days = s.days || createEmptyDays();
-      s.days[dayKey] = s.days[dayKey] || { deb: 0, est: 0, ord: 0 };
-      const cur = Number(s.days[dayKey][critKey]) || 0;
-      const nextVal = cur === 0 ? 1 : (cur === 1 ? -1 : 0);
-      s.days[dayKey][critKey] = nextVal;
-
-      if (nextVal === 1) playScoreSound('positive');
-      else if (nextVal === -1) playScoreSound('negative');
-      else playScoreSound('neutral');
-
-      saveState();
-      renderAll();
-    }
-
-    function changeExtraAdjust(studentId, delta) {
-      const s = appState.students.find(x => x.id === studentId);
-      if (!s) return;
-      const step = Number(delta) || 0;
-      s.extraAdjust = (Number(s.extraAdjust) || 0) + step;
-      if (step > 0) playScoreSound('positive');
-      else if (step < 0) playScoreSound('negative');
-      saveState();
-      renderAll();
-    }
-
-    function generateDefaultIcon() {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = 192;
-        canvas.height = 192;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return '';
-        const grad = ctx.createLinearGradient(0, 0, 192, 192);
-        grad.addColorStop(0, '#4f46e5');
-        grad.addColorStop(1, '#2563eb');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 192, 192);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 64px "Fredoka", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('4t', 96, 98);
-        return canvas.toDataURL('image/png');
-      } catch (e) {
-        return '';
-      }
-    }
-
-    function applyMobileIcons(srcUrl) {
-      const finalUrl = srcUrl || generateDefaultIcon();
-      if (!finalUrl) return;
-      const appleIcon = document.getElementById('mobile-apple-icon');
-      const favIcon = document.getElementById('mobile-favicon-icon');
-      if (appleIcon) appleIcon.href = finalUrl;
-      if (favIcon) favIcon.href = finalUrl;
-    }
-
     function renderLogo() {
-      const container = document.getElementById('app-logo-container');
-      const img = document.getElementById('app-logo-img');
-      const icon = document.getElementById('app-logo-icon');
-      applyMobileIcons(appState.logoDataUrl || '');
-      if (!container || !img || !icon) return;
+      const img = document.getElementById("app-logo-img");
+      const icon = document.getElementById("app-logo-icon");
+      if (!img || !icon) return;
       if (appState.logoDataUrl) {
         img.src = appState.logoDataUrl;
-        img.classList.remove('hidden');
-        icon.classList.add('hidden');
-        container.classList.remove('bg-gradient-to-br', 'from-indigo-600', 'to-blue-600', 'text-white');
-        container.classList.add('bg-white');
+        img.classList.remove("hidden");
+        icon.classList.add("hidden");
       } else {
-        img.src = '';
-        img.classList.add('hidden');
-        icon.classList.remove('hidden');
-        container.classList.remove('bg-white');
-        container.classList.add('bg-gradient-to-br', 'from-indigo-600', 'to-blue-600', 'text-white');
+        img.src = "";
+        img.classList.add("hidden");
+        icon.classList.remove("hidden");
       }
     }
 
     function openLogoModal() {
-      const urlInput = document.getElementById('logo-url-input');
-      if (urlInput) {
-        urlInput.value = (appState.logoDataUrl && appState.logoDataUrl.startsWith('http')) ? appState.logoDataUrl : '';
+      const modal = document.getElementById("logo-modal");
+      const inp = document.getElementById("logo-url-input");
+      if (inp) inp.value = (appState.logoDataUrl && appState.logoDataUrl.startsWith("http")) ? appState.logoDataUrl : "";
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
       }
-      const modal = document.getElementById('logo-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
     }
 
     function closeLogoModal() {
-      const modal = document.getElementById('logo-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      const modal = document.getElementById("logo-modal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
     }
 
     function handleLogoUpload(event) {
-      const file = event.target.files && event.target.files[0];
+      const file = event.target && event.target.files && event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function (e) {
-        const tempImg = new Image();
-        tempImg.onload = function () {
-          const canvas = document.createElement('canvas');
-          const size = 192;
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext('2d');
-          const minSide = Math.min(tempImg.width, tempImg.height);
-          const sx = (tempImg.width - minSide) / 2;
-          const sy = (tempImg.height - minSide) / 2;
-          ctx.drawImage(tempImg, sx, sy, minSide, minSide, 0, 0, size, size);
-          appState.logoDataUrl = canvas.toDataURL('image/png');
-          renderLogo();
-          saveState();
-          closeLogoModal();
-          showToast('Foto del logo actualizada', 'positive');
-        };
-        tempImg.src = e.target.result;
+        appState.logoDataUrl = String(e.target.result || "");
+        renderLogo();
+        saveState();
+        closeLogoModal();
+        showToast("Logo actualizado");
       };
       reader.readAsDataURL(file);
-      event.target.value = '';
     }
 
     function saveLogoUrl() {
-      const url = document.getElementById('logo-url-input').value.trim();
-      if (!url) {
-        showToast('Pega un enlace válido o sube una foto', 'negative');
-        return;
-      }
+      const inp = document.getElementById("logo-url-input");
+      const url = inp ? inp.value.trim() : "";
+      if (!url) return;
       appState.logoDataUrl = url;
       renderLogo();
       saveState();
       closeLogoModal();
-      showToast('Logo actualizado con enlace', 'positive');
+      showToast("Enlace del logo guardado");
     }
 
     function resetAppLogo() {
-      appState.logoDataUrl = '';
+      appState.logoDataUrl = "";
       renderLogo();
       saveState();
       closeLogoModal();
-      showToast('Logo restaurado', 'info');
+      showToast("Logo restaurado");
     }
 
-    function switchTab(tab) {
-      appState.currentTab = ['daily', 'monthly', 'general'].includes(tab) ? tab : 'daily';
-      ['daily', 'monthly', 'general'].forEach(t => {
-        const viewEl = document.getElementById(`view-${t}`);
-        const tabEl = document.getElementById(`tab-${t}`);
-        if (viewEl) {
-          if (t === appState.currentTab) viewEl.classList.remove('hidden');
-          else viewEl.classList.add('hidden');
-        }
-        if (tabEl) {
-          if (t === appState.currentTab) {
-            tabEl.className = 'py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-indigo-600 text-white shadow-2xs';
-          } else {
-            tabEl.className = 'py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80';
+    // --- Calendario semanal de lunes a viernes ---
+    function formatIsoDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatShortSpanishDate(d) {
+      const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+      return `${d.getDate()} ${months[d.getMonth()]}`;
+    }
+
+    function getMonthSchoolWeeks(year, monthIndex) {
+      const firstDay = new Date(year, monthIndex, 1);
+      const lastDay = new Date(year, monthIndex + 1, 0);
+      const cursor = new Date(firstDay);
+      const dow = cursor.getDay();
+      const diffToMonday = dow === 0 ? -6 : 1 - dow;
+      cursor.setDate(cursor.getDate() + diffToMonday);
+
+      const weeks = [];
+      let idx = 1;
+      while (cursor <= lastDay) {
+        const mon = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate());
+        const fri = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 4);
+        if (fri >= firstDay && mon <= lastDay) {
+          const days = [];
+          for (let i = 0; i < 5; i++) {
+            const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+            days.push({
+              slot: DAY_SLOTS[i],
+              date: d,
+              label: `${DAY_SLOTS[i].short} ${d.getDate()}`
+            });
           }
+          weeks.push({
+            index: idx++,
+            startIso: formatIsoDate(mon),
+            endIso: formatIsoDate(fri),
+            rangeText: `${formatShortSpanishDate(mon)} – ${formatShortSpanishDate(fri)}`,
+            days
+          });
         }
-      });
+        cursor.setDate(cursor.getDate() + 7);
+      }
+      return weeks;
+    }
+
+    function openCalendarModal() {
+      const modal = document.getElementById("calendar-modal");
+      if (appState.selectedWeekRange && appState.selectedWeekRange.startIso) {
+        const parts = appState.selectedWeekRange.startIso.split("-");
+        if (parts.length === 3) {
+          calendarCursorDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        }
+      }
+      renderCalendarModal();
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+    }
+
+    function closeCalendarModal() {
+      const modal = document.getElementById("calendar-modal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function shiftCalendarMonth(delta) {
+      calendarCursorDate = new Date(calendarCursorDate.getFullYear(), calendarCursorDate.getMonth() + delta, 1);
+      renderCalendarModal();
+    }
+
+    function renderCalendarModal() {
+      const titleEl = document.getElementById("calendar-month-title");
+      const listEl = document.getElementById("calendar-weeks-list");
+      if (!titleEl || !listEl) return;
+
+      const year = calendarCursorDate.getFullYear();
+      const month = calendarCursorDate.getMonth();
+      titleEl.textContent = calendarCursorDate.toLocaleDateString("es-ES", { month: "long", year: "numeric" });
+
+      const weeks = getMonthSchoolWeeks(year, month);
+      const activeKey = getWeekStorageKey(appState.currentWeek, appState.selectedWeekRange);
+
+      listEl.innerHTML = weeks.map(w => {
+        const wKey = `range_${w.startIso}_${w.endIso}`;
+        const isSelected = activeKey === wKey;
+        return `
+          <button type="button" onclick='selectCalendarWeek(${JSON.stringify({
+            index: w.index,
+            startIso: w.startIso,
+            endIso: w.endIso,
+            rangeText: w.rangeText
+          })})'
+                  class="w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-2 cursor-pointer ${
+                    isSelected
+                      ? "bg-indigo-50 border-indigo-400 text-indigo-950"
+                      : "bg-white hover:bg-slate-50 border-slate-200 text-slate-800"
+                  }">
+            <div>
+              <div class="font-display text-xs sm:text-sm font-bold">
+                Semana ${w.index} · ${w.rangeText}
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5">
+                ${w.days.map(d => d.label).join(" · ")}
+              </div>
+            </div>
+            <span class="px-2 py-1 rounded-lg text-[10px] font-bold ${
+              isSelected ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700"
+            }">
+              ${isSelected ? "Activa" : "Elegir"}
+            </span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectCalendarWeek(weekInfo) {
+      if (!weekInfo || !weekInfo.startIso) return;
+      snapshotCurrentWeekToHistory();
+      appState.currentWeek = Number(weekInfo.index) || 1;
+      appState.selectedWeekRange = {
+        index: Number(weekInfo.index) || 1,
+        startIso: weekInfo.startIso,
+        endIso: weekInfo.endIso,
+        rangeText: weekInfo.rangeText
+      };
+      loadWeekFromHistory(appState.currentWeek, appState.selectedWeekRange);
+      appState.blockLabel = `Semana ${appState.currentWeek} (${weekInfo.rangeText})`;
+      const blkInp = document.getElementById("block-label-input");
+      if (blkInp) blkInp.value = appState.blockLabel;
+      saveState();
+      closeCalendarModal();
+      renderAll();
+      showToast(`Semana ${appState.currentWeek} (${weekInfo.rangeText}) cargada`);
+    }
+
+    function getActiveWeekDatesMap() {
+      if (!appState.selectedWeekRange || !appState.selectedWeekRange.startIso) return null;
+      const parts = appState.selectedWeekRange.startIso.split("-");
+      if (parts.length !== 3) return null;
+      const mon = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      const map = {};
+      for (let i = 0; i < 5; i++) {
+        const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+        map[DAY_SLOTS[i].key] = `${DAY_SLOTS[i].short} ${d.getDate()}`;
+      }
+      return map;
+    }
+
+    function updateWeekHeaders() {
+      const weekLabel = appState.selectedWeekRange && appState.selectedWeekRange.rangeText
+        ? `Semana ${appState.currentWeek} (${appState.selectedWeekRange.rangeText}) · L–V`
+        : `Semana ${appState.currentWeek} (L–V)`;
+
+      const pill = document.getElementById("current-week-pill");
+      const th = document.getElementById("active-week-th");
+      const calTxt = document.getElementById("calendar-btn-text");
+      if (pill) pill.textContent = weekLabel;
+      if (th) th.textContent = weekLabel;
+      if (calTxt) {
+        calTxt.textContent = appState.selectedWeekRange && appState.selectedWeekRange.rangeText
+          ? `Calendario · ${appState.selectedWeekRange.rangeText}`
+          : "Calendario";
+      }
+
+      const dayRow = document.getElementById("day-headers-row");
+      const critRow = document.getElementById("criteria-subheaders-row");
+      if (!dayRow || !critRow) return;
+
+      const dateMap = getActiveWeekDatesMap();
+      dayRow.innerHTML = DAY_SLOTS.map((slot, idx) => {
+        const borderClass = idx < DAY_SLOTS.length - 1 ? "border-r border-slate-600" : "border-r border-slate-500";
+        const titleText = dateMap && dateMap[slot.key] ? dateMap[slot.key] : slot.short;
+        return `<th colspan="3" class="py-1 px-1 text-center ${borderClass}">${titleText}</th>`;
+      }).join("");
+
+      critRow.innerHTML = DAY_SLOTS.map((slot, idx) => {
+        const borderClass = idx < DAY_SLOTS.length - 1 ? "border-r border-slate-600" : "border-r border-slate-500";
+        return `
+          <th class="py-0.5 px-1 text-center text-emerald-300 border-r border-slate-600/70" title="Deberes (+10 / -10 / 0)">Deb</th>
+          <th class="py-0.5 px-1 text-center text-sky-300 border-r border-slate-600/70" title="Estudio (+15 / -15 / 0)">Est</th>
+          <th class="py-0.5 px-1 text-center text-violet-300 ${borderClass}" title="Orden y limpieza (+5 / -5 / 0)">Ord</th>
+        `;
+      }).join("");
+    }
+
+    // --- Ciclos de puntuación diaria ---
+    function cycleCriterionValue(currentVal, posVal, negVal) {
+      const v = Number(currentVal) || 0;
+      if (v === 0) return posVal;
+      if (v > 0) return negVal;
+      return 0;
+    }
+
+    function handleDayCriterionClick(studentId, dayKey, critKey) {
+      const st = appState.students.find(s => s.id === studentId);
+      if (!st) return;
+      st.days = cloneDaysMap(st.days);
+      const cell = st.days[dayKey] || { deb: 0, est: 0, ord: 0 };
+
+      if (critKey === "deb") {
+        cell.deb = cycleCriterionValue(cell.deb, 10, -10);
+      } else if (critKey === "est") {
+        cell.est = cycleCriterionValue(cell.est, 15, -15);
+      } else if (critKey === "ord") {
+        cell.ord = cycleCriterionValue(cell.ord, 5, -5);
+      }
+      st.days[dayKey] = cell;
+      snapshotCurrentWeekToHistory();
       saveState();
       renderAll();
     }
 
-    function escapeHtml(str) {
-      const div = document.createElement('div');
-      div.textContent = str;
-      return div.innerHTML;
+    function adjustExtra(studentId, delta) {
+      const st = appState.students.find(s => s.id === studentId);
+      if (!st) return;
+      st.extraAdjust = (Number(st.extraAdjust) || 0) + delta;
+      snapshotCurrentWeekToHistory();
+      saveState();
+      renderAll();
     }
 
-    function getDayHeaderDisplay(slot, idx) {
-      const sel = appState.selectedWeekRange;
-      if (sel && Array.isArray(sel.days) && sel.days[idx]) {
-        const wd = sel.days[idx];
-        return `${slot.dayLabel} ${wd.dayNumber}`;
+    function renderCriterionButton(studentId, dayKey, critKey, value, positiveLabel, negativeLabel, activePosClass, activeNegClass) {
+      const val = Number(value) || 0;
+      let btnClass = "bg-slate-100 hover:bg-slate-200 text-slate-500 border-slate-200";
+      let label = "0";
+      if (val > 0) {
+        btnClass = `${activePosClass} text-white border-transparent shadow-2xs`;
+        label = positiveLabel;
+      } else if (val < 0) {
+        btnClass = `${activeNegClass} text-white border-transparent shadow-2xs`;
+        label = negativeLabel;
       }
-      return slot.dayLabel;
+      return `
+        <button type="button"
+                onclick="handleDayCriterionClick('${studentId}', '${dayKey}', '${critKey}')"
+                class="habit-btn w-9 h-7 rounded-md border text-[10px] font-bold flex items-center justify-center cursor-pointer ${btnClass}">
+          ${label}
+        </button>
+      `;
     }
 
-    function renderDayAndCriteriaSubheaders() {
-      const dayRow = document.getElementById('day-headers-row');
-      const critRow = document.getElementById('criteria-subheaders-row');
-      if (!dayRow || !critRow) return;
-      dayRow.innerHTML = '';
-      critRow.innerHTML = '';
+    function renderDailyTable() {
+      updateWeekHeaders();
+      const tbody = document.getElementById("daily-tbody");
+      const emptyBanner = document.getElementById("empty-students-banner");
+      if (!tbody) return;
 
-      DAY_SLOTS.forEach((slot, idx) => {
-        const thDay = document.createElement('th');
-        thDay.colSpan = 3;
-        thDay.className = 'py-0.5 px-0.5 border-r border-slate-600 bg-slate-700/90 text-center leading-tight';
-        thDay.textContent = getDayHeaderDisplay(slot, idx);
-        dayRow.appendChild(thDay);
+      if (!appState.students || appState.students.length === 0) {
+        tbody.innerHTML = "";
+        if (emptyBanner) emptyBanner.classList.remove("hidden");
+        return;
+      }
+      if (emptyBanner) emptyBanner.classList.add("hidden");
 
-        const thDeb = document.createElement('th');
-        thDeb.className = 'py-1 px-0.5 border-r border-slate-600/70 bg-slate-700 leading-tight w-[44px] min-w-[44px]';
-        thDeb.innerHTML = `<div class="text-[8px] font-bold text-emerald-200">Deb.</div>`;
-        critRow.appendChild(thDeb);
+      tbody.innerHTML = appState.students.map((st, idx) => {
+        const stats = getStudentStats(st);
+        const days = cloneDaysMap(st.days);
+        const extra = Number(st.extraAdjust) || 0;
+        const rowBg = idx % 2 === 0 ? "bg-white" : "bg-slate-50/50";
 
-        const thEst = document.createElement('th');
-        thEst.className = 'py-1 px-0.5 border-r border-slate-600/70 bg-slate-700 leading-tight w-[44px] min-w-[44px]';
-        thEst.innerHTML = `<div class="text-[8px] font-bold text-sky-200">Est.</div>`;
-        critRow.appendChild(thEst);
+        const dayCellsHtml = DAY_SLOTS.map((slot, sIdx) => {
+          const d = days[slot.key];
+          const borderClass = sIdx < DAY_SLOTS.length - 1 ? "border-r border-slate-200" : "border-r border-slate-300";
+          return `
+            <td class="px-1 py-1.5 text-center ${borderClass}">
+              <div class="flex items-center justify-center gap-0.5">
+                ${renderCriterionButton(st.id, slot.key, "deb", d.deb, "+10", "-10", "bg-emerald-600", "bg-rose-600")}
+                ${renderCriterionButton(st.id, slot.key, "est", d.est, "+15", "-15", "bg-sky-600", "bg-rose-600")}
+                ${renderCriterionButton(st.id, slot.key, "ord", d.ord, "+5", "-5", "bg-violet-600", "bg-rose-600")}
+              </div>
+            </td>
+          `;
+        }).join("");
 
-        const thOrd = document.createElement('th');
-        thOrd.className = 'py-1 px-0.5 border-r border-slate-600 bg-slate-700/95 leading-tight w-[44px] min-w-[44px]';
-        thOrd.innerHTML = `<div class="text-[8px] font-bold text-violet-200">Ord.</div>`;
-        critRow.appendChild(thOrd);
-      });
+        const weekBadgeClass = stats.weekTotal >= 0
+          ? "bg-indigo-50 text-indigo-900 border-indigo-200"
+          : "bg-rose-50 text-rose-800 border-rose-200";
+
+        return `
+          <tr class="${rowBg} hover:bg-indigo-50/30 transition">
+            <td class="sticky left-0 z-10 ${rowBg} px-2 sm:px-2.5 py-2 font-semibold text-slate-800 border-r border-slate-200 shadow-[3px_0_6px_-3px_rgba(0,0,0,0.15)]">
+              <div class="truncate max-w-[100px] sm:max-w-[150px]" title="${st.name}">
+                ${formatStudentName(st.name)}
+              </div>
+              <div class="text-[10px] font-medium text-slate-400">
+                Mes: <strong class="text-slate-600">${stats.monthlyPoints}p</strong>
+              </div>
+            </td>
+
+            ${dayCellsHtml}
+
+            <td class="px-1.5 py-1.5 text-center border-r border-slate-200">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" onclick="adjustExtra('${st.id}', -5)"
+                        class="habit-btn w-6 h-6 rounded-md bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs flex items-center justify-center cursor-pointer">
+                  −5
+                </button>
+                <span class="min-w-[28px] text-center font-bold text-xs ${extra >= 0 ? "text-amber-700" : "text-rose-700"}">
+                  ${extra > 0 ? `+${extra}` : extra}
+                </span>
+                <button type="button" onclick="adjustExtra('${st.id}', 5)"
+                        class="habit-btn w-6 h-6 rounded-md bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-xs flex items-center justify-center cursor-pointer">
+                  +5
+                </button>
+              </div>
+            </td>
+
+            <td class="sticky right-0 z-10 ${rowBg} px-1.5 py-1.5 text-center border-l border-slate-200 shadow-[-3px_0_6px_-3px_rgba(0,0,0,0.15)]">
+              <span class="inline-block px-2 py-1 rounded-lg border font-display font-bold text-xs ${weekBadgeClass}">
+                ${stats.weekTotal}p
+              </span>
+            </td>
+
+            <td class="px-1 py-1.5 text-center">
+              <div class="inline-flex items-center gap-0.5">
+                <button type="button" onclick="openEditModal('${st.id}')" title="Editar nombre"
+                        class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 transition cursor-pointer">
+                  <i class="fa-solid fa-pen text-[11px]"></i>
+                </button>
+                <button type="button" onclick="confirmDeleteStudent('${st.id}')" title="Eliminar alumno"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-rose-700 hover:bg-rose-50 transition cursor-pointer">
+                  <i class="fa-solid fa-trash text-[11px]"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
     }
 
-    function getCriterionStyle(val, critKey) {
-      if (val === 1) return 'bg-emerald-600 text-white border-emerald-700 shadow-2xs';
-      if (val === -1) return 'bg-rose-600 text-white border-rose-700 shadow-2xs';
-      if (critKey === 'est') return 'bg-sky-50/90 hover:bg-sky-100 text-sky-900 border-sky-200';
-      if (critKey === 'ord') return 'bg-violet-50/90 hover:bg-violet-100 text-violet-900 border-violet-200';
-      return 'bg-emerald-50/90 hover:bg-emerald-100 text-emerald-900 border-emerald-200';
+    // --- Niveles y rankings ---
+    function getMonthLevelInfo(points) {
+      const p = Number(points) || 0;
+      if (p >= 130) return { label: "🏆 Objetivo 130p+", emoji: "🏆", badge: "bg-emerald-100 text-emerald-900 border-emerald-300" };
+      if (p >= 100) return { label: "🔥 Nivel Constancia", emoji: "🔥", badge: "bg-amber-100 text-amber-900 border-amber-300" };
+      if (p >= 60) return { label: "🚀 Nivel Avance", emoji: "🚀", badge: "bg-indigo-100 text-indigo-900 border-indigo-300" };
+      if (p >= 20) return { label: "⚡ Nivel Aprendiz", emoji: "⚡", badge: "bg-sky-100 text-sky-900 border-sky-300" };
+      return { label: "🌱 Principiante", emoji: "🌱", badge: "bg-slate-100 text-slate-700 border-slate-300" };
+    }
+
+    function getGeneralLeagueInfo(points) {
+      const p = Number(points) || 0;
+      if (p >= 500) return { label: "💎 Liga Leyenda", badge: "bg-purple-100 text-purple-900 border-purple-300" };
+      if (p >= 300) return { label: "🥇 Liga Oro", badge: "bg-amber-100 text-amber-900 border-amber-300" };
+      if (p >= 150) return { label: "🥈 Liga Plata", badge: "bg-slate-200 text-slate-800 border-slate-300" };
+      return { label: "🥉 Liga Bronce", badge: "bg-orange-100 text-orange-900 border-orange-300" };
+    }
+
+    function renderPodium(containerId, rankedItems, pointsKey, unitLabel) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      if (!rankedItems || rankedItems.length === 0) {
+        container.innerHTML = `<div class="col-span-3 text-center text-xs text-indigo-200 py-4">Añade alumnos para ver el podio.</div>`;
+        return;
+      }
+
+      const order = [rankedItems[1], rankedItems[0], rankedItems[2]].filter(Boolean);
+      const rankMeta = [
+        { pos: 2, medal: "🥈", card: "bg-white/10 border-white/20 md:mt-4", scoreClass: "text-slate-200" },
+        { pos: 1, medal: "🥇", card: "bg-amber-400/20 border-amber-300/50 ring-2 ring-amber-300/40", scoreClass: "text-amber-300" },
+        { pos: 3, medal: "🥉", card: "bg-white/10 border-white/20 md:mt-6", scoreClass: "text-orange-200" }
+      ];
+
+      container.innerHTML = order.map(item => {
+        const realRank = rankedItems.findIndex(r => r.student.id === item.student.id) + 1;
+        const meta = rankMeta.find(m => m.pos === realRank) || rankMeta[2];
+        const pts = Number(item.stats[pointsKey]) || 0;
+        return `
+          <div class="rounded-2xl border p-4 text-center backdrop-blur-xs ${meta.card}">
+            <div class="text-2xl mb-1">${meta.medal}</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-200">Puesto #${realRank}</div>
+            <div class="font-display text-base sm:text-lg font-bold text-white truncate mt-0.5">
+              ${formatStudentName(item.student.name)}
+            </div>
+            <div class="font-display text-xl sm:text-2xl font-bold mt-1 ${meta.scoreClass}">
+              ${pts} ${unitLabel}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderMonthlyView() {
+      const ranked = (appState.students || [])
+        .map(st => ({ student: st, stats: getStudentStats(st) }))
+        .sort((a, b) => b.stats.monthlyPoints - a.stats.monthlyPoints || a.student.name.localeCompare(b.student.name, "es"));
+
+      renderPodium("monthly-podium", ranked, "monthlyPoints", "p");
+
+      const tbody = document.getElementById("monthly-ranking-tbody");
+      if (!tbody) return;
+      if (ranked.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500 text-xs">No hay alumnos registrados.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = ranked.map((entry, idx) => {
+        const { student, stats } = entry;
+        const level = getMonthLevelInfo(stats.monthlyPoints);
+        const pct = Math.max(0, Math.min(100, Math.round((stats.monthlyPoints / 130) * 100)));
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-2.5 px-3 text-center font-display font-bold text-slate-700">#${idx + 1}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-900">${formatStudentName(student.name)}</td>
+            <td class="py-2.5 px-3 text-center text-xs font-semibold text-slate-600">
+              <span class="text-emerald-700">Deb ${stats.debPoints}</span> ·
+              <span class="text-sky-700">Est ${stats.estPoints}</span> ·
+              <span class="text-violet-700">Ord ${stats.ordPoints}</span>
+            </td>
+            <td class="py-2.5 px-3">
+              <span class="inline-block px-2 py-0.5 rounded-full border text-[11px] font-bold ${level.badge}">
+                ${level.label}
+              </span>
+            </td>
+            <td class="py-2.5 px-3">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2.5 rounded-full bg-slate-100 overflow-hidden border border-slate-200/70">
+                  <div class="progress-fill h-full rounded-full ${stats.monthlyPoints >= 130 ? "bg-emerald-500" : "bg-indigo-600"}" style="width: ${pct}%"></div>
+                </div>
+                <span class="text-[11px] font-bold text-slate-600 w-9 text-right">${pct}%</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-4 text-right font-display font-bold text-slate-900">${stats.monthlyPoints}p</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderGeneralView() {
+      const ranked = (appState.students || [])
+        .map(st => ({ student: st, stats: getStudentStats(st) }))
+        .sort((a, b) => b.stats.generalPoints - a.stats.generalPoints || a.student.name.localeCompare(b.student.name, "es"));
+
+      renderPodium("general-podium", ranked, "generalPoints", "p");
+
+      const tbody = document.getElementById("general-ranking-tbody");
+      if (!tbody) return;
+      if (ranked.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500 text-xs">No hay alumnos registrados.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = ranked.map((entry, idx) => {
+        const { student, stats } = entry;
+        const league = getGeneralLeagueInfo(stats.generalPoints);
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-2.5 px-3 text-center font-display font-bold text-slate-700">#${idx + 1}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-900">${formatStudentName(student.name)}</td>
+            <td class="py-2.5 px-3">
+              <span class="inline-block px-2 py-0.5 rounded-full border text-[11px] font-bold ${league.badge}">
+                ${league.label}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-center text-slate-600 font-medium">${stats.pastGeneralPoints}p</td>
+            <td class="py-2.5 px-3 text-center text-indigo-700 font-semibold">${stats.monthlyPoints}p</td>
+            <td class="py-2.5 px-4 text-right font-display font-bold text-slate-900">${stats.generalPoints}p</td>
+          </tr>
+        `;
+      }).join("");
     }
 
     function renderAll() {
@@ -1323,539 +1629,324 @@
       renderGeneralView();
     }
 
-    function renderDailyTable() {
-      const wk = Number(appState.currentWeek) || 1;
-      const rangeText = (appState.selectedWeekRange && appState.selectedWeekRange.rangeText)
-        ? ` (${appState.selectedWeekRange.rangeText})`
-        : ' (L–V)';
-      const weekLabel = `Semana ${wk}${rangeText}`;
-
-      const pill = document.getElementById('current-week-pill');
-      const activeTh = document.getElementById('active-week-th');
-      const calBtnText = document.getElementById('calendar-btn-text');
-      if (pill) pill.textContent = weekLabel;
-      if (activeTh) activeTh.textContent = weekLabel;
-      if (calBtnText) {
-        calBtnText.textContent = (appState.selectedWeekRange && appState.selectedWeekRange.rangeText)
-          ? `Calendario · ${appState.selectedWeekRange.rangeText}`
-          : 'Calendario';
-      }
-
-      renderDayAndCriteriaSubheaders();
-      const tbody = document.getElementById('daily-tbody');
-      tbody.innerHTML = '';
-
-      const emptyBanner = document.getElementById('empty-students-banner');
-      if (emptyBanner) {
-        if (appState.students.length === 0) emptyBanner.classList.remove('hidden');
-        else emptyBanner.classList.add('hidden');
-      }
-
-      appState.students.forEach((student, idx) => {
-        const m = getStudentMetrics(student);
-        const lvl = getMonthlyLevel(m.monthlyPoints);
-        const displayName = formatDisplayName(student.name);
-        const tr = document.createElement('tr');
-        tr.className = m.goalMet
-          ? 'bg-emerald-50/45 hover:bg-emerald-100/45 transition-colors'
-          : 'hover:bg-slate-50/80 transition-colors';
-
-        let dayCellsHtml = '';
-        DAY_SLOTS.forEach((slot, sIdx) => {
-          const cell = (student.days && student.days[slot.key]) || { deb: 0, est: 0, ord: 0 };
-          const dayTitle = getDayHeaderDisplay(slot, sIdx);
-
-          ['deb', 'est', 'ord'].forEach((critKey, cIdx) => {
-            const cfg = CRITERIA_CONFIG[critKey];
-            const val = Number(cell[critKey]) || 0;
-            const pts = cfg.pts;
-            const text = val === 1 ? `+${pts}` : (val === -1 ? `−${pts}` : '0');
-            const style = getCriterionStyle(val, critKey);
-            const borderCls = cIdx === 2 ? 'border-r border-slate-200/80' : 'border-r border-slate-100';
-
-            dayCellsHtml += `
-              <td class="py-1 px-0.5 text-center ${borderCls} w-[44px] min-w-[44px]">
-                <button onclick="cycleDayCriterion('${student.id}', '${slot.key}', '${critKey}')"
-                        title="${dayTitle} · ${cfg.title}"
-                        class="habit-btn w-9 h-7 rounded-md border font-display font-bold text-[10px] leading-none inline-flex items-center justify-center cursor-pointer ${style}">
-                  ${text}
-                </button>
-              </td>
-            `;
-          });
-        });
-
-        tr.innerHTML = `
-          <td class="sticky left-0 z-10 bg-white/95 px-2 py-1.5 font-bold text-slate-800 border-r border-slate-200 shadow-[3px_0_6px_-2px_rgba(0,0,0,0.08)]">
-            <div class="flex items-center justify-between gap-1">
-              <div class="flex items-center gap-1 flex-wrap leading-tight">
-                <span class="text-[10px] font-extrabold text-slate-400">${idx + 1}.</span>
-                <span class="text-xs">${escapeHtml(displayName)}</span>
-                ${m.goalMet ? '<span class="text-[9px] px-1 py-0.2 rounded-full bg-emerald-500 text-white font-bold">130p</span>' : ''}
-              </div>
-              <span title="${lvl.label}" class="inline-flex items-center justify-center w-5 h-5 rounded-lg border text-xs shrink-0 ${lvl.badge}">
-                ${lvl.emoji}
-              </span>
-            </div>
-          </td>
-          ${dayCellsHtml}
-          <td class="py-1.5 px-1 text-center bg-amber-50/40 border-r border-amber-200">
-            <div class="inline-flex items-center justify-center gap-0.5">
-              <button onclick="changeExtraAdjust('${student.id}', -5)" title="Restar 5 a Extra / Racha"
-                      class="habit-btn w-5 h-5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-200 font-bold text-[10px] flex items-center justify-center cursor-pointer">
-                −5
-              </button>
-              <span class="min-w-[2.1rem] px-1 py-0.5 rounded-md font-display font-extrabold text-[11px] bg-white text-amber-900 border border-amber-200">
-                ${m.extraAdjust >= 0 ? '+' + m.extraAdjust : m.extraAdjust}
-              </span>
-              <button onclick="changeExtraAdjust('${student.id}', 5)" title="Sumar 5 a Extra / Racha"
-                      class="habit-btn w-5 h-5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-700 border border-emerald-200 font-bold text-[10px] flex items-center justify-center cursor-pointer">
-                +5
-              </button>
-            </div>
-          </td>
-          <td class="sticky right-0 z-10 py-1.5 px-1 text-center bg-indigo-50/95 border-l border-indigo-300 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.12)]">
-            <span class="inline-block min-w-[2.6rem] px-1.5 py-0.5 rounded-lg font-display font-extrabold text-[11px] border ${m.goalMet ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-indigo-950 border-indigo-300'}">
-              ${m.monthlyPoints}p
-            </span>
-          </td>
-          <td class="py-1.5 px-1 text-center">
-            <div class="inline-flex items-center gap-0.5">
-              <button onclick="openEditModal('${student.id}')" title="Editar nombre"
-                      class="p-1 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer">
-                <i class="fa-solid fa-pen text-[10px]"></i>
-              </button>
-              <button onclick="confirmDeleteStudent('${student.id}')" title="Eliminar alumno"
-                      class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
-                <i class="fa-solid fa-trash-can text-[10px]"></i>
-              </button>
-            </div>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderMonthlyView() {
-      const ranked = appState.students
-        .map(s => ({ student: s, m: getStudentMetrics(s) }))
-        .sort((a, b) => b.m.monthlyPoints - a.m.monthlyPoints || b.m.generalPoints - a.m.generalPoints || a.student.name.localeCompare(b.student.name, 'es'));
-
-      const podiumEl = document.getElementById('monthly-podium');
-      podiumEl.innerHTML = '';
-      const slots = [
-        { idx: 1, medal: '🥈', title: '2.º Puesto', order: 'order-2 md:order-1', h: 'md:min-h-[145px]', cls: 'bg-white/10 border-slate-300/40' },
-        { idx: 0, medal: '🥇', title: '1.er Puesto', order: 'order-1 md:order-2', h: 'md:min-h-[175px]', cls: 'bg-amber-400/20 border-amber-400 ring-2 ring-amber-400/40' },
-        { idx: 2, medal: '🥉', title: '3.er Puesto', order: 'order-3 md:order-3', h: 'md:min-h-[135px]', cls: 'bg-white/10 border-orange-400/40' }
-      ];
-
-      slots.forEach(slot => {
-        const item = ranked[slot.idx];
-        const card = document.createElement('div');
-        card.className = `${slot.order} ${slot.h} ${slot.cls} rounded-2xl border p-3.5 flex flex-col items-center justify-between text-center`;
-        if (item && item.m.monthlyPoints > 0) {
-          const lvl = getMonthlyLevel(item.m.monthlyPoints);
-          card.innerHTML = `
-            <div>
-              <div class="text-3xl mb-0.5">${slot.medal}</div>
-              <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold uppercase">${slot.title}</span>
-            </div>
-            <div class="my-1.5">
-              <div class="font-display text-lg font-bold text-white">${escapeHtml(formatDisplayName(item.student.name))}</div>
-              <div class="text-[11px] text-indigo-100">${lvl.emoji} ${lvl.label}</div>
-            </div>
-            <div class="font-display text-xl font-extrabold text-amber-300">${item.m.monthlyPoints} <span class="text-xs font-sans text-indigo-100">p</span></div>
-          `;
-        } else {
-          card.innerHTML = `
-            <div class="opacity-60">
-              <div class="text-2xl mb-0.5">${slot.medal}</div>
-              <span class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold">${slot.title}</span>
-            </div>
-            <div class="my-2 text-xs text-indigo-100 opacity-70">Puesto disponible</div>
-            <div class="font-display text-sm font-bold text-indigo-100 opacity-60">0 p</div>
-          `;
-        }
-        podiumEl.appendChild(card);
-      });
-
-      const tbody = document.getElementById('monthly-ranking-tbody');
-      tbody.innerHTML = '';
-      ranked.forEach((item, index) => {
-        const rank = index + 1;
-        const { student, m } = item;
-        const lvl = getMonthlyLevel(m.monthlyPoints);
-        const pctMax = Math.min(100, Math.round((m.monthlyPoints / MONTHLY_MAX) * 100));
-        const pctGoal = Math.min(100, Math.round((m.monthlyPoints / MONTHLY_GOAL) * 100));
-        let badge = `<span class="font-display font-bold text-slate-500">${rank}.º</span>`;
-        if (m.monthlyPoints > 0) {
-          if (rank === 1) badge = '<span class="text-lg">🥇</span>';
-          else if (rank === 2) badge = '<span class="text-lg">🥈</span>';
-          else if (rank === 3) badge = '<span class="text-lg">🥉</span>';
-        }
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50 transition-colors';
-        tr.innerHTML = `
-          <td class="py-2.5 px-3 text-center">${badge}</td>
-          <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(formatDisplayName(student.name))}</td>
-          <td class="py-2.5 px-3 text-center text-xs font-bold">
-            <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">Deb:${m.debPoints >= 0 ? '+' + m.debPoints : m.debPoints}p</span>
-            <span class="px-1.5 py-0.5 rounded ml-1 bg-sky-100 text-sky-800">Est:${m.estPoints >= 0 ? '+' + m.estPoints : m.estPoints}p</span>
-            <span class="px-1.5 py-0.5 rounded ml-1 bg-violet-100 text-violet-800">Ord:${m.ordPoints >= 0 ? '+' + m.ordPoints : m.ordPoints}p</span>
-          </td>
-          <td class="py-2.5 px-3">
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border ${lvl.badge}">
-              ${lvl.emoji} ${lvl.label}
-            </span>
-          </td>
-          <td class="py-2.5 px-3">
-            <div class="flex items-center gap-2">
-              <div class="relative flex-1 h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
-                <div class="h-full progress-fill ${lvl.bar}" style="width: ${pctMax}%"></div>
-              </div>
-              <span class="text-xs font-bold text-slate-600 w-10 text-right">${pctGoal}%</span>
-            </div>
-          </td>
-          <td class="py-2.5 px-4 text-right">
-            <span class="font-display font-extrabold text-base ${m.goalMet ? 'text-emerald-600' : 'text-slate-800'}">${m.monthlyPoints}</span>
-            <span class="text-xs text-slate-400 font-semibold">/ ${MONTHLY_GOAL}p mín.</span>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderGeneralView() {
-      const ranked = appState.students
-        .map(s => ({ student: s, m: getStudentMetrics(s) }))
-        .sort((a, b) => b.m.generalPoints - a.m.generalPoints || b.m.monthlyPoints - a.m.monthlyPoints || a.student.name.localeCompare(b.student.name, 'es'));
-
-      const podiumEl = document.getElementById('general-podium');
-      podiumEl.innerHTML = '';
-      const slots = [
-        { idx: 1, medal: '🥈', title: '2.º General', order: 'order-2 md:order-1', h: 'md:min-h-[145px]', cls: 'bg-white/10 border-slate-300/40' },
-        { idx: 0, medal: '👑', title: '1.º General', order: 'order-1 md:order-2', h: 'md:min-h-[175px]', cls: 'bg-purple-400/20 border-purple-400 ring-2 ring-purple-400/50' },
-        { idx: 2, medal: '🥉', title: '3.er General', order: 'order-3 md:order-3', h: 'md:min-h-[135px]', cls: 'bg-white/10 border-orange-400/40' }
-      ];
-
-      slots.forEach(slot => {
-        const item = ranked[slot.idx];
-        const card = document.createElement('div');
-        card.className = `${slot.order} ${slot.h} ${slot.cls} rounded-2xl border p-3.5 flex flex-col items-center justify-between text-center`;
-        if (item && item.m.generalPoints > 0) {
-          const league = getGeneralLeague(item.m.generalPoints);
-          card.innerHTML = `
-            <div>
-              <div class="text-3xl mb-0.5">${slot.medal}</div>
-              <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold uppercase">${slot.title}</span>
-            </div>
-            <div class="my-1.5">
-              <div class="font-display text-lg font-bold text-white">${escapeHtml(formatDisplayName(item.student.name))}</div>
-              <div class="text-[11px] text-purple-200">${league.emoji} ${league.label}</div>
-            </div>
-            <div class="font-display text-xl font-extrabold text-amber-300">${item.m.generalPoints} <span class="text-xs font-sans text-purple-200">p</span></div>
-          `;
-        } else {
-          card.innerHTML = `
-            <div class="opacity-60">
-              <div class="text-2xl mb-0.5">${slot.medal}</div>
-              <span class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold">${slot.title}</span>
-            </div>
-            <div class="my-2 text-xs text-purple-200 opacity-70">Puesto disponible</div>
-            <div class="font-display text-sm font-bold text-purple-200 opacity-60">0 p</div>
-          `;
-        }
-        podiumEl.appendChild(card);
-      });
-
-      const tbody = document.getElementById('general-ranking-tbody');
-      tbody.innerHTML = '';
-      ranked.forEach((item, index) => {
-        const rank = index + 1;
-        const { student, m } = item;
-        const league = getGeneralLeague(m.generalPoints);
-        let badge = `<span class="font-display font-bold text-slate-500">${rank}.º</span>`;
-        if (m.generalPoints > 0) {
-          if (rank === 1) badge = '<span class="text-lg">👑</span>';
-          else if (rank === 2) badge = '<span class="text-lg">🥈</span>';
-          else if (rank === 3) badge = '<span class="text-lg">🥉</span>';
-        }
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50 transition-colors';
-        tr.innerHTML = `
-          <td class="py-2.5 px-3 text-center">${badge}</td>
-          <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(formatDisplayName(student.name))}</td>
-          <td class="py-2.5 px-3">
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border ${league.badge}">
-              ${league.emoji} ${league.label}
-            </span>
-          </td>
-          <td class="py-2.5 px-3 text-center font-semibold text-slate-500">${student.pastGeneralPoints || 0} p</td>
-          <td class="py-2.5 px-3 text-center font-semibold text-emerald-600">+${m.monthlyPoints} p</td>
-          <td class="py-2.5 px-4 text-right">
-            <span class="font-display font-extrabold text-base text-purple-700">${m.generalPoints}</span>
-            <span class="text-xs text-slate-400 font-semibold">p</span>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function openConfirmModal({ title, desc, confirmText, confirmCls, onConfirm }) {
-      document.getElementById('modal-title').textContent = title;
-      document.getElementById('modal-desc').textContent = desc;
-      const btn = document.getElementById('modal-confirm-btn');
-      btn.textContent = confirmText;
-      btn.className = `px-3.5 py-2 rounded-xl text-white text-xs font-bold shadow-2xs cursor-pointer ${confirmCls}`;
-      confirmCallback = onConfirm;
-      const modal = document.getElementById('confirm-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeConfirmModal() {
-      const modal = document.getElementById('confirm-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      confirmCallback = null;
-    }
-
-    document.getElementById('modal-confirm-btn').addEventListener('click', () => {
-      if (confirmCallback) confirmCallback();
-      closeConfirmModal();
-    });
-
-    function confirmNextWeek() {
-      const nextWk = (Number(appState.currentWeek) || 1) + 1;
-      openConfirmModal({
-        title: `¿Pasar a la Semana ${nextWk} (L–V)?`,
-        desc: 'Los puntos de esta semana se sumarán al acumulado general y las casillas de lunes a viernes volverán a 0.',
-        confirmText: 'Sí, nueva semana',
-        confirmCls: 'bg-indigo-600 hover:bg-indigo-700',
-        onConfirm: () => {
-          appState.students.forEach(s => {
-            const m = getStudentMetrics(s);
-            s.pastGeneralPoints = m.generalPoints;
-            s.days = createEmptyDays();
-            s.extraAdjust = 0;
-          });
-          appState.currentWeek = nextWk;
-          if (appState.selectedWeekRange) {
-            const ranges = getMonthWeekRanges(appState.selectedWeekRange.year, appState.selectedWeekRange.monthIndex);
-            const match = ranges.find(r => r.weekNumber === nextWk);
-            appState.selectedWeekRange = match || null;
+    function switchTab(tabName) {
+      const tabs = ["daily", "monthly", "general"];
+      tabs.forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-${t}`);
+        if (view) view.classList.toggle("hidden", t !== tabName);
+        if (btn) {
+          if (t === tabName) {
+            btn.className = "py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-indigo-600 text-white shadow-2xs";
+          } else {
+            btn.className = "py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80";
           }
-          saveState();
-          renderAll();
-          showToast(`Semana ${nextWk} iniciada (L–V a 0)`, 'positive');
         }
       });
+      renderAll();
     }
 
-    function confirmCloseMonth() {
-      openConfirmModal({
-        title: '¿Cerrar mes en 4t?',
-        desc: 'Los puntos actuales se sumarán a la Clasificación General, volverás a la Semana 1 y las casillas de lunes a viernes quedarán a 0.',
-        confirmText: 'Sí, nuevo mes',
-        confirmCls: 'bg-amber-500 hover:bg-amber-600',
-        onConfirm: () => {
-          appState.students.forEach(s => {
-            const m = getStudentMetrics(s);
-            s.pastGeneralPoints = m.generalPoints;
-            s.days = createEmptyDays();
-            s.extraAdjust = 0;
-          });
-          appState.currentWeek = 1;
-          appState.selectedWeekRange = null;
-          saveState();
-          renderAll();
-          showToast('Nuevo mes iniciado en 4t', 'positive');
-        }
-      });
-    }
-
-    function confirmResetAll() {
-      openConfirmModal({
-        title: '¿Reiniciar todo en 4t?',
-        desc: 'Se pondrán a 0 los puntos actuales, los acumulados generales de 4t y volverá a la Semana 1.',
-        confirmText: 'Sí, poner a 0',
-        confirmCls: 'bg-rose-600 hover:bg-rose-700',
-        onConfirm: () => {
-          appState.students.forEach(s => {
-            s.pastGeneralPoints = 0;
-            s.days = createEmptyDays();
-            s.extraAdjust = 0;
-          });
-          appState.currentWeek = 1;
-          appState.selectedWeekRange = null;
-          saveState();
-          renderAll();
-          showToast('Marcadores reiniciados a 0 en 4t', 'info');
-        }
-      });
+    // --- Gestión de alumnos y modales ---
+    function handleQuickAdd() {
+      const inp = document.getElementById("quick-name-input");
+      if (!inp) return;
+      const raw = inp.value.trim();
+      if (!raw) return;
+      appState.students.push(createStudent(raw, appState.students.length));
+      inp.value = "";
+      saveState();
+      renderAll();
+      showToast(`Añadido: ${raw}`);
     }
 
     function openAddModal() {
-      document.getElementById('bulk-names-textarea').value = '';
-      const modal = document.getElementById('add-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      setTimeout(() => document.getElementById('bulk-names-textarea').focus(), 50);
+      const modal = document.getElementById("add-modal");
+      const ta = document.getElementById("bulk-names-textarea");
+      if (ta) ta.value = "";
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
     }
 
     function closeAddModal() {
-      const modal = document.getElementById('add-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      const modal = document.getElementById("add-modal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
     }
 
     function handleBulkAdd() {
-      const raw = document.getElementById('bulk-names-textarea').value;
-      const sortAlpha = document.getElementById('sort-alpha-checkbox').checked;
-      const names = raw.split(/[\n,]+/).map(n => n.trim()).filter(Boolean);
-      if (!names.length) {
-        showToast('Escribe al menos un nombre', 'negative');
-        return;
-      }
-      names.forEach((n, i) => appState.students.push(createStudent(n, i)));
-      if (sortAlpha) {
-        appState.students.sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
+      const ta = document.getElementById("bulk-names-textarea");
+      const sortChk = document.getElementById("sort-alpha-checkbox");
+      if (!ta) return;
+      const lines = ta.value
+        .split(/[\n,]+/)
+        .map(n => n.trim())
+        .filter(Boolean);
+      if (lines.length === 0) return;
+
+      lines.forEach((name, idx) => {
+        appState.students.push(createStudent(name, appState.students.length + idx));
+      });
+      if (sortChk && sortChk.checked) {
+        appState.students.sort((a, b) => a.name.localeCompare(b.name, "es"));
       }
       saveState();
-      renderAll();
       closeAddModal();
-      showToast(`Añadido(s) ${names.length} alumno(s) a 4t`, 'positive');
-    }
-
-    function handleQuickAdd() {
-      const input = document.getElementById('quick-name-input');
-      const name = input.value.trim();
-      if (!name) return;
-      appState.students.push(createStudent(name));
-      input.value = '';
-      saveState();
       renderAll();
-      showToast(`${name} añadido a 4t`, 'positive');
+      showToast(`${lines.length} alumno(s) guardado(s)`);
     }
 
-    function openEditModal(id) {
-      const s = appState.students.find(x => x.id === id);
-      if (!s) return;
-      document.getElementById('edit-student-id').value = id;
-      document.getElementById('edit-student-input').value = s.name;
-      const modal = document.getElementById('edit-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      setTimeout(() => document.getElementById('edit-student-input').focus(), 50);
+    function openEditModal(studentId) {
+      const st = appState.students.find(s => s.id === studentId);
+      if (!st) return;
+      const hid = document.getElementById("edit-student-id");
+      const inp = document.getElementById("edit-student-input");
+      const modal = document.getElementById("edit-modal");
+      if (hid) hid.value = st.id;
+      if (inp) inp.value = st.name;
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
     }
 
     function closeEditModal() {
-      const modal = document.getElementById('edit-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      const modal = document.getElementById("edit-modal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
     }
 
     function saveEditStudent() {
-      const id = document.getElementById('edit-student-id').value;
-      const newName = document.getElementById('edit-student-input').value.trim();
+      const hid = document.getElementById("edit-student-id");
+      const inp = document.getElementById("edit-student-input");
+      if (!hid || !inp) return;
+      const newName = inp.value.trim();
       if (!newName) return;
-      const s = appState.students.find(x => x.id === id);
-      if (s) {
-        s.name = newName;
+      const st = appState.students.find(s => s.id === hid.value);
+      if (st) {
+        st.name = newName;
         saveState();
         renderAll();
-        showToast('Nombre actualizado', 'info');
+        showToast("Nombre actualizado");
       }
       closeEditModal();
     }
 
-    function confirmDeleteStudent(id) {
-      const s = appState.students.find(x => x.id === id);
-      if (!s) return;
-      openConfirmModal({
-        title: `¿Eliminar a ${s.name}?`,
-        desc: 'Se eliminará este alumno y sus puntos de 4t.',
-        confirmText: 'Eliminar',
-        confirmCls: 'bg-rose-600 hover:bg-rose-700',
-        onConfirm: () => {
-          appState.students = appState.students.filter(x => x.id !== id);
+    function openConfirmModal(title, desc, onConfirm) {
+      pendingConfirmAction = onConfirm;
+      const tEl = document.getElementById("modal-title");
+      const dEl = document.getElementById("modal-desc");
+      const btn = document.getElementById("modal-confirm-btn");
+      const modal = document.getElementById("confirm-modal");
+      if (tEl) tEl.textContent = title;
+      if (dEl) dEl.textContent = desc;
+      if (btn) {
+        btn.onclick = function () {
+          const fn = pendingConfirmAction;
+          closeConfirmModal();
+          if (typeof fn === "function") fn();
+        };
+      }
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmAction = null;
+      const modal = document.getElementById("confirm-modal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function confirmDeleteStudent(studentId) {
+      const st = appState.students.find(s => s.id === studentId);
+      if (!st) return;
+      openConfirmModal(
+        "Eliminar alumno",
+        `¿Quieres eliminar a ${st.name} de Liga 4t?`,
+        () => {
+          appState.students = appState.students.filter(s => s.id !== studentId);
           saveState();
           renderAll();
-          showToast(`${s.name} eliminado`, 'info');
+          showToast(`${st.name} eliminado`);
         }
-      });
+      );
+    }
+
+    function confirmNextWeek() {
+      openConfirmModal(
+        "Nueva semana (L–V)",
+        "Se guardará esta semana en el historial y se pondrán a cero las casillas de lunes a viernes para empezar la nueva semana. El acumulado del mes se conserva.",
+        () => {
+          snapshotCurrentWeekToHistory();
+          appState.students.forEach(st => {
+            syncStudentMonthBucket(st);
+            st.days = cloneDaysMap(null);
+            st.extraAdjust = 0;
+          });
+          appState.currentWeek = (Number(appState.currentWeek) || 1) + 1;
+          appState.selectedWeekRange = null;
+          appState.blockLabel = `Semana ${appState.currentWeek} (L–V)`;
+          const blkInp = document.getElementById("block-label-input");
+          if (blkInp) blkInp.value = appState.blockLabel;
+          saveState();
+          renderAll();
+          showToast(`Iniciada Semana ${appState.currentWeek}`);
+        }
+      );
+    }
+
+    function confirmCloseMonth() {
+      openConfirmModal(
+        "Nuevo mes / Cerrar mes",
+        "Los puntos del mes actual se sumarán a la Clasificación General y se reiniciará el contador mensual y semanal para empezar el mes nuevo.",
+        () => {
+          snapshotCurrentWeekToHistory();
+          appState.students.forEach(st => {
+            const mStats = syncStudentMonthBucket(st);
+            st.pastGeneralPoints = (Number(st.pastGeneralPoints) || 0) + (Number(mStats.monthlyPoints) || 0);
+            st.days = cloneDaysMap(null);
+            st.extraAdjust = 0;
+            appState.monthlyAccum[st.id] = {
+              priorWeeksTotal: 0,
+              priorDeb: 0,
+              priorEst: 0,
+              priorOrd: 0,
+              priorExtra: 0,
+              weeksMap: {}
+            };
+          });
+          appState.currentWeek = 1;
+          appState.selectedWeekRange = null;
+          saveState();
+          renderAll();
+          showToast("Mes cerrado y sumado a Clasificación General");
+        }
+      );
+    }
+
+    function confirmResetAll() {
+      openConfirmModal(
+        "Reiniciar todo",
+        "Se pondrán a cero los puntos semanales, mensuales y generales de la clase (se conservan los nombres de los alumnos).",
+        () => {
+          appState.students.forEach(st => {
+            st.days = cloneDaysMap(null);
+            st.extraAdjust = 0;
+            st.pastGeneralPoints = 0;
+            appState.monthlyAccum[st.id] = {
+              priorWeeksTotal: 0,
+              priorDeb: 0,
+              priorEst: 0,
+              priorOrd: 0,
+              priorExtra: 0,
+              weeksMap: {}
+            };
+          });
+          appState.weeksHistory = {};
+          appState.currentWeek = 1;
+          appState.selectedWeekRange = null;
+          saveState();
+          renderAll();
+          showToast("Puntuaciones reiniciadas");
+        }
+      );
     }
 
     function exportCSV() {
-      let csv = '\uFEFF';
-      csv += 'Grupo;Bloque;Alumno/a;Deberes;Estudio;Orden y limpieza;Extra / Racha;Total Mes;Total General\n';
-      appState.students.forEach(s => {
-        const m = getStudentMetrics(s);
-        csv += [
-          '"4t"',
-          `"${String(appState.blockLabel || '').replace(/"/g, '""')}"`,
-          `"${s.name.replace(/"/g, '""')}"`,
-          m.debPoints,
-          m.estPoints,
-          m.ordPoints,
-          m.extraAdjust,
-          m.monthlyPoints,
-          m.generalPoints
-        ].join(';') + '\n';
+      const headers = ["Alumno", "Total Semana", "Total Mes", "Total General", "Deb Mes", "Est Mes", "Ord Mes", "Extra Semana"];
+      const rows = (appState.students || []).map(st => {
+        const s = getStudentStats(st);
+        return [
+          `"${String(st.name || "").replace(/"/g, '""')}"`,
+          s.weekTotal,
+          s.monthlyPoints,
+          s.generalPoints,
+          s.debPoints,
+          s.estPoints,
+          s.ordPoints,
+          s.extraAdjust
+        ].join(";");
       });
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const csvContent = "\uFEFF" + [headers.join(";"), ...rows].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
+      const a = document.createElement("a");
       a.href = url;
-      a.download = 'liga_4t_lv.csv';
+      a.download = `liga_4t_semana_${appState.currentWeek}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('CSV descargado', 'positive');
+      showToast("CSV descargado");
     }
 
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const toast = document.createElement('div');
-      const cls = type === 'positive'
-        ? 'bg-emerald-600 text-white'
-        : (type === 'negative' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-white');
-      toast.className = `${cls} px-3.5 py-2 rounded-xl shadow-lg text-xs font-bold animate-pop pointer-events-auto`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => toast.remove(), 260);
-      }, 2400);
+    // --- Guardado y carga local + nube ---
+    function saveState() {
+      try {
+        appState.updatedAt = Date.now();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+      if (typeof window.scheduleCloudPush === "function") {
+        window.scheduleCloudPush();
+      }
     }
 
-    window.onload = function () {
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            appState = Object.assign({}, appState, parsed, {
+              weeksHistory: Object.assign({}, parsed.weeksHistory || {}),
+              monthlyAccum: Object.assign({}, parsed.monthlyAccum || {})
+            });
+            appState.currentWeek = Number(appState.currentWeek) || 1;
+            appState.students = Array.isArray(parsed.students)
+              ? parsed.students.map((s, i) => normalizeStudentRecord(s, i)).filter(s => s.name.length > 0)
+              : [];
+          }
+        }
+      } catch (e) {}
+
+      if (!Array.isArray(appState.students) || appState.students.length === 0) {
+        appState.students = DEFAULT_CLASS_NAMES.map((n, idx) => createStudent(n, idx));
+      }
+
+      const blkInp = document.getElementById("block-label-input");
+      if (blkInp && appState.blockLabel) {
+        blkInp.value = appState.blockLabel;
+      }
+      updatePrivacyButton();
+      renderLogo();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
       loadState();
-      const blockInput = document.getElementById('block-label-input');
-      if (blockInput) {
-        blockInput.value = appState.blockLabel || 'Semana actual 4t (L–V)';
-        blockInput.addEventListener('change', (e) => {
-          appState.blockLabel = e.target.value.trim() || 'Semana actual 4t (L–V)';
+      renderAll();
+
+      const blkInp = document.getElementById("block-label-input");
+      if (blkInp) {
+        blkInp.addEventListener("input", () => {
+          appState.blockLabel = blkInp.value;
           saveState();
         });
       }
-      renderLogo();
-      updatePrivacyButton();
-      switchTab(appState.currentTab || 'daily');
 
-      if (typeof pullCloudStateNow === 'function') {
-        pullCloudStateNow();
-        setInterval(pullCloudStateNow, 5000);
+      if (typeof window.startCloudSync === "function") {
+        window.startCloudSync();
       }
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && typeof pullCloudStateNow === 'function') {
-          pullCloudStateNow();
-        }
-      });
-    };
+    });
   </script>
 </body>
 </html>
