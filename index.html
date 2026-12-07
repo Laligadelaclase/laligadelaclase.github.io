@@ -1024,7 +1024,7 @@
               weekLabel: typeof data.weekLabel === "string" && data.weekLabel.trim()
                 ? data.weekLabel.trim()
                 : currentWeekLabel,
-              weekDates: Array.isArray(data.weekDates) && source.weekDates?.length === 5
+              weekDates: Array.isArray(data.weekDates) && data.weekDates.length === 5
                 ? normalizeWeekDates(data.weekDates)
                 : normalizeWeekDates(currentWeekDates)
             };
