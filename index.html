@@ -646,15 +646,15 @@
   </div>
 
   <script>
-    const APP_VERSION = "2026.12.08.9";
+    const APP_VERSION = "2026.12.08.11";
     const VERSION_STORAGE_KEY = "liga_4t_app_version";
-    const RESET_ZERO_MARKER_KEY = "liga_4t_reset_zero_2026_12_08_9";
+    const RESET_ZERO_MARKER_KEY = "liga_4t_reset_zero_2026_12_08_11";
     const STORAGE_KEY = "liga_4t_state_v1";
     const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
     const PUBLIC_COLLECTION_NAME = "liga_4t_public";
     const PUBLIC_DOC_ID = "grupo_4t_current";
     const FIREBASE_CONFIG = {
-       apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
+     apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
   authDomain: "la-classe-de-4t.firebaseapp.com",
   databaseURL: "https://la-classe-de-4t-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "la-classe-de-4t",
@@ -718,7 +718,8 @@
     let initialRemoteSyncPromise = null;
     let resolveInitialRemoteSync = null;
     let hasLocalUserMutation = false;
-    let syncChannel = null;
+    let lastLocalMutationAt = 0;
+    let syncChannel = (typeof BroadcastChannel !== "undefined") ? new BroadcastChannel("liga_4t_sync_channel") : null;
     let audioCtx = null;
     let activeDeviceTab = "daily";
     const DEVICE_TAB_STORAGE_KEY = "liga_4t_active_tab_v1";
@@ -814,9 +815,9 @@
         DAYS_LV.forEach((day) => {
           const dSrc = (st && st.days && st.days[day]) || {};
           safeDays[day] = {
-            deb: Number(dSrc.deb) || 0,
-            est: Number(dSrc.est) || 0,
-            ord: Number(dSrc.ord) || 0
+            deb: normalizeCriterionValue("deb", dSrc.deb),
+            est: normalizeCriterionValue("est", dSrc.est),
+            ord: normalizeCriterionValue("ord", dSrc.ord)
           };
         });
         return {
@@ -843,8 +844,20 @@
       }));
       weeksDataStore = {};
       lastUpdatedAt = Math.max(Date.now(), lastUpdatedAt + 1);
+      lastLocalMutationAt = lastUpdatedAt;
       lastRemoteSerialize = "";
-      syncActiveWeekBucketFromStudents();
+      if (currentWeekKey) {
+        weeksDataStore[currentWeekKey] = {
+          monthKey: currentWeekMonthKey,
+          studentsById: {}
+        };
+        state.students.forEach((st) => {
+          weeksDataStore[currentWeekKey].studentsById[st.id] = {
+            days: createEmptyWeekDays(),
+            extra: 0
+          };
+        });
+      }
     }
 
     // Comprueba si un conjunto de alumnos o semanas tiene alguna puntuación distinta de 0
@@ -1142,7 +1155,7 @@
       return { deb, est, ord, extra, total };
     }
 
-    // Suma todos los puntos de todas las semanas registradas + los meses anteriores cerrados
+    // Suma todos los puntos de todas las semanas registradas + los meses anteriores cerrados (independiente del mes actual)
     function getAllWeeksTotalPoints(studentId) {
       syncActiveWeekBucketFromStudents();
       let weeksSum = 0;
@@ -1162,9 +1175,10 @@
       return prevMonths + weeksSum;
     }
 
+    // Carga los datos independientes de cada semana (si la semana aún no tiene registro, empieza limpia en 0)
     function loadStudentsForWeek(weekKey) {
       const targetKey = weekKey || currentWeekKey;
-      if (!weeksDataStore[targetKey]) {
+      if (!weeksDataStore[targetKey] || typeof weeksDataStore[targetKey] !== "object") {
         weeksDataStore[targetKey] = {
           monthKey: currentWeekMonthKey,
           studentsById: {}
@@ -1172,49 +1186,52 @@
       }
       const weekBucket = weeksDataStore[targetKey].studentsById || {};
       state.students = state.students.map((st) => {
-        const savedForWeek = weekBucket[st.id];
+        const savedForWeek = weekBucket[st.id] || {};
         const safeDays = createEmptyWeekDays();
         DAYS_LV.forEach((day) => {
-          const dSrc = (savedForWeek && savedForWeek.days && savedForWeek.days[day]) || {};
+          const dSrc = (savedForWeek.days && savedForWeek.days[day]) || {};
           safeDays[day] = {
-            deb: Number(dSrc.deb) || 0,
-            est: Number(dSrc.est) || 0,
-            ord: Number(dSrc.ord) || 0
+            deb: normalizeCriterionValue("deb", dSrc.deb),
+            est: normalizeCriterionValue("est", dSrc.est),
+            ord: normalizeCriterionValue("ord", dSrc.ord)
           };
         });
         return {
           ...st,
           days: safeDays,
-          extra: savedForWeek ? (Number(savedForWeek.extra) || 0) : 0
+          extra: Number(savedForWeek.extra) || 0
         };
       });
     }
 
+    // Vuelca la puntuación activa de cada alumno únicamente a su semana correspondiente sin tocar otras semanas
     function syncActiveWeekBucketFromStudents() {
-      if (!weeksDataStore[currentWeekKey]) {
+      if (!currentWeekKey) return;
+      if (!weeksDataStore[currentWeekKey] || typeof weeksDataStore[currentWeekKey] !== "object") {
         weeksDataStore[currentWeekKey] = {
           monthKey: currentWeekMonthKey,
           studentsById: {}
         };
       }
       weeksDataStore[currentWeekKey].monthKey = currentWeekMonthKey;
-      const bucket = {};
+      const nextBucket = {};
+
       state.students.forEach((st) => {
         const safeDays = createEmptyWeekDays();
         DAYS_LV.forEach((day) => {
           const dSrc = (st.days && st.days[day]) || {};
           safeDays[day] = {
-            deb: Number(dSrc.deb) || 0,
-            est: Number(dSrc.est) || 0,
-            ord: Number(dSrc.ord) || 0
+            deb: normalizeCriterionValue("deb", dSrc.deb),
+            est: normalizeCriterionValue("est", dSrc.est),
+            ord: normalizeCriterionValue("ord", dSrc.ord)
           };
         });
-        bucket[st.id] = {
+        nextBucket[st.id] = {
           days: safeDays,
           extra: Number(st.extra) || 0
         };
       });
-      weeksDataStore[currentWeekKey].studentsById = bucket;
+      weeksDataStore[currentWeekKey].studentsById = nextBucket;
     }
 
     function normalizeWeekDates(rawDates) {
@@ -1267,6 +1284,7 @@
 
     function applyStateSnapshot(source) {
       if (!source || typeof source !== "object") return;
+      syncActiveWeekBucketFromStudents();
       const baseStudents = Array.isArray(source.students)
         ? normalizeStudentsList(source.students)
         : normalizeStudentsList(state.students);
@@ -1289,9 +1307,14 @@
         : buildWeekKey(currentWeekLabel, currentWeekDates, currentWeekMonthKey);
       currentWeekKey = computedKey;
 
-      weeksDataStore = normalizeWeeksData(source.weeksData, baseStudents, currentWeekKey, currentWeekMonthKey);
+      const normalizedIncomingWeeks = normalizeWeeksData(source.weeksData, baseStudents, currentWeekKey, currentWeekMonthKey);
+      weeksDataStore = {
+        ...normalizedIncomingWeeks
+      };
+
       state.students = baseStudents;
       loadStudentsForWeek(currentWeekKey);
+      syncActiveWeekBucketFromStudents();
 
       if (Number(source.updatedAt) > lastUpdatedAt) {
         lastUpdatedAt = Number(source.updatedAt);
@@ -1409,6 +1432,7 @@
       if (!isApplyingRemoteSnapshot) {
         hasLocalUserMutation = true;
         lastUpdatedAt = Math.max(Date.now(), lastUpdatedAt + 1);
+        lastLocalMutationAt = lastUpdatedAt;
       }
 
       const localWithMeta = {
@@ -1419,6 +1443,7 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(localWithMeta));
         localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
+        localStorage.setItem(RESET_ZERO_MARKER_KEY, "done");
       } catch (err) {
         console.error("Error guardando el estado local:", err);
       }
@@ -1439,6 +1464,9 @@
     function applyIncomingSyncPayload(source) {
       if (!source || typeof source !== "object" || !Array.isArray(source.students)) return;
       const incomingTs = Number(source.updatedAt) || 0;
+      if (hasLocalUserMutation && (Date.now() - lastLocalMutationAt) < 4000) {
+        return;
+      }
       if (incomingTs > 0 && lastUpdatedAt > 0 && incomingTs < lastUpdatedAt) {
         return;
       }
@@ -1449,17 +1477,47 @@
       const fallbackDates = Array.isArray(source.weekDates) && source.weekDates.length === 5
         ? normalizeWeekDates(source.weekDates)
         : normalizeWeekDates(currentWeekDates);
+      const fallbackMonth = (typeof source.weekMonthKey === "string" && /^\d{4}-\d{2}$/.test(source.weekMonthKey))
+        ? source.weekMonthKey
+        : inferMonthKeyFromWeekKey(source.weekKey, currentWeekMonthKey);
       const fallbackKey = (typeof source.weekKey === "string" && source.weekKey.trim())
         ? source.weekKey.trim()
-        : buildWeekKey(fallbackLabel, fallbackDates);
+        : buildWeekKey(fallbackLabel, fallbackDates, fallbackMonth);
+
+      const mergedWeeksRaw = {
+        ...weeksDataStore,
+        ...(source.weeksData && typeof source.weeksData === "object" ? source.weeksData : {})
+      };
+      const normalizedStudents = normalizeStudentsList(source.students);
+      const normalizedWeeks = normalizeWeeksData(mergedWeeksRaw, normalizedStudents, fallbackKey, fallbackMonth);
+      const activeBucket = normalizedWeeks[currentWeekKey]?.studentsById || {};
+      const mergedStudents = normalizedStudents.map((st) => {
+        const saved = activeBucket[st.id];
+        if (!saved) return st;
+        const safeDays = createEmptyWeekDays();
+        DAYS_LV.forEach((day) => {
+          const dSrc = saved.days?.[day] || {};
+          safeDays[day] = {
+            deb: normalizeCriterionValue("deb", dSrc.deb),
+            est: normalizeCriterionValue("est", dSrc.est),
+            ord: normalizeCriterionValue("ord", dSrc.ord)
+          };
+        });
+        return {
+          ...st,
+          days: safeDays,
+          extra: Number(saved.extra) || 0
+        };
+      });
 
       const normalizedSnapshot = {
         appVersion: APP_VERSION,
-        students: normalizeStudentsList(source.students),
+        students: mergedStudents,
         weekLabel: fallbackLabel,
         weekDates: fallbackDates,
+        weekMonthKey: fallbackMonth,
         weekKey: fallbackKey,
-        weeksData: normalizeWeeksData(source.weeksData, normalizeStudentsList(source.students), fallbackKey)
+        weeksData: normalizedWeeks
       };
 
       const incomingSerialized = JSON.stringify(normalizedSnapshot);
@@ -1655,24 +1713,17 @@
 
             // Si este dispositivo acaba de ejecutar el reinicio a 0 de esta versión y el documento remoto es anterior o tiene puntos viejos, empujamos el 0p limpio
             const remoteTs = Number(data.updatedAt) || 0;
-            if (hasLocalUserMutation && remoteTs > 0 && lastUpdatedAt > 0 && remoteTs < lastUpdatedAt) {
+            const localZeroDone = localStorage.getItem(RESET_ZERO_MARKER_KEY) === "done";
+            if (localZeroDone && !hasLocalUserMutation && lastUpdatedAt === 0 && hasAnyNonZeroPoints(data.students, data.weeksData)) {
+              resetAllScoresToZero();
               pushCurrentStateToCloud(true);
               return;
             }
-            if (!hasLocalUserMutation && hasAnyNonZeroPoints(data.students, data.weeksData)) {
-              resetAllScoresToZero();
-              hasLocalUserMutation = true;
-              lastUpdatedAt = Math.max(Date.now(), remoteTs + 1, lastUpdatedAt + 1);
-              try {
-                localStorage.setItem(RESET_ZERO_MARKER_KEY, "done");
-                localStorage.setItem(STORAGE_KEY, JSON.stringify({
-                  ...getComparableStatePayload(),
-                  updatedAt: lastUpdatedAt
-                }));
-              } catch (e) {
-                console.error("Error guardando reinicio a 0p:", e);
-              }
-              renderAllViews();
+            if (hasLocalUserMutation && (Date.now() - lastLocalMutationAt) < 4000) {
+              pushCurrentStateToCloud(true);
+              return;
+            }
+            if (hasLocalUserMutation && remoteTs > 0 && lastUpdatedAt > 0 && remoteTs < lastUpdatedAt) {
               pushCurrentStateToCloud(true);
               return;
             }
@@ -1686,17 +1737,47 @@
             const remoteDates = Array.isArray(data.weekDates) && data.weekDates.length === 5
               ? normalizeWeekDates(data.weekDates)
               : normalizeWeekDates(currentWeekDates);
+            const remoteMonth = (typeof data.weekMonthKey === "string" && /^\d{4}-\d{2}$/.test(data.weekMonthKey))
+              ? data.weekMonthKey
+              : inferMonthKeyFromWeekKey(data.weekKey, currentWeekMonthKey);
             const remoteKey = (typeof data.weekKey === "string" && data.weekKey.trim())
               ? data.weekKey.trim()
-              : buildWeekKey(remoteLabel, remoteDates);
+              : buildWeekKey(remoteLabel, remoteDates, remoteMonth);
+
+            const mergedWeeks = {
+              ...weeksDataStore,
+              ...(data.weeksData && typeof data.weeksData === "object" ? data.weeksData : {})
+            };
+            const normalizedStudents = normalizeStudentsList(data.students);
+            const normalizedWeeksData = normalizeWeeksData(mergedWeeks, normalizedStudents, remoteKey, remoteMonth);
+            const currentWeekBucket = normalizedWeeksData[currentWeekKey]?.studentsById || {};
+            const mergedStudents = normalizedStudents.map((st) => {
+              const saved = currentWeekBucket[st.id];
+              if (!saved) return st;
+              const safeDays = createEmptyWeekDays();
+              DAYS_LV.forEach((day) => {
+                const dSrc = saved.days?.[day] || {};
+                safeDays[day] = {
+                  deb: normalizeCriterionValue("deb", dSrc.deb),
+                  est: normalizeCriterionValue("est", dSrc.est),
+                  ord: normalizeCriterionValue("ord", dSrc.ord)
+                };
+              });
+              return {
+                ...st,
+                days: safeDays,
+                extra: Number(saved.extra) || 0
+              };
+            });
 
             const normalizedSnapshot = {
               appVersion: APP_VERSION,
-              students: normalizeStudentsList(data.students),
+              students: mergedStudents,
               weekLabel: remoteLabel,
               weekDates: remoteDates,
+              weekMonthKey: remoteMonth,
               weekKey: remoteKey,
-              weeksData: normalizeWeeksData(data.weeksData, normalizeStudentsList(data.students), remoteKey)
+              weeksData: normalizedWeeksData
             };
 
             const remoteSerialized = JSON.stringify(normalizedSnapshot);
@@ -1891,6 +1972,15 @@
     }
 
     function switchTab(tabName) {
+      syncActiveWeekBucketFromStudents();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          ...getComparableStatePayload(),
+          updatedAt: lastUpdatedAt || Date.now()
+        }));
+      } catch (err) {
+        console.error("Error preservando puntuaciones al cambiar de pestaña:", err);
+      }
       const validTabs = ["daily", "monthly", "general"];
       const targetTab = validTabs.includes(tabName) ? tabName : "daily";
       isSwitchingDeviceTab = true;
@@ -2017,13 +2107,21 @@
       const crit = CRITERIA.find((c) => c.key === critKey);
       if (!student || !crit) return;
 
-      const currentVal = Number(student.days[day]?.[critKey]) || 0;
+      if (!student.days || typeof student.days !== "object") {
+        student.days = createEmptyWeekDays();
+      }
+      if (!student.days[day] || typeof student.days[day] !== "object") {
+        student.days[day] = { deb: 0, est: 0, ord: 0 };
+      }
+
+      const currentVal = normalizeCriterionValue(crit.key, student.days[day][critKey]);
       let nextVal = 0;
       if (currentVal === 0) nextVal = crit.pos;
       else if (currentVal > 0) nextVal = crit.neg;
       else nextVal = 0;
 
       student.days[day][critKey] = nextVal;
+      syncActiveWeekBucketFromStudents();
       if (nextVal > 0) playScoreSound("positive");
       else if (nextVal < 0) playScoreSound("negative");
       else playScoreSound("neutral");
@@ -2037,6 +2135,7 @@
       const student = state.students.find((s) => s.id === studentId);
       if (!student) return;
       student.extra = (Number(student.extra) || 0) + numericDelta;
+      syncActiveWeekBucketFromStudents();
       if (numericDelta > 0) playScoreSound("positive");
       else if (numericDelta < 0) playScoreSound("negative");
       else playScoreSound("neutral");
@@ -2225,7 +2324,7 @@
           const monthBreakdown = getMonthPointsBreakdown(st.id, currentWeekMonthKey);
           const generalTotal = getAllWeeksTotalPoints(st.id);
           const currentMonth = monthBreakdown.total;
-          const prev = Math.max(0, generalTotal - currentMonth);
+          const prev = generalTotal - currentMonth;
           return {
             student: st,
             prev,
@@ -2405,15 +2504,34 @@
     function confirmNextWeek() {
       openConfirmModal(
         "Nueva semana (Reiniciar L–V)",
-        "Se limpiarán las casillas de lunes a viernes y el extra para iniciar una nueva semana en la vista actual.",
+        "Se guardará la semana actual y se limpiarán las casillas de lunes a viernes y el extra para iniciar una nueva semana sin perder las puntuaciones anteriores.",
         () => {
+          syncActiveWeekBucketFromStudents();
+          const currentNumMatch = String(currentWeekLabel || "").match(/(\d+)/);
+          const nextWeekNum = currentNumMatch ? (parseInt(currentNumMatch[1], 10) + 1) : 2;
+          const nextStartDay = Math.min(27, (Number(currentWeekDates[0]) || 7) + 7);
+          const nextDates = [0, 1, 2, 3, 4].map((offset) => nextStartDay + offset);
+          const nextLabel = `Semana ${nextWeekNum}`;
+          const nextKey = buildWeekKey(nextLabel, nextDates, currentWeekMonthKey);
+
+          currentWeekLabel = nextLabel;
+          currentWeekDates = nextDates;
+          currentWeekKey = nextKey;
+
           state.students.forEach((st) => {
             st.days = createEmptyWeekDays();
             st.extra = 0;
           });
+          syncActiveWeekBucketFromStudents();
+
+          const blockInput = document.getElementById("block-label-input");
+          if (blockInput) {
+            blockInput.value = `${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
+          }
+
           saveState();
           renderAllViews();
-          showToast("Nueva semana iniciada", "success");
+          showToast(`Nueva semana iniciada (${currentWeekLabel}). La anterior queda guardada.`, "success");
         }
       );
     }
@@ -2515,18 +2633,36 @@
 
     function selectCalendarWeek(weekNum, datesArr, monthKey = currentWeekMonthKey) {
       syncActiveWeekBucketFromStudents();
-      currentWeekLabel = `Semana ${weekNum}`;
-      currentWeekDates = normalizeWeekDates(datesArr);
-      if (/^\d{4}-\d{2}$/.test(String(monthKey || ""))) {
-        currentWeekMonthKey = String(monthKey);
+      const targetMonthKey = /^\d{4}-\d{2}$/.test(String(monthKey || ""))
+        ? String(monthKey)
+        : currentWeekMonthKey;
+      const targetLabel = `Semana ${weekNum}`;
+      const targetDates = normalizeWeekDates(datesArr);
+      const targetWeekKey = buildWeekKey(targetLabel, targetDates, targetMonthKey);
+
+      if (!weeksDataStore[targetWeekKey]) {
+        weeksDataStore[targetWeekKey] = {
+          monthKey: targetMonthKey,
+          studentsById: {}
+        };
+      } else {
+        weeksDataStore[targetWeekKey].monthKey = targetMonthKey;
       }
-      currentWeekKey = buildWeekKey(currentWeekLabel, currentWeekDates, currentWeekMonthKey);
+
+      currentWeekLabel = targetLabel;
+      currentWeekDates = targetDates;
+      currentWeekMonthKey = targetMonthKey;
+      currentWeekKey = targetWeekKey;
       loadStudentsForWeek(currentWeekKey);
+      syncActiveWeekBucketFromStudents();
 
       const blockInput = document.getElementById("block-label-input");
       if (blockInput) {
         blockInput.value = `${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
       }
+      hasLocalUserMutation = true;
+      lastUpdatedAt = Math.max(Date.now(), lastUpdatedAt + 1);
+      lastLocalMutationAt = lastUpdatedAt;
       saveState();
       closeCalendarModal();
       renderAllViews();
@@ -2621,6 +2757,28 @@
       currentWeekKey = buildWeekKey(currentWeekLabel, currentWeekDates, currentWeekMonthKey);
       loadStudentsForWeek(currentWeekKey);
       syncActiveWeekBucketFromStudents();
+
+      const blockInput = document.getElementById("block-label-input");
+      if (blockInput) {
+        blockInput.addEventListener("change", (e) => {
+          syncActiveWeekBucketFromStudents();
+          const rawVal = String(e.target?.value || "").trim();
+          const cleanLabel = rawVal.replace(/\s*\([^)]*\)\s*$/, "").trim() || currentWeekLabel;
+          currentWeekLabel = cleanLabel;
+          const updatedKey = buildWeekKey(currentWeekLabel, currentWeekDates, currentWeekMonthKey);
+          if (!weeksDataStore[updatedKey]) {
+            weeksDataStore[updatedKey] = {
+              monthKey: currentWeekMonthKey,
+              studentsById: JSON.parse(JSON.stringify(weeksDataStore[currentWeekKey]?.studentsById || {}))
+            };
+          }
+          currentWeekKey = updatedKey;
+          syncActiveWeekBucketFromStudents();
+          saveState();
+          renderAllViews();
+        });
+      }
+
       renderAllViews();
       switchTab(activeDeviceTab);
       initRealtimeCloudSync();
@@ -2643,19 +2801,17 @@
         flushSyncIfNeeded();
       });
 
-      window.addEventListener("storage", (event) => {
-        if (event.key === DEVICE_TAB_STORAGE_KEY) {
-          applyDeviceTabVisibility(getDeviceSelectedTab());
-          return;
+      window.addEventListener("pagehide", () => {
+        syncActiveWeekBucketFromStudents();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            ...getComparableStatePayload(),
+            updatedAt: lastUpdatedAt || Date.now()
+          }));
+        } catch (err) {
+          console.error("Error guardando al ocultar/cerrar ventana:", err);
         }
-        if (event.key === STORAGE_KEY && event.newValue) {
-          try {
-            const parsed = JSON.parse(event.newValue);
-            applyIncomingSyncPayload(parsed);
-          } catch (err) {
-            console.error("Error leyendo actualización desde storage:", err);
-          }
-        }
+        flushSyncIfNeeded();
       });
 
       if (syncChannel) {
