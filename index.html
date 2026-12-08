@@ -1637,32 +1637,19 @@
           ...latestComparable,
           updatedAt: nowTs
         };
-        const activeFirebaseConfig = resolveFirebaseConfig();
 
         try {
           await setDoc(cloudDocRef, payload, { merge: true });
-          if (activeFirebaseConfig && activeFirebaseConfig.databaseURL) {
-            try {
-              const rtdbUrl = `${String(activeFirebaseConfig.databaseURL).replace(/\/+$/, "")}/${REALTIME_DB_PATH}.json`;
-              await fetch(rtdbUrl, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-              });
-            } catch (rtdbErr) {
-              console.error("Error subiendo copia a Realtime Database:", rtdbErr);
-            }
-          }
           lastRemoteSerialize = latestSerialized;
           hasLocalUserMutation = false;
           if (pendingCloudRetryTimer) {
             clearTimeout(pendingCloudRetryTimer);
             pendingCloudRetryTimer = null;
           }
-          setSyncBadge("online", "Sincronizado en tiempo real");
+          setSyncBadge("online", "Guardado en Firebase");
         } catch (err) {
-          console.error("Error sincronizando con Firestore:", err);
-          setSyncBadge("error", "Reintentando sincronización...");
+          console.error("Error guardando en Firebase:", err);
+          setSyncBadge("error", "Reintentando subir a Firebase...");
           if (!pendingCloudRetryTimer) {
             pendingCloudRetryTimer = setTimeout(() => {
               pendingCloudRetryTimer = null;
