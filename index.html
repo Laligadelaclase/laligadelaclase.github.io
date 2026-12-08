@@ -646,8 +646,9 @@
   </div>
 
   <script>
-    const APP_VERSION = "2026.12.08.5";
+    const APP_VERSION = "2026.12.08.6";
     const VERSION_STORAGE_KEY = "liga_4t_app_version";
+    const RESET_ZERO_MARKER_KEY = "liga_4t_reset_zero_2026_12_08_6";
     const STORAGE_KEY = "liga_4t_state_v1";
     const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
     const PUBLIC_COLLECTION_NAME = "liga_4t_public";
@@ -803,13 +804,29 @@
       });
     }
 
-    // Actualiza el indicador visual de estado de sincronización en el pie de página
-    function setSyncBadge(status = "info", label = "") {
+    // Pone a 0 toda la puntuación de todos los alumnos, semanas y meses anteriores
+    function resetAllScoresToZero() {
+      state.students = (Array.isArray(state.students) && state.students.length > 0
+        ? state.students
+        : INITIAL_NAMES.map((name, idx) => createDefaultStudent(name, idx))
+      ).map((st, idx) => ({
+        id: st.id || `stu_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+        name: String(st.name || `Alumno ${idx + 1}`).trim(),
+        days: createEmptyWeekDays(),
+        extra: 0,
+        prevMonthsPoints: 0
+      }));
+      weeksDataStore = {};
+      syncActiveWeekBucketFromStudents();
+    }
+
+    // Actualiza el indicador visual del estado de sincronización
+    function setSyncBadge(status = "online", labelText = "Sincronizado") {
       const badgeEl = document.getElementById("sync-status-badge");
       const dotEl = document.getElementById("sync-status-dot");
       const labelEl = document.getElementById("sync-status-label");
-      if (labelEl && label) {
-        labelEl.textContent = label;
+      if (labelEl && labelText) {
+        labelEl.textContent = labelText;
       }
       if (!badgeEl || !dotEl) return;
 
@@ -977,13 +994,22 @@
     }
 
     function inferMonthKeyFromWeekKey(wKey, fallbackMonthKey = "2026-12") {
-      const match = String(wKey || "").match(/^(\d{4})_(\d{2})_/);
+      const match = String(wKey || "").match(/(\d{4})[_-](\d{2})/);
       if (match) {
         return `${match[1]}-${match[2]}`;
       }
       return /^\d{4}-\d{2}$/.test(String(fallbackMonthKey || ""))
         ? String(fallbackMonthKey)
         : "2026-12";
+    }
+
+    // Normaliza un valor de criterio para garantizar que +15/-15, +10/-10 y +5/-5 cuenten exactos
+    function normalizeCriterionValue(critKey, rawVal) {
+      const n = Number(rawVal) || 0;
+      if (n === 0) return 0;
+      const crit = CRITERIA.find((c) => c.key === critKey);
+      if (!crit) return n;
+      return n > 0 ? crit.pos : crit.neg;
     }
 
     // Devuelve el desglose exacto de una semana sin duplicar ni sumar extra de otros cálculos
@@ -995,9 +1021,9 @@
         DAYS_LV.forEach((day) => {
           const d = entry.days[day];
           if (!d || typeof d !== "object") return;
-          deb += Number(d.deb) || 0;
-          est += Number(d.est) || 0;
-          ord += Number(d.ord) || 0;
+          deb += normalizeCriterionValue("deb", d.deb);
+          est += normalizeCriterionValue("est", d.est);
+          ord += normalizeCriterionValue("ord", d.ord);
         });
       }
       const extra = entry ? (Number(entry.extra) || 0) : 0;
@@ -1414,9 +1440,12 @@
     function loadState() {
       try {
         const savedVersion = localStorage.getItem(VERSION_STORAGE_KEY) || "";
+        const alreadyResetForVersion = localStorage.getItem(RESET_ZERO_MARKER_KEY) === "1";
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) {
           localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
+          resetAllScoresToZero();
+          localStorage.setItem(RESET_ZERO_MARKER_KEY, "1");
           return;
         }
         const parsed = JSON.parse(raw);
@@ -1425,10 +1454,16 @@
           if (parsedVersion && parsedVersion !== APP_VERSION) {
             localStorage.removeItem(STORAGE_KEY);
             localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
+            resetAllScoresToZero();
+            localStorage.setItem(RESET_ZERO_MARKER_KEY, "1");
             return;
           }
           localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
           applyStateSnapshot(parsed);
+          if (!alreadyResetForVersion) {
+            resetAllScoresToZero();
+            localStorage.setItem(RESET_ZERO_MARKER_KEY, "1");
+          }
         }
       } catch (err) {
         console.error("Error cargando estado local:", err);
@@ -1801,9 +1836,9 @@
       let ord = 0;
       DAYS_LV.forEach((day) => {
         const d = (student.days && student.days[day]) || {};
-        deb += Number(d.deb) || 0;
-        est += Number(d.est) || 0;
-        ord += Number(d.ord) || 0;
+        deb += normalizeCriterionValue("deb", d.deb);
+        est += normalizeCriterionValue("est", d.est);
+        ord += normalizeCriterionValue("ord", d.ord);
       });
       const extra = Number(student.extra) || 0;
       const total = deb + est + ord + extra;
@@ -1828,9 +1863,9 @@
 
           DAYS_LV.forEach((day) => {
             const d = (sData.days && sData.days[day]) || {};
-            deb += Number(d.deb) || 0;
-            est += Number(d.est) || 0;
-            ord += Number(d.ord) || 0;
+            deb += normalizeCriterionValue("deb", d.deb);
+            est += normalizeCriterionValue("est", d.est);
+            ord += normalizeCriterionValue("ord", d.ord);
           });
           extra += Number(sData.extra) || 0;
         });
@@ -2002,7 +2037,7 @@
           const dayBorder = dIdx === DAYS_LV.length - 1 ? "border-r-2 border-slate-300" : "border-r border-slate-200";
           const colBg = softDayColBg[dIdx] || "";
           CRITERIA.forEach((crit, cIdx) => {
-            const val = Number(st.days[day]?.[crit.key]) || 0;
+            const val = normalizeCriterionValue(crit.key, st.days[day]?.[crit.key]);
             const cBorder = cIdx === CRITERIA.length - 1 ? dayBorder : "border-r border-slate-100";
             dayCellsHtml.push(`
               <td class="px-0.5 py-1.5 ${colBg} ${cBorder} align-middle">
@@ -2548,21 +2583,9 @@
       }
       currentWeekKey = buildWeekKey(currentWeekLabel, currentWeekDates, currentWeekMonthKey);
       loadStudentsForWeek(currentWeekKey);
-
-      const blockInput = document.getElementById("block-label-input");
-      if (blockInput) {
-        blockInput.value = `${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
-        blockInput.addEventListener("change", () => {
-          const val = blockInput.value.trim();
-          if (val) {
-            syncActiveWeekBucketFromStudents();
-            currentWeekLabel = val.split("(")[0].trim() || currentWeekLabel;
-            currentWeekKey = buildWeekKey(currentWeekLabel, currentWeekDates, currentWeekMonthKey);
-            loadStudentsForWeek(currentWeekKey);
-            saveState();
-            renderAllViews();
-          }
-        });
+      if (localStorage.getItem(RESET_ZERO_MARKER_KEY) === "1") {
+        resetAllScoresToZero();
+        saveState();
       }
       renderAllViews();
       switchTab(activeDeviceTab);
