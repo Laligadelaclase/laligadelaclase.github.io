@@ -981,16 +981,20 @@
       if (match) {
         return `${match[1]}-${match[2]}`;
       }
-      return fallbackMonthKey;
+      return /^\d{4}-\d{2}$/.test(String(fallbackMonthKey || ""))
+        ? String(fallbackMonthKey)
+        : "2026-12";
     }
 
+    // Devuelve el desglose exacto de una semana sin duplicar ni sumar extra de otros cálculos
     function getBreakdownFromWeekEntry(entry) {
       let deb = 0;
       let est = 0;
       let ord = 0;
-      if (entry && entry.days) {
+      if (entry && entry.days && typeof entry.days === "object") {
         DAYS_LV.forEach((day) => {
-          const d = entry.days[day] || {};
+          const d = entry.days[day];
+          if (!d || typeof d !== "object") return;
           deb += Number(d.deb) || 0;
           est += Number(d.est) || 0;
           ord += Number(d.ord) || 0;
@@ -1001,6 +1005,7 @@
       return { deb, est, ord, extra, total };
     }
 
+    // Suma únicamente las semanas registradas del mes indicado (sin arrastrar puntos de otros meses)
     function getMonthPointsBreakdown(studentId, monthKey = currentWeekMonthKey) {
       syncActiveWeekBucketFromStudents();
       let deb = 0;
@@ -1009,13 +1014,14 @@
       let extra = 0;
       let total = 0;
 
-      Object.keys(weeksDataStore).forEach((wKey) => {
+      const weekKeys = Object.keys(weeksDataStore || {});
+      weekKeys.forEach((wKey) => {
         const weekEntry = weeksDataStore[wKey];
         if (!weekEntry || typeof weekEntry !== "object") return;
         const entryMonth = weekEntry.monthKey || inferMonthKeyFromWeekKey(wKey, currentWeekMonthKey);
         if (entryMonth !== monthKey) return;
-        const stuEntry = weekEntry.studentsById && weekEntry.studentsById[studentId];
-        if (!stuEntry) return;
+        const stuEntry = weekEntry.studentsById ? weekEntry.studentsById[studentId] : null;
+        if (!stuEntry || typeof stuEntry !== "object") return;
         const b = getBreakdownFromWeekEntry(stuEntry);
         deb += b.deb;
         est += b.est;
@@ -1027,15 +1033,17 @@
       return { deb, est, ord, extra, total };
     }
 
+    // Suma todos los puntos de todas las semanas registradas + los meses anteriores cerrados
     function getAllWeeksTotalPoints(studentId) {
       syncActiveWeekBucketFromStudents();
       let weeksSum = 0;
 
-      Object.keys(weeksDataStore).forEach((wKey) => {
+      const weekKeys = Object.keys(weeksDataStore || {});
+      weekKeys.forEach((wKey) => {
         const weekEntry = weeksDataStore[wKey];
         if (!weekEntry || typeof weekEntry !== "object") return;
-        const stuEntry = weekEntry.studentsById && weekEntry.studentsById[studentId];
-        if (!stuEntry) return;
+        const stuEntry = weekEntry.studentsById ? weekEntry.studentsById[studentId] : null;
+        if (!stuEntry || typeof stuEntry !== "object") return;
         const b = getBreakdownFromWeekEntry(stuEntry);
         weeksSum += b.total;
       });
@@ -2128,7 +2136,7 @@
           const monthBreakdown = getMonthPointsBreakdown(st.id, currentWeekMonthKey);
           const generalTotal = getAllWeeksTotalPoints(st.id);
           const currentMonth = monthBreakdown.total;
-          const prev = generalTotal - currentMonth;
+          const prev = Math.max(0, generalTotal - currentMonth);
           return {
             student: st,
             prev,
