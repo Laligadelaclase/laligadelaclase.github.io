@@ -646,12 +646,14 @@
   </div>
 
   <script>
+    const APP_VERSION = "2026.12.08.2";
+    const VERSION_STORAGE_KEY = "liga_4t_app_version";
     const STORAGE_KEY = "liga_4t_state_v1";
     const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
     const PUBLIC_COLLECTION_NAME = "liga_4t_public";
     const PUBLIC_DOC_ID = "grupo_4t_current";
     const FIREBASE_CONFIG = {
-       apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
+      apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
   authDomain: "la-classe-de-4t.firebaseapp.com",
   databaseURL: "https://la-classe-de-4t-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "la-classe-de-4t",
@@ -691,6 +693,7 @@
     let cloudUnsubscribe = null;
     let isApplyingRemoteSnapshot = false;
     let lastRemoteSerialize = "";
+    let lastUpdatedAt = 0;
     let pendingCloudRetryTimer = null;
     let cloudAuthReadyPromise = null;
     let cloudSaveQueue = Promise.resolve();
@@ -698,9 +701,6 @@
     let syncChannel = null;
     let audioCtx = null;
 
-    /**
-     * Construye una clave única para identificar cada semana seleccionada.
-     */
     function buildWeekKey(label, datesArr) {
       const safeLabel = String(label || "Semana 1")
         .trim()
@@ -711,9 +711,6 @@
       return `${safeLabel || "semana"}__${safeDates}`;
     }
 
-    /**
-     * Genera tonos suaves y rápidos con Web Audio API al cambiar puntuaciones.
-     */
     function playScoreSound(kind = "neutral") {
       try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -732,8 +729,8 @@
 
         if (kind === "positive") {
           osc.type = "triangle";
-          osc.frequency.setValueAtTime(587.33, now); // Re5
-          osc.frequency.exponentialRampToValueAtTime(880, now + 0.11); // La5
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.11);
           gain.gain.setValueAtTime(0.001, now);
           gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
           gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.14);
@@ -743,8 +740,8 @@
           osc.stop(now + 0.15);
         } else if (kind === "negative") {
           osc.type = "sine";
-          osc.frequency.setValueAtTime(329.63, now); // Mi4
-          osc.frequency.exponentialRampToValueAtTime(220, now + 0.13); // La3
+          osc.frequency.setValueAtTime(329.63, now);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.13);
           gain.gain.setValueAtTime(0.001, now);
           gain.gain.linearRampToValueAtTime(0.1, now + 0.015);
           gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.15);
@@ -754,8 +751,8 @@
           osc.stop(now + 0.16);
         } else {
           osc.type = "sine";
-          osc.frequency.setValueAtTime(440, now); // La4
-          osc.frequency.exponentialRampToValueAtTime(392, now + 0.07); // Sol4
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(392, now + 0.07);
           gain.gain.setValueAtTime(0.001, now);
           gain.gain.linearRampToValueAtTime(0.06, now + 0.01);
           gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.08);
@@ -823,9 +820,6 @@
       });
     }
 
-    /**
-     * Normaliza el mapa de puntuaciones por semana para que cada semana sea independiente.
-     */
     function normalizeWeeksData(rawWeeksData, fallbackStudents, fallbackWeekKey) {
       const normalizedStore = {};
       if (rawWeeksData && typeof rawWeeksData === "object") {
@@ -879,9 +873,6 @@
       return normalizedStore;
     }
 
-    /**
-     * Carga en state.students los datos correspondientes a la semana activa (weekKey).
-     */
     function loadStudentsForWeek(weekKey) {
       const targetKey = weekKey || currentWeekKey;
       if (!weeksDataStore[targetKey]) {
@@ -907,9 +898,6 @@
       });
     }
 
-    /**
-     * Guarda en weeksDataStore los días y extra actuales del alumno para la semana activa.
-     */
     function syncActiveWeekBucketFromStudents() {
       if (!weeksDataStore[currentWeekKey]) {
         weeksDataStore[currentWeekKey] = { studentsById: {} };
@@ -952,6 +940,7 @@
       const normalizedWeeks = normalizeWeeksData(weeksDataStore, normalizedStudents, activeKey);
 
       return {
+        appVersion: APP_VERSION,
         students: normalizedStudents,
         weekLabel: normalizedLabel,
         weekDates: normalizedDates,
@@ -981,6 +970,10 @@
       weeksDataStore = normalizeWeeksData(source.weeksData, baseStudents, currentWeekKey);
       state.students = baseStudents;
       loadStudentsForWeek(currentWeekKey);
+
+      if (Number(source.updatedAt) > lastUpdatedAt) {
+        lastUpdatedAt = Number(source.updatedAt);
+      }
 
       const blockInput = document.getElementById("block-label-input");
       if (blockInput) {
@@ -1032,9 +1025,11 @@
         const latestSerialized = JSON.stringify(latestComparable);
         if (!force && latestSerialized === lastRemoteSerialize) return;
 
+        const nowTs = Math.max(Date.now(), lastUpdatedAt + 1);
+        lastUpdatedAt = nowTs;
         const payload = {
           ...latestComparable,
-          updatedAt: Date.now()
+          updatedAt: nowTs
         };
 
         const { setDoc } = window.__liga4tFirestore;
@@ -1065,8 +1060,18 @@
       const comparable = getComparableStatePayload();
       const serialized = JSON.stringify(comparable);
 
+      if (!isApplyingRemoteSnapshot) {
+        lastUpdatedAt = Math.max(Date.now(), lastUpdatedAt + 1);
+      }
+
+      const localWithMeta = {
+        ...comparable,
+        updatedAt: lastUpdatedAt
+      };
+
       try {
-        localStorage.setItem(STORAGE_KEY, serialized);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(localWithMeta));
+        localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
       } catch (err) {
         console.error("Error guardando el estado local:", err);
       }
@@ -1075,7 +1080,7 @@
 
       if (syncChannel) {
         try {
-          syncChannel.postMessage({ type: "STATE_UPDATE", payload: comparable, sentAt: Date.now() });
+          syncChannel.postMessage({ type: "STATE_UPDATE", payload: localWithMeta, sentAt: lastUpdatedAt });
         } catch (err) {
           console.error("Error enviando por BroadcastChannel:", err);
         }
@@ -1086,6 +1091,11 @@
 
     function applyIncomingSyncPayload(source) {
       if (!source || typeof source !== "object" || !Array.isArray(source.students)) return;
+      const incomingTs = Number(source.updatedAt) || 0;
+      if (incomingTs > 0 && lastUpdatedAt > 0 && incomingTs < lastUpdatedAt) {
+        return;
+      }
+
       const fallbackLabel = typeof source.weekLabel === "string" && source.weekLabel.trim()
         ? source.weekLabel.trim()
         : currentWeekLabel;
@@ -1097,6 +1107,7 @@
         : buildWeekKey(fallbackLabel, fallbackDates);
 
       const normalizedSnapshot = {
+        appVersion: APP_VERSION,
         students: normalizeStudentsList(source.students),
         weekLabel: fallbackLabel,
         weekDates: fallbackDates,
@@ -1108,14 +1119,16 @@
       const localSerialized = JSON.stringify(getComparableStatePayload());
       if (incomingSerialized === localSerialized) {
         lastRemoteSerialize = incomingSerialized;
+        if (incomingTs > lastUpdatedAt) lastUpdatedAt = incomingTs;
         return;
       }
 
       lastRemoteSerialize = incomingSerialized;
       isApplyingRemoteSnapshot = true;
-      applyStateSnapshot(normalizedSnapshot);
+      applyStateSnapshot({ ...normalizedSnapshot, updatedAt: incomingTs || Date.now() });
       try {
-        localStorage.setItem(STORAGE_KEY, incomingSerialized);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...normalizedSnapshot, updatedAt: lastUpdatedAt }));
+        localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
       } catch (e) {
         console.error("Error actualizando caché local:", e);
       }
@@ -1161,10 +1174,21 @@
 
     function loadState() {
       try {
+        const savedVersion = localStorage.getItem(VERSION_STORAGE_KEY) || "";
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
+        if (!raw) {
+          localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
+          return;
+        }
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
+          const parsedVersion = parsed.appVersion || savedVersion;
+          if (parsedVersion && parsedVersion !== APP_VERSION) {
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
+            return;
+          }
+          localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
           applyStateSnapshot(parsed);
         }
       } catch (err) {
@@ -1284,6 +1308,11 @@
             const data = snap.data() || {};
             if (!Array.isArray(data.students)) return;
 
+            const remoteTs = Number(data.updatedAt) || 0;
+            if (remoteTs > 0 && lastUpdatedAt > 0 && remoteTs < lastUpdatedAt) {
+              return;
+            }
+
             const remoteLabel = typeof data.weekLabel === "string" && data.weekLabel.trim()
               ? data.weekLabel.trim()
               : currentWeekLabel;
@@ -1295,6 +1324,7 @@
               : buildWeekKey(remoteLabel, remoteDates);
 
             const normalizedSnapshot = {
+              appVersion: APP_VERSION,
               students: normalizeStudentsList(data.students),
               weekLabel: remoteLabel,
               weekDates: remoteDates,
@@ -1306,15 +1336,17 @@
             const localSerialized = JSON.stringify(getComparableStatePayload());
             if (remoteSerialized === localSerialized) {
               lastRemoteSerialize = remoteSerialized;
+              if (remoteTs > lastUpdatedAt) lastUpdatedAt = remoteTs;
               setSyncBadge("online", "Firebase activo");
               return;
             }
 
             lastRemoteSerialize = remoteSerialized;
             isApplyingRemoteSnapshot = true;
-            applyStateSnapshot(normalizedSnapshot);
+            applyStateSnapshot({ ...normalizedSnapshot, updatedAt: remoteTs || Date.now() });
             try {
-              localStorage.setItem(STORAGE_KEY, remoteSerialized);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...normalizedSnapshot, updatedAt: lastUpdatedAt }));
+              localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
             } catch (e) {
               console.error("Error actualizando caché local:", e);
             }
@@ -1334,7 +1366,7 @@
           }
         );
 
-        await pushCurrentStateToCloud(true);
+        await pushCurrentStateToCloud(false);
       } catch (err) {
         console.error("Error inicializando sincronización:", err);
         setSyncBadge("error", "Reconectando a la nube...");
@@ -1347,9 +1379,6 @@
       }
     }
 
-    /**
-     * Genera un icono PNG cuadrado para el móvil y el acceso directo.
-     */
     function applyMobileAppIcon(customDataUrl = "") {
       try {
         const canvas = document.createElement("canvas");
@@ -1557,9 +1586,6 @@
       return { icon: "🥉", name: "Liga Bronce" };
     }
 
-    /**
-     * Calcula los 5 días laborables (Lunes a Viernes) de la semana que contiene la fecha dada.
-     */
     function getWeekMondayToFriday(referenceDate = new Date()) {
       const base = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
       const dayOfWeek = base.getDay();
@@ -1576,9 +1602,6 @@
       });
     }
 
-    /**
-     * Actualiza la cabecera superior de la semana y los números de cada día (Lun 7, Mar 8, etc.).
-     */
     function updateActiveWeekHeader() {
       const thEl = document.getElementById("active-week-th");
       const pillEl = document.getElementById("current-week-pill");
