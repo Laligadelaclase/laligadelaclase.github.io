@@ -646,9 +646,9 @@
   </div>
 
   <script>
-    const APP_VERSION = "2026.12.08.6";
+    const APP_VERSION = "2026.12.08.7";
     const VERSION_STORAGE_KEY = "liga_4t_app_version";
-    const RESET_ZERO_MARKER_KEY = "liga_4t_reset_zero_2026_12_08_6";
+    const RESET_ZERO_MARKER_KEY = "liga_4t_reset_zero_2026_12_08_7";
     const STORAGE_KEY = "liga_4t_state_v1";
     const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
     const PUBLIC_COLLECTION_NAME = "liga_4t_public";
@@ -821,28 +821,21 @@
       syncActiveWeekBucketFromStudents();
     }
 
-    // Actualiza el indicador visual del estado de sincronización
-    function setSyncBadge(status = "online", labelText = "Sincronizado") {
-      const badgeEl = document.getElementById("sync-status-badge");
-      const dotEl = document.getElementById("sync-status-dot");
-      const labelEl = document.getElementById("sync-status-label");
-      if (labelEl && labelText) {
-        labelEl.textContent = labelText;
-      }
-      if (!badgeEl || !dotEl) return;
-
-      badgeEl.classList.remove("text-emerald-700", "text-amber-700", "text-rose-700");
-      dotEl.classList.remove("bg-emerald-500", "bg-amber-500", "bg-rose-500");
-
-      if (status === "online") {
-        badgeEl.classList.add("text-emerald-700");
-        dotEl.classList.add("bg-emerald-500");
-      } else if (status === "error") {
-        badgeEl.classList.add("text-rose-700");
-        dotEl.classList.add("bg-rose-500");
-      } else {
-        badgeEl.classList.add("text-amber-700");
-        dotEl.classList.add("bg-amber-500");
+    // Aplica el reinicio a 0 una sola vez por versión para que todos empiecen en 0p y luego se guarden los cambios
+    function ensureInitialZeroStartOnce() {
+      try {
+        if (localStorage.getItem(RESET_ZERO_MARKER_KEY) === "done") return;
+        resetAllScoresToZero();
+        localStorage.setItem(RESET_ZERO_MARKER_KEY, "done");
+        localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
+        const zeroComparable = getComparableStatePayload();
+        lastUpdatedAt = Math.max(Date.now(), lastUpdatedAt + 1);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          ...zeroComparable,
+          updatedAt: lastUpdatedAt
+        }));
+      } catch (err) {
+        console.error("Error asegurando inicio en 0p:", err);
       }
     }
 
@@ -2507,6 +2500,7 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       loadState();
+      ensureInitialZeroStartOnce();
       try {
         const savedTab = localStorage.getItem(DEVICE_TAB_STORAGE_KEY);
         if (savedTab && ["daily", "monthly", "general"].includes(savedTab)) {
@@ -2538,7 +2532,7 @@
       renderAllViews();
       switchTab(activeDeviceTab);
       initRealtimeCloudSync();
-
+      pushCurrentStateToCloud(true);
       const flushSyncIfNeeded = () => {
         if (cloudUser && cloudDocRef && window.__liga4tFirestore) {
           pushCurrentStateToCloud(false);
