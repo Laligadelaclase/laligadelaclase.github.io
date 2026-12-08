@@ -679,6 +679,8 @@
 
     let currentWeekDates = [7, 8, 9, 10, 11];
     let currentWeekLabel = "Semana 1";
+    let currentWeekKey = "semana_1_7_8_9_10_11";
+    let weeksDataStore = {};
     let activeManifestUrl = "";
     let privacyMode = false;
     let pendingConfirmAction = null;
@@ -695,6 +697,19 @@
     let hasReceivedRemoteData = false;
     let syncChannel = null;
     let audioCtx = null;
+
+    /**
+     * Construye una clave única para identificar cada semana seleccionada.
+     */
+    function buildWeekKey(label, datesArr) {
+      const safeLabel = String(label || "Semana 1")
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "_")
+        .replace(/[^a-z0-9_áéíóúñ-]/gi, "");
+      const safeDates = normalizeWeekDates(datesArr).join("_");
+      return `${safeLabel || "semana"}__${safeDates}`;
+    }
 
     /**
      * Genera tonos suaves y rápidos con Web Audio API al cambiar puntuaciones.
@@ -808,6 +823,116 @@
       });
     }
 
+    /**
+     * Normaliza el mapa de puntuaciones por semana para que cada semana sea independiente.
+     */
+    function normalizeWeeksData(rawWeeksData, fallbackStudents, fallbackWeekKey) {
+      const normalizedStore = {};
+      if (rawWeeksData && typeof rawWeeksData === "object") {
+        Object.keys(rawWeeksData).forEach((wKey) => {
+          const weekEntry = rawWeeksData[wKey];
+          if (!weekEntry || typeof weekEntry !== "object") return;
+          const studentsMap = {};
+          const rawMap = weekEntry.studentsById || {};
+          Object.keys(rawMap).forEach((stuId) => {
+            const sEntry = rawMap[stuId] || {};
+            const safeDays = createEmptyWeekDays();
+            DAYS_LV.forEach((day) => {
+              const dSrc = (sEntry.days && sEntry.days[day]) || {};
+              safeDays[day] = {
+                deb: Number(dSrc.deb) || 0,
+                est: Number(dSrc.est) || 0,
+                ord: Number(dSrc.ord) || 0
+              };
+            });
+            studentsMap[stuId] = {
+              days: safeDays,
+              extra: Number(sEntry.extra) || 0
+            };
+          });
+          normalizedStore[wKey] = {
+            studentsById: studentsMap
+          };
+        });
+      }
+
+      if (fallbackWeekKey && !normalizedStore[fallbackWeekKey] && Array.isArray(fallbackStudents)) {
+        const studentsMap = {};
+        fallbackStudents.forEach((st) => {
+          const safeDays = createEmptyWeekDays();
+          DAYS_LV.forEach((day) => {
+            const dSrc = (st.days && st.days[day]) || {};
+            safeDays[day] = {
+              deb: Number(dSrc.deb) || 0,
+              est: Number(dSrc.est) || 0,
+              ord: Number(dSrc.ord) || 0
+            };
+          });
+          studentsMap[st.id] = {
+            days: safeDays,
+            extra: Number(st.extra) || 0
+          };
+        });
+        normalizedStore[fallbackWeekKey] = { studentsById: studentsMap };
+      }
+
+      return normalizedStore;
+    }
+
+    /**
+     * Carga en state.students los datos correspondientes a la semana activa (weekKey).
+     */
+    function loadStudentsForWeek(weekKey) {
+      const targetKey = weekKey || currentWeekKey;
+      if (!weeksDataStore[targetKey]) {
+        weeksDataStore[targetKey] = { studentsById: {} };
+      }
+      const weekBucket = weeksDataStore[targetKey].studentsById || {};
+      state.students = state.students.map((st) => {
+        const savedForWeek = weekBucket[st.id];
+        const safeDays = createEmptyWeekDays();
+        DAYS_LV.forEach((day) => {
+          const dSrc = (savedForWeek && savedForWeek.days && savedForWeek.days[day]) || {};
+          safeDays[day] = {
+            deb: Number(dSrc.deb) || 0,
+            est: Number(dSrc.est) || 0,
+            ord: Number(dSrc.ord) || 0
+          };
+        });
+        return {
+          ...st,
+          days: safeDays,
+          extra: savedForWeek ? (Number(savedForWeek.extra) || 0) : 0
+        };
+      });
+    }
+
+    /**
+     * Guarda en weeksDataStore los días y extra actuales del alumno para la semana activa.
+     */
+    function syncActiveWeekBucketFromStudents() {
+      if (!weeksDataStore[currentWeekKey]) {
+        weeksDataStore[currentWeekKey] = { studentsById: {} };
+      }
+      const bucket = {};
+      state.students.forEach((st) => {
+        const safeDays = createEmptyWeekDays();
+        DAYS_LV.forEach((day) => {
+          const dSrc = (st.days && st.days[day]) || {};
+          safeDays[day] = {
+            deb: Number(dSrc.deb) || 0,
+            est: Number(dSrc.est) || 0,
+            ord: Number(dSrc.ord) || 0
+          };
+        });
+        bucket[st.id] = {
+          days: safeDays,
+          extra: Number(st.extra) || 0
+        };
+      });
+      weeksDataStore[currentWeekKey].studentsById = bucket;
+    }
+
     function normalizeWeekDates(rawDates) {
       if (!Array.isArray(rawDates) || rawDates.length !== 5) {
         return [7, 8, 9, 10, 11];
@@ -819,24 +944,44 @@
     }
 
     function getComparableStatePayload() {
+      syncActiveWeekBucketFromStudents();
+      const normalizedStudents = normalizeStudentsList(state.students);
+      const normalizedLabel = String(currentWeekLabel || "Semana 1").trim() || "Semana 1";
+      const normalizedDates = normalizeWeekDates(currentWeekDates);
+      const activeKey = buildWeekKey(normalizedLabel, normalizedDates);
+      const normalizedWeeks = normalizeWeeksData(weeksDataStore, normalizedStudents, activeKey);
+
       return {
-        students: normalizeStudentsList(state.students),
-        weekLabel: String(currentWeekLabel || "Semana 1").trim() || "Semana 1",
-        weekDates: normalizeWeekDates(currentWeekDates)
+        students: normalizedStudents,
+        weekLabel: normalizedLabel,
+        weekDates: normalizedDates,
+        weekKey: activeKey,
+        weeksData: normalizedWeeks
       };
     }
 
     function applyStateSnapshot(source) {
       if (!source || typeof source !== "object") return;
-      if (Array.isArray(source.students)) {
-        state.students = normalizeStudentsList(source.students);
-      }
+      const baseStudents = Array.isArray(source.students)
+        ? normalizeStudentsList(source.students)
+        : normalizeStudentsList(state.students);
+
       if (typeof source.weekLabel === "string" && source.weekLabel.trim()) {
         currentWeekLabel = source.weekLabel.trim();
       }
       if (Array.isArray(source.weekDates) && source.weekDates.length === 5) {
         currentWeekDates = normalizeWeekDates(source.weekDates);
       }
+
+      const computedKey = (typeof source.weekKey === "string" && source.weekKey.trim())
+        ? source.weekKey.trim()
+        : buildWeekKey(currentWeekLabel, currentWeekDates);
+      currentWeekKey = computedKey;
+
+      weeksDataStore = normalizeWeeksData(source.weeksData, baseStudents, currentWeekKey);
+      state.students = baseStudents;
+      loadStudentsForWeek(currentWeekKey);
+
       const blockInput = document.getElementById("block-label-input");
       if (blockInput) {
         blockInput.value = `${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
@@ -941,14 +1086,22 @@
 
     function applyIncomingSyncPayload(source) {
       if (!source || typeof source !== "object" || !Array.isArray(source.students)) return;
+      const fallbackLabel = typeof source.weekLabel === "string" && source.weekLabel.trim()
+        ? source.weekLabel.trim()
+        : currentWeekLabel;
+      const fallbackDates = Array.isArray(source.weekDates) && source.weekDates.length === 5
+        ? normalizeWeekDates(source.weekDates)
+        : normalizeWeekDates(currentWeekDates);
+      const fallbackKey = (typeof source.weekKey === "string" && source.weekKey.trim())
+        ? source.weekKey.trim()
+        : buildWeekKey(fallbackLabel, fallbackDates);
+
       const normalizedSnapshot = {
         students: normalizeStudentsList(source.students),
-        weekLabel: typeof source.weekLabel === "string" && source.weekLabel.trim()
-          ? source.weekLabel.trim()
-          : currentWeekLabel,
-        weekDates: Array.isArray(source.weekDates) && source.weekDates.length === 5
-          ? normalizeWeekDates(source.weekDates)
-          : normalizeWeekDates(currentWeekDates)
+        weekLabel: fallbackLabel,
+        weekDates: fallbackDates,
+        weekKey: fallbackKey,
+        weeksData: normalizeWeeksData(source.weeksData, normalizeStudentsList(source.students), fallbackKey)
       };
 
       const incomingSerialized = JSON.stringify(normalizedSnapshot);
@@ -1131,14 +1284,22 @@
             const data = snap.data() || {};
             if (!Array.isArray(data.students)) return;
 
+            const remoteLabel = typeof data.weekLabel === "string" && data.weekLabel.trim()
+              ? data.weekLabel.trim()
+              : currentWeekLabel;
+            const remoteDates = Array.isArray(data.weekDates) && data.weekDates.length === 5
+              ? normalizeWeekDates(data.weekDates)
+              : normalizeWeekDates(currentWeekDates);
+            const remoteKey = (typeof data.weekKey === "string" && data.weekKey.trim())
+              ? data.weekKey.trim()
+              : buildWeekKey(remoteLabel, remoteDates);
+
             const normalizedSnapshot = {
               students: normalizeStudentsList(data.students),
-              weekLabel: typeof data.weekLabel === "string" && data.weekLabel.trim()
-                ? data.weekLabel.trim()
-                : currentWeekLabel,
-              weekDates: Array.isArray(data.weekDates) && data.weekDates.length === 5
-                ? normalizeWeekDates(data.weekDates)
-                : normalizeWeekDates(currentWeekDates)
+              weekLabel: remoteLabel,
+              weekDates: remoteDates,
+              weekKey: remoteKey,
+              weeksData: normalizeWeeksData(data.weeksData, normalizeStudentsList(data.students), remoteKey)
             };
 
             const remoteSerialized = JSON.stringify(normalizedSnapshot);
@@ -1982,8 +2143,12 @@
     }
 
     function selectCalendarWeek(weekNum, datesArr) {
+      syncActiveWeekBucketFromStudents();
       currentWeekLabel = `Semana ${weekNum}`;
       currentWeekDates = normalizeWeekDates(datesArr);
+      currentWeekKey = buildWeekKey(currentWeekLabel, currentWeekDates);
+      loadStudentsForWeek(currentWeekKey);
+
       const blockInput = document.getElementById("block-label-input");
       if (blockInput) {
         blockInput.value = `${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
@@ -2057,14 +2222,21 @@
         const initialWeek = getWeekMondayToFriday(new Date());
         currentWeekDates = initialWeek.map((d) => d.dayNum);
       }
+      currentWeekKey = buildWeekKey(currentWeekLabel, currentWeekDates);
+      loadStudentsForWeek(currentWeekKey);
+
       const blockInput = document.getElementById("block-label-input");
       if (blockInput) {
         blockInput.value = `${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
         blockInput.addEventListener("change", () => {
           const val = blockInput.value.trim();
           if (val) {
+            syncActiveWeekBucketFromStudents();
             currentWeekLabel = val.split("(")[0].trim() || currentWeekLabel;
+            currentWeekKey = buildWeekKey(currentWeekLabel, currentWeekDates);
+            loadStudentsForWeek(currentWeekKey);
             saveState();
+            renderAllViews();
           }
         });
       }
