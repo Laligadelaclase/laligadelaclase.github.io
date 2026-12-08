@@ -1642,6 +1642,42 @@
       return { deb, est, ord, extra, total };
     }
 
+    // Suma los puntos de todas las semanas registradas para un alumno/a en weeksDataStore
+    function getAllWeeksPoints(studentId) {
+      syncActiveWeekBucketFromStudents();
+      let allWeeksTotal = 0;
+      let allWeeksDeb = 0;
+      let allWeeksEst = 0;
+      let allWeeksOrd = 0;
+
+      if (weeksDataStore && typeof weeksDataStore === "object") {
+        Object.keys(weeksDataStore).forEach((wKey) => {
+          const weekEntry = weeksDataStore[wKey];
+          const sEntry = weekEntry && weekEntry.studentsById ? weekEntry.studentsById[studentId] : null;
+          if (!sEntry) return;
+
+          DAYS_LV.forEach((day) => {
+            const dSrc = (sEntry.days && sEntry.days[day]) || {};
+            const dDeb = Number(dSrc.deb) || 0;
+            const dEst = Number(dSrc.est) || 0;
+            const dOrd = Number(dSrc.ord) || 0;
+            allWeeksDeb += dDeb;
+            allWeeksEst += dEst;
+            allWeeksOrd += dOrd;
+            allWeeksTotal += dDeb + dEst + dOrd;
+          });
+          allWeeksTotal += Number(sEntry.extra) || 0;
+        });
+      }
+
+      return {
+        total: allWeeksTotal,
+        deb: allWeeksDeb,
+        est: allWeeksEst,
+        ord: allWeeksOrd
+      };
+    }
+
     function getLevelInfo(points) {
       if (points >= 130) return { icon: "🏆", label: "Objetivo 130p+" };
       if (points >= 100) return { icon: "🔥", label: "Nivel Constancia" };
@@ -1870,7 +1906,7 @@
 
       const ranked = state.students
         .map((st) => {
-          const b = getWeekBreakdown(st);
+          const b = getAllWeeksPoints(st.id);
           return {
             student: st,
             breakdown: b,
@@ -1931,9 +1967,9 @@
 
       const ranked = state.students
         .map((st) => {
-          const b = getWeekBreakdown(st);
+          const allWeeks = getAllWeeksPoints(st.id);
           const prev = Number(st.prevMonthsPoints) || 0;
-          const currentMonth = b.total;
+          const currentMonth = allWeeks.total;
           const generalTotal = prev + currentMonth;
           return {
             student: st,
@@ -2283,6 +2319,7 @@
       ];
       state.students.forEach((st) => {
         const b = getWeekBreakdown(st);
+        const allWeeks = getAllWeeksPoints(st.id);
         const prev = Number(st.prevMonthsPoints) || 0;
         rows.push([
           st.name,
@@ -2292,7 +2329,7 @@
           b.extra,
           b.total,
           prev,
-          prev + b.total
+          prev + allWeeks.total
         ]);
       });
       const csvContent = rows.map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(";")).join("\n");
