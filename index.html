@@ -1846,38 +1846,6 @@
       return getMonthPointsBreakdown(student.id, currentWeekMonthKey);
     }
 
-    // Calcula la puntuación exclusiva del mes sumando todas las semanas registradas del mes en curso
-    function getMonthBreakdown(student) {
-      syncActiveWeekBucketFromStudents();
-      const studentId = student.id;
-      let deb = 0;
-      let est = 0;
-      let ord = 0;
-      let extra = 0;
-
-      const weekKeys = Object.keys(weeksDataStore || {});
-      if (weekKeys.length > 0) {
-        weekKeys.forEach((wKey) => {
-          const wEntry = weeksDataStore[wKey];
-          const sData = wEntry && wEntry.studentsById ? wEntry.studentsById[studentId] : null;
-          if (!sData) return;
-
-          DAYS_LV.forEach((day) => {
-            const d = (sData.days && sData.days[day]) || {};
-            deb += normalizeCriterionValue("deb", d.deb);
-            est += normalizeCriterionValue("est", d.est);
-            ord += normalizeCriterionValue("ord", d.ord);
-          });
-          extra += Number(sData.extra) || 0;
-        });
-      } else {
-        return getWeekBreakdown(student);
-      }
-
-      const total = deb + est + ord + extra;
-      return { deb, est, ord, extra, total };
-    }
-
     function getLevelInfo(points) {
       if (points >= 130) return { icon: "🏆", label: "Objetivo 130p+" };
       if (points >= 100) return { icon: "🔥", label: "Nivel Constancia" };
