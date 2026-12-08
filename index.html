@@ -646,22 +646,21 @@
   </div>
 
   <script>
-    const APP_VERSION = "2026.12.08.11";
+    const APP_VERSION = "2026.12.08.12";
     const VERSION_STORAGE_KEY = "liga_4t_app_version";
-    const RESET_ZERO_MARKER_KEY = "liga_4t_reset_zero_2026_12_08_11";
-    const STORAGE_KEY = "liga_4t_state_v1";
+    const RESET_ZERO_MARKER_KEY = "liga_4t_reset_zero_2026_12_08_12";
+    const STORAGE_KEY = "liga_4t_state_v12";
     const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
     const PUBLIC_COLLECTION_NAME = "liga_4t_public";
-    const PUBLIC_DOC_ID = "grupo_4t_current";
+    const PUBLIC_DOC_ID = "grupo_4t_v2";
     const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
-      authDomain: "la-classe-de-4t.firebaseapp.com",
-      databaseURL: "https://la-classe-de-4t-default-rtdb.europe-west1.firebasedatabase.app",
-      projectId: "la-classe-de-4t",
-      storageBucket: "la-classe-de-4t.firebasestorage.app",
-      messagingSenderId: "883206910892",
-      appId: "1:883206910892:web:5dd5c42e9b41fecfbb4009",
-      measurementId: "G-J8RYWZBTRT"
+        apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
+  authDomain: "la-classe-de-4t.firebaseapp.com",
+  databaseURL: "https://la-classe-de-4t-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "la-classe-de-4t",
+  storageBucket: "la-classe-de-4t.firebasestorage.app",
+  messagingSenderId: "883206910892",
+  appId: "1:883206910892:web:5dd5c42e9b41fecfbb4009"
     };
     const DAYS_LV = ["Lun", "Mar", "Mié", "Jue", "Vie"];
     const CRITERIA = [
@@ -720,7 +719,7 @@
     let resolveInitialRemoteSync = null;
     let hasLocalUserMutation = false;
     let lastLocalMutationAt = 0;
-    let syncChannel = (typeof BroadcastChannel !== "undefined") ? new BroadcastChannel("liga_4t_sync_channel") : null;
+    let syncChannel = (typeof BroadcastChannel !== "undefined") ? new BroadcastChannel("liga_4t_sync_channel_v12") : null;
     let audioCtx = null;
     let activeDeviceTab = "daily";
     const DEVICE_TAB_STORAGE_KEY = "liga_4t_active_tab_v1";
@@ -728,7 +727,6 @@
     let lastTapSignature = "";
     let lastTapTimestamp = 0;
 
-    // Actualiza el indicador visual de sincronización en el pie de página
     function setSyncBadge(status = "warning", labelText = "Conectando...") {
       const badgeEl = document.getElementById("sync-status-badge");
       const dotEl = document.getElementById("sync-status-dot");
@@ -752,7 +750,6 @@
       }
     }
 
-    // Lee la pestaña seleccionada en este dispositivo sin compartirla entre dispositivos
     function getDeviceSelectedTab() {
       const validTabs = ["daily", "monthly", "general"];
       try {
@@ -767,7 +764,6 @@
       return validTabs.includes(activeDeviceTab) ? activeDeviceTab : "daily";
     }
 
-    // Aplica visualmente la pestaña activa de este dispositivo
     function applyDeviceTabVisibility(tabName) {
       const validTabs = ["daily", "monthly", "general"];
       const targetTab = validTabs.includes(tabName) ? tabName : getDeviceSelectedTab();
@@ -790,7 +786,6 @@
       });
     }
 
-    // Prepara una promesa de espera para la primera lectura remota de Firestore
     function resetInitialRemoteSyncWaiter() {
       hasReceivedRemoteData = false;
       initialRemoteSyncPromise = new Promise((resolve) => {
@@ -798,7 +793,6 @@
       });
     }
 
-    // Marca que la sincronización inicial remota ya respondió o finalizó
     function markInitialRemoteSyncComplete() {
       hasReceivedRemoteData = true;
       if (typeof resolveInitialRemoteSync === "function") {
@@ -808,7 +802,6 @@
       }
     }
 
-    // Normaliza la lista de alumnos y garantiza estructuras completas por semana
     function normalizeStudentsList(rawStudents) {
       if (!Array.isArray(rawStudents)) return [];
       return rawStudents.map((st, idx) => {
@@ -831,7 +824,6 @@
       });
     }
 
-    // Pone a 0 toda la puntuación de todos los alumnos, semanas y meses anteriores
     function resetAllScoresToZero() {
       state.students = (Array.isArray(state.students) && state.students.length > 0
         ? state.students
@@ -861,7 +853,6 @@
       }
     }
 
-    // Comprueba si un conjunto de alumnos o semanas tiene alguna puntuación distinta de 0
     function hasAnyNonZeroPoints(studentsList, weeksMap) {
       if (Array.isArray(studentsList)) {
         for (const st of studentsList) {
@@ -904,7 +895,6 @@
       return false;
     }
 
-    // Aplica el reinicio a 0 una sola vez por versión para que todos empiecen en 0p y luego se guarden los cambios
     function ensureInitialZeroStartOnce() {
       try {
         if (localStorage.getItem(RESET_ZERO_MARKER_KEY) === "done") return;
@@ -918,12 +908,12 @@
           ...zeroComparable,
           updatedAt: lastUpdatedAt
         }));
+        pushCurrentStateToCloud(true);
       } catch (err) {
         console.error("Error asegurando inicio en 0p:", err);
       }
     }
 
-    // Crea una estructura vacía de puntuaciones (0) para los días de lunes a viernes
     function createEmptyWeekDays() {
       const daysObj = {};
       DAYS_LV.forEach((day) => {
@@ -932,7 +922,6 @@
       return daysObj;
     }
 
-    // Crea un alumno por defecto con puntuación inicial en 0
     function createDefaultStudent(name, index = 0) {
       const cleanName = String(name || "").trim() || `Alumno ${index + 1}`;
       const slug = cleanName
@@ -950,7 +939,6 @@
       };
     }
 
-    // Evita dobles disparos sinteticos en el mismo gesto tactil/raton
     function isDuplicateTapGesture(signature) {
       const now = Date.now();
       if (signature === lastTapSignature && (now - lastTapTimestamp) < 220) {
@@ -1108,7 +1096,6 @@
         : "2026-12";
     }
 
-    // Normaliza un valor de criterio para garantizar que +15/-15, +10/-10 y +5/-5 cuenten exactos
     function normalizeCriterionValue(critKey, rawVal) {
       const n = Number(rawVal) || 0;
       if (n === 0) return 0;
@@ -1117,7 +1104,6 @@
       return n > 0 ? crit.pos : crit.neg;
     }
 
-    // Devuelve el desglose exacto de un estudiante en su semana activa (sin sumar semanas de más)
     function getStudentWeekTotals(student) {
       let deb = 0;
       let est = 0;
@@ -1136,132 +1122,6 @@
       return { deb, est, ord, extra, total };
     }
 
-    // Devuelve el desglose exacto de una entrada guardada en weeksDataStore
-    function getBreakdownFromWeekEntry(entry) {
-      let deb = 0;
-      let est = 0;
-      let ord = 0;
-      if (entry && entry.days && typeof entry.days === "object") {
-        DAYS_LV.forEach((day) => {
-          const d = entry.days[day];
-          if (!d || typeof d !== "object") return;
-          deb += normalizeCriterionValue("deb", d.deb);
-          est += normalizeCriterionValue("est", d.est);
-          ord += normalizeCriterionValue("ord", d.ord);
-        });
-      }
-      const extra = entry ? (Number(entry.extra) || 0) : 0;
-      const total = deb + est + ord + extra;
-      return { deb, est, ord, extra, total };
-    }
-
-    // Suma únicamente las semanas registradas del mes indicado (sin arrastrar puntos de otros meses)
-    function getMonthPointsBreakdown(studentId, monthKey = currentWeekMonthKey) {
-      syncActiveWeekBucketFromStudents();
-      let deb = 0;
-      let est = 0;
-      let ord = 0;
-      let extra = 0;
-      let total = 0;
-
-      const weekKeys = Object.keys(weeksDataStore || {});
-      weekKeys.forEach((wKey) => {
-        const weekEntry = weeksDataStore[wKey];
-        if (!weekEntry || typeof weekEntry !== "object") return;
-        const entryMonth = weekEntry.monthKey || inferMonthKeyFromWeekKey(wKey, currentWeekMonthKey);
-        if (entryMonth !== monthKey) return;
-        const stuEntry = weekEntry.studentsById ? weekEntry.studentsById[studentId] : null;
-        if (!stuEntry || typeof stuEntry !== "object") return;
-        const b = getBreakdownFromWeekEntry(stuEntry);
-        deb += b.deb;
-        est += b.est;
-        ord += b.ord;
-        extra += b.extra;
-        total += b.total;
-      });
-
-      return { deb, est, ord, extra, total };
-    }
-
-    // Suma todos los puntos de todas las semanas registradas + los meses anteriores cerrados (independiente del mes actual)
-    function getAllWeeksTotalPoints(studentId) {
-      syncActiveWeekBucketFromStudents();
-      let weeksSum = 0;
-
-      const weekKeys = Object.keys(weeksDataStore || {});
-      weekKeys.forEach((wKey) => {
-        const weekEntry = weeksDataStore[wKey];
-        if (!weekEntry || typeof weekEntry !== "object") return;
-        const stuEntry = weekEntry.studentsById ? weekEntry.studentsById[studentId] : null;
-        if (!stuEntry || typeof stuEntry !== "object") return;
-        const b = getBreakdownFromWeekEntry(stuEntry);
-        weeksSum += b.total;
-      });
-
-      const st = state.students.find((s) => s.id === studentId);
-      const prevMonths = st ? (Number(st.prevMonthsPoints) || 0) : 0;
-      return prevMonths + weeksSum;
-    }
-
-    // Carga los datos independientes de cada semana (si la semana aún no tiene registro, empieza limpia en 0)
-    function loadStudentsForWeek(weekKey) {
-      const targetKey = weekKey || currentWeekKey;
-      if (!weeksDataStore[targetKey] || typeof weeksDataStore[targetKey] !== "object") {
-        weeksDataStore[targetKey] = {
-          monthKey: currentWeekMonthKey,
-          studentsById: {}
-        };
-      }
-      const weekBucket = weeksDataStore[targetKey].studentsById || {};
-      state.students = state.students.map((st) => {
-        const savedForWeek = weekBucket[st.id] || {};
-        const safeDays = createEmptyWeekDays();
-        DAYS_LV.forEach((day) => {
-          const dSrc = (savedForWeek.days && savedForWeek.days[day]) || {};
-          safeDays[day] = {
-            deb: normalizeCriterionValue("deb", dSrc.deb),
-            est: normalizeCriterionValue("est", dSrc.est),
-            ord: normalizeCriterionValue("ord", dSrc.ord)
-          };
-        });
-        return {
-          ...st,
-          days: safeDays,
-          extra: Number(savedForWeek.extra) || 0
-        };
-      });
-    }
-
-    // Vuelca la puntuación activa de cada alumno únicamente a su semana correspondiente sin tocar otras semanas
-    function syncActiveWeekBucketFromStudents() {
-      if (!currentWeekKey) return;
-      if (!weeksDataStore[currentWeekKey] || typeof weeksDataStore[currentWeekKey] !== "object") {
-        weeksDataStore[currentWeekKey] = {
-          monthKey: currentWeekMonthKey,
-          studentsById: {}
-        };
-      }
-      weeksDataStore[currentWeekKey].monthKey = currentWeekMonthKey;
-      const nextBucket = {};
-
-      state.students.forEach((st) => {
-        const safeDays = createEmptyWeekDays();
-        DAYS_LV.forEach((day) => {
-          const dSrc = (st.days && st.days[day]) || {};
-          safeDays[day] = {
-            deb: normalizeCriterionValue("deb", dSrc.deb),
-            est: normalizeCriterionValue("est", dSrc.est),
-            ord: normalizeCriterionValue("ord", dSrc.ord)
-          };
-        });
-        nextBucket[st.id] = {
-          days: safeDays,
-          extra: Number(st.extra) || 0
-        };
-      });
-      weeksDataStore[currentWeekKey].studentsById = nextBucket;
-    }
-
     function normalizeWeekDates(rawDates) {
       if (!Array.isArray(rawDates) || rawDates.length !== 5) {
         return [7, 8, 9, 10, 11];
@@ -1272,7 +1132,6 @@
       });
     }
 
-    // Construye una clave única normalizada con mes y año para separar cada mes (del 1 al 31)
     function buildWeekKey(weekLabel, weekDates, monthKey = currentWeekMonthKey) {
       const safeMonthKey = /^\d{4}-\d{2}$/.test(String(monthKey || ""))
         ? String(monthKey)
@@ -1288,7 +1147,6 @@
       return `${safeMonthKey.replace("-", "_")}_${safeLabel}_${safeDates}`;
     }
 
-    // Identifica un hueco semanal real por mes y fechas L-V para no duplicar puntos si cambia el texto de la semana
     function buildWeekSlotId(weekDates, monthKey = currentWeekMonthKey) {
       const safeMonthKey = /^\d{4}-\d{2}$/.test(String(monthKey || ""))
         ? String(monthKey)
@@ -1297,7 +1155,6 @@
       return `${safeMonthKey}_${safeDates}`;
     }
 
-    // Deduplica entradas de weeksDataStore que compartan mismo mes y fechas L-V (conservando la más reciente)
     function deduplicateWeeksMap(rawMap, fallbackMonthKey = "2026-12") {
       if (!rawMap || typeof rawMap !== "object") return {};
       const bySlot = new Map();
@@ -1335,7 +1192,6 @@
       return result;
     }
 
-    // Devuelve el desglose exacto de una entrada guardada en weeksDataStore
     function getBreakdownFromWeekEntry(entry) {
       let deb = 0;
       let est = 0;
@@ -1354,7 +1210,6 @@
       return { deb, est, ord, extra, total };
     }
 
-    // Suma únicamente las semanas registradas del mes indicado sin duplicar ninguna semana
     function getMonthPointsBreakdown(studentId, monthKey = currentWeekMonthKey) {
       syncActiveWeekBucketFromStudents();
       const dedupedWeeks = deduplicateWeeksMap(weeksDataStore, currentWeekMonthKey);
@@ -1382,7 +1237,6 @@
       return { deb, est, ord, extra, total };
     }
 
-    // Suma todos los puntos de cada semana única registrada + los meses anteriores cerrados
     function getAllWeeksTotalPoints(studentId) {
       syncActiveWeekBucketFromStudents();
       const dedupedWeeks = deduplicateWeeksMap(weeksDataStore, currentWeekMonthKey);
@@ -1402,7 +1256,6 @@
       return prevMonths + weeksSum;
     }
 
-    // Carga los datos independientes de cada semana (si la semana aún no tiene registro, empieza limpia en 0)
     function loadStudentsForWeek(weekKey) {
       const slotKey = buildWeekSlotId(currentWeekDates, currentWeekMonthKey);
       activeWeekSlotId = slotKey;
@@ -1435,7 +1288,6 @@
       });
     }
 
-    // Vuelca la puntuación activa de cada alumno únicamente a su hueco semanal real sin duplicar
     function syncActiveWeekBucketFromStudents() {
       const slotKey = buildWeekSlotId(currentWeekDates, currentWeekMonthKey);
       activeWeekSlotId = slotKey;
@@ -1649,6 +1501,10 @@
     function applyIncomingSyncPayload(source) {
       if (!source || typeof source !== "object" || !Array.isArray(source.students)) return;
       const incomingTs = Number(source.updatedAt) || 0;
+      const localZeroDone = localStorage.getItem(RESET_ZERO_MARKER_KEY) === "done";
+      if (localZeroDone && !hasLocalUserMutation && hasAnyNonZeroPoints(source.students, source.weeksData)) {
+        return;
+      }
       if (hasLocalUserMutation && (Date.now() - lastLocalMutationAt) < 4000) {
         return;
       }
@@ -1896,10 +1752,9 @@
               return;
             }
 
-            // Si este dispositivo acaba de ejecutar el reinicio a 0 de esta versión y el documento remoto es anterior o tiene puntos viejos, empujamos el 0p limpio
             const remoteTs = Number(data.updatedAt) || 0;
             const localZeroDone = localStorage.getItem(RESET_ZERO_MARKER_KEY) === "done";
-            if (localZeroDone && !hasLocalUserMutation && lastUpdatedAt === 0 && hasAnyNonZeroPoints(data.students, data.weeksData)) {
+            if (localZeroDone && !hasLocalUserMutation && hasAnyNonZeroPoints(data.students, data.weeksData)) {
               resetAllScoresToZero();
               pushCurrentStateToCloud(true);
               return;
@@ -2201,7 +2056,6 @@
       return getStudentWeekTotals(student);
     }
 
-    // Calcula la puntuación exclusiva del mes sumando todas las semanas registradas del mes en curso
     function getMonthBreakdown(student) {
       return getMonthPointsBreakdown(student.id, currentWeekMonthKey);
     }
@@ -2563,12 +2417,32 @@
       }
     }
 
+    function openAddModal() {
+      const modal = document.getElementById("add-modal");
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+    }
+
     function closeAddModal() {
       const modal = document.getElementById("add-modal");
       if (modal) {
         modal.classList.add("hidden");
         modal.classList.remove("flex");
       }
+    }
+
+    function handleQuickAdd() {
+      const input = document.getElementById("quick-name-input");
+      if (!input) return;
+      const clean = String(input.value || "").trim();
+      if (!clean) return;
+      state.students.push(createDefaultStudent(clean, state.students.length));
+      input.value = "";
+      saveState();
+      renderAllViews();
+      showToast(`${clean} añadido a 4t`, "success");
     }
 
     function handleBulkAdd() {
