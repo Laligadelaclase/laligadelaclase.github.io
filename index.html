@@ -713,20 +713,14 @@
     let cloudAuthReadyPromise = null;
     let cloudSaveQueue = Promise.resolve();
     let hasReceivedRemoteData = false;
+    let initialRemoteSyncPromise = null;
+    let resolveInitialRemoteSync = null;
+    let hasLocalUserMutation = false;
     let syncChannel = null;
     let audioCtx = null;
 
-    function buildWeekKey(label, datesArr) {
-      const safeLabel = String(label || "Semana 1")
-        .trim()
-        .toLowerCase()
-        .replace(/\s+/g, "_")
-        .replace(/[^a-z0-9_áéíóúñ-]/gi, "");
-      const safeDates = normalizeWeekDates(datesArr).join("_");
-      return `${safeLabel || "semana"}__${safeDates}`;
-    }
-
-    function playScoreSound(kind = "neutral") {
+    // Genera sonidos suaves con Web Audio API al puntuar sin depender de archivos externos
+    function playScoreSound(kind = "positive") {
       try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (!AudioContextClass) return;
@@ -734,7 +728,7 @@
         if (!audioCtx) {
           audioCtx = new AudioContextClass();
         }
-        if (audioCtx.state === "suspended") {
+        if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
           audioCtx.resume().catch(() => {});
         }
 
@@ -744,40 +738,58 @@
 
         if (kind === "positive") {
           osc.type = "triangle";
-          osc.frequency.setValueAtTime(587.33, now);
-          osc.frequency.exponentialRampToValueAtTime(880, now + 0.11);
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.11);
           gain.gain.setValueAtTime(0.001, now);
           gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.14);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.15);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
         } else if (kind === "negative") {
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(329.63, now);
-          osc.frequency.exponentialRampToValueAtTime(220, now + 0.13);
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(145, now + 0.14);
           gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.1, now + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.15);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.16);
+          gain.gain.linearRampToValueAtTime(0.08, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
         } else {
           osc.type = "sine";
-          osc.frequency.setValueAtTime(440, now);
-          osc.frequency.exponentialRampToValueAtTime(392, now + 0.07);
+          osc.frequency.setValueAtTime(392, now);
+          osc.frequency.exponentialRampToValueAtTime(329.63, now + 0.08);
           gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.06, now + 0.01);
-          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.08);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + 0.09);
+          gain.gain.linearRampToValueAtTime(0.06, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.1);
         }
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.2);
       } catch (err) {
-        console.error("Error reproduciendo sonido de puntuación:", err);
+        console.error("No se pudo reproducir el sonido de puntuación:", err);
+      }
+    }
+
+    function resetInitialRemoteSyncWaiter() {
+      if (hasReceivedRemoteData) {
+        initialRemoteSyncPromise = Promise.resolve();
+        return;
+      }
+      initialRemoteSyncPromise = new Promise((resolve) => {
+        resolveInitialRemoteSync = resolve;
+        setTimeout(() => {
+          if (resolveInitialRemoteSync === resolve) {
+            resolveInitialRemoteSync = null;
+            resolve();
+          }
+        }, 2500);
+      });
+    }
+
+    function markInitialRemoteSyncComplete() {
+      hasReceivedRemoteData = true;
+      if (typeof resolveInitialRemoteSync === "function") {
+        const fn = resolveInitialRemoteSync;
+        resolveInitialRemoteSync = null;
+        fn();
       }
     }
 
@@ -946,6 +958,19 @@
       });
     }
 
+    // Construye una clave única normalizada para almacenar los datos propios de cada semana
+    function buildWeekKey(weekLabel, weekDates) {
+      const safeLabel = String(weekLabel || "Semana 1")
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "") || "semana_1";
+      const safeDates = normalizeWeekDates(weekDates).join("_");
+      return `${safeLabel}_${safeDates}`;
+    }
+
     function getComparableStatePayload() {
       syncActiveWeekBucketFromStudents();
       const normalizedStudents = normalizeStudentsList(state.students);
@@ -1024,6 +1049,14 @@
       if (!force && serialized === lastRemoteSerialize) return;
 
       cloudSaveQueue = cloudSaveQueue.then(async () => {
+        if (!hasLocalUserMutation && !hasReceivedRemoteData && initialRemoteSyncPromise) {
+          try {
+            await initialRemoteSyncPromise;
+          } catch (e) {
+            console.error("Esperando lectura inicial de la nube:", e);
+          }
+        }
+
         if (cloudAuthReadyPromise) {
           try {
             await cloudAuthReadyPromise;
@@ -1034,6 +1067,24 @@
 
         if (!cloudUser || !cloudDocRef || !window.__liga4tFirestore) {
           return;
+        }
+
+        const { getDoc, setDoc } = window.__liga4tFirestore;
+
+        try {
+          if (typeof getDoc === "function") {
+            const latestSnap = await getDoc(cloudDocRef);
+            if (latestSnap && latestSnap.exists()) {
+              const remoteData = latestSnap.data() || {};
+              const remoteTs = Number(remoteData.updatedAt) || 0;
+              if (remoteTs > lastUpdatedAt && Array.isArray(remoteData.students) && !hasLocalUserMutation) {
+                applyIncomingSyncPayload(remoteData);
+                return;
+              }
+            }
+          }
+        } catch (readErr) {
+          console.error("Error comprobando estado remoto antes de guardar:", readErr);
         }
 
         const latestComparable = getComparableStatePayload();
@@ -1047,7 +1098,6 @@
           updatedAt: nowTs
         };
 
-        const { setDoc } = window.__liga4tFirestore;
         try {
           await setDoc(cloudDocRef, payload, { merge: true });
           lastRemoteSerialize = latestSerialized;
@@ -1076,6 +1126,7 @@
       const serialized = JSON.stringify(comparable);
 
       if (!isApplyingRemoteSnapshot) {
+        hasLocalUserMutation = true;
         lastUpdatedAt = Math.max(Date.now(), lastUpdatedAt + 1);
       }
 
@@ -1256,8 +1307,10 @@
 
     async function initRealtimeCloudSync() {
       try {
+        resetInitialRemoteSyncWaiter();
         const firebaseConfig = resolveFirebaseConfig();
         if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) {
+          markInitialRemoteSyncComplete();
           setSyncBadge("warning", "Guardado local (sin claves de Firebase)");
           return;
         }
@@ -1313,13 +1366,14 @@
           cloudDocRef,
           (snap) => {
             if (!snap.exists()) {
+              markInitialRemoteSyncComplete();
               if (!hasReceivedRemoteData) {
                 pushCurrentStateToCloud(true);
               }
               return;
             }
 
-            hasReceivedRemoteData = true;
+            markInitialRemoteSyncComplete();
             const data = snap.data() || {};
             if (!Array.isArray(data.students)) return;
 
@@ -1371,6 +1425,7 @@
           },
           (err) => {
             console.error("Error en escucha en tiempo real de Firestore:", err);
+            markInitialRemoteSyncComplete();
             setSyncBadge("error", "Reconectando en tiempo real...");
             if (!pendingCloudRetryTimer) {
               pendingCloudRetryTimer = setTimeout(() => {
@@ -1384,6 +1439,7 @@
         await pushCurrentStateToCloud(false);
       } catch (err) {
         console.error("Error inicializando sincronización:", err);
+        markInitialRemoteSyncComplete();
         setSyncBadge("error", "Reconectando a la nube...");
         if (!pendingCloudRetryTimer) {
           pendingCloudRetryTimer = setTimeout(() => {
