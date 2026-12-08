@@ -477,43 +477,6 @@
   <!-- Avisos no bloqueantes -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
-  <!-- Puerta de acceso con correo del colegio (@pm.csfa.es) -->
-  <div id="school-gate-modal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 animate-pop">
-      <div class="flex items-center gap-2.5 mb-3">
-        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-base shrink-0">
-          <i class="fa-solid fa-envelope-circle-check"></i>
-        </div>
-        <div>
-          <h2 class="font-display text-base sm:text-lg font-bold text-slate-900">Acceso Liga 4t · Colegio</h2>
-          <p class="text-xs text-slate-600">Introduce tu correo institucional terminado en <strong>@pm.csfa.es</strong></p>
-        </div>
-      </div>
-
-      <form id="school-gate-form" onsubmit="handleSchoolEmailSubmit(event)" class="space-y-3">
-        <div>
-          <label for="school-email-input" class="block text-xs font-bold text-slate-700 mb-1">
-            Correo del colegio (@pm.csfa.es)
-          </label>
-          <input type="text" inputmode="email" id="school-email-input" autocomplete="email"
-                 oninput="clearSchoolEmailError()"
-                 onkeydown="if(event.key==='Enter'){handleSchoolEmailSubmit(event);}"
-                 placeholder="nombre.apellido@pm.csfa.es"
-                 class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-
-        <p id="school-gate-error" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
-          Solo se permiten correos del dominio @pm.csfa.es (no se admiten correos personales como @gmail.com).
-        </p>
-
-        <button type="button" onclick="handleSchoolEmailSubmit(event)" id="school-gate-submit-btn"
-                class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-2xs transition cursor-pointer">
-          Entrar con correo @pm.csfa.es
-        </button>
-      </form>
-    </div>
-  </div>
-
   <!-- Modal Calendario -->
   <div id="calendar-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-slate-200 animate-pop">
@@ -1845,25 +1808,12 @@
     function initSchoolGate() {
       const input = document.getElementById("school-email-input");
       const modalEl = document.getElementById("school-gate-modal");
-      let savedEmail = "";
-      try {
-        savedEmail = String(localStorage.getItem("liga_4t_school_email") || "")
-          .trim()
-          .toLowerCase()
-          .replace(/\s+/g, "");
-      } catch (e) {
-        savedEmail = "";
+      if (modalEl) {
+        modalEl.classList.add("hidden");
+        modalEl.style.setProperty("display", "none", "important");
       }
-
-      if (savedEmail.endsWith("@pm.csfa.es")) {
-        unlockSchoolGateModal(savedEmail);
-      } else if (modalEl) {
-        modalEl.classList.remove("hidden");
-        modalEl.style.setProperty("display", "flex", "important");
-      }
-
       if (input) {
-        input.addEventListener("input", clearSchoolEmailError);
+        input.removeEventListener("input", clearSchoolEmailError);
       }
     }
 
@@ -2567,7 +2517,6 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       applyCustomLogo("");
-      initSchoolGate();
       try {
         const savedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
         if (savedLogo) applyCustomLogo(savedLogo);
