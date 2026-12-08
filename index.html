@@ -741,6 +741,9 @@
     let lastTapTimestamp = 0;
     let isRemoteBootstrapping = true;
     let lastCloudWrittenSnapshot = "";
+    let latestQueuedPayload = null;
+    let isFlushingCloudQueue = false;
+    let cloudFlushTimer = null;
 
     function cleanTrailingQuestionMarkInUrl() {
       try {
@@ -1686,55 +1689,71 @@
       };
     }
 
-    async function pushCurrentStateToCloud(force = false) {
-      const comparable = getComparableStatePayload();
-      const serialized = JSON.stringify(comparable);
-      if (!force && serialized === lastRemoteSerialize && serialized === lastCloudWrittenSnapshot) {
-        return;
+    async function flushCloudWriteNow(force = false) {
+      if (isFlushingCloudQueue) {
+        if (force && latestQueuedPayload) {
+          return true;
+        }
+        return false;
       }
 
-      cloudSaveQueue = cloudSaveQueue.then(async () => {
-        try {
+      isFlushingCloudQueue = true;
+      try {
+        while (true) {
+          const comparable = getComparableStatePayload();
+          const serialized = JSON.stringify(comparable);
+          if (!force && serialized === lastRemoteSerialize && serialized === lastCloudWrittenSnapshot) {
+            setSyncBadge("online", "Guardado en Firebase");
+            latestQueuedPayload = null;
+            return true;
+          }
+
           if (cloudAuthReadyPromise) {
-            await cloudAuthReadyPromise;
+            try {
+              await Promise.race([
+                cloudAuthReadyPromise,
+                new Promise((resolve) => setTimeout(resolve, 1200))
+              ]);
+            } catch (authErr) {
+              console.error("Error esperando autenticación en Firebase:", authErr);
+            }
           }
-        } catch (authErr) {
-          console.error("Error esperando autenticación en Firebase:", authErr);
-        }
 
-        if (!cloudDocRef || !window.__liga4tFirestore) {
-          setSyncBadge("warning", "Conectando con Firebase...");
-          if (!pendingCloudRetryTimer) {
-            pendingCloudRetryTimer = setTimeout(() => {
-              pendingCloudRetryTimer = null;
-              pushCurrentStateToCloud(true);
-            }, 1000);
+          if (!cloudDocRef || !window.__liga4tFirestore) {
+            setSyncBadge("warning", "Conectando con Firebase...");
+            if (!pendingCloudRetryTimer) {
+              pendingCloudRetryTimer = setTimeout(() => {
+                pendingCloudRetryTimer = null;
+                flushCloudWriteNow(true);
+              }, 350);
+            }
+            return false;
           }
-          return;
-        }
 
-        const { setDoc } = window.__liga4tFirestore;
-        const latestComparable = getComparableStatePayload();
-        const latestSerialized = JSON.stringify(latestComparable);
-        if (!force && latestSerialized === lastRemoteSerialize && latestSerialized === lastCloudWrittenSnapshot) {
-          setSyncBadge("online", "Guardado en Firebase");
-          return;
-        }
+          const { setDoc } = window.__liga4tFirestore;
+          const nowTs = Math.max(Date.now(), lastUpdatedAt + 1);
+          lastUpdatedAt = nowTs;
+          const docPayload = buildFullCloudDocument(nowTs);
+          const payloadSerialized = JSON.stringify({
+            appVersion: docPayload.appVersion,
+            students: docPayload.students,
+            weekLabel: docPayload.weekLabel,
+            weekDates: docPayload.weekDates,
+            weekMonthKey: docPayload.weekMonthKey,
+            weekKey: docPayload.weekKey,
+            weeksData: docPayload.weeksData
+          });
 
-        const nowTs = Math.max(Date.now(), lastUpdatedAt + 1);
-        lastUpdatedAt = nowTs;
-        const docPayload = buildFullCloudDocument(nowTs);
-
-        try {
           setSyncBadge("warning", "Subiendo a Firebase...");
           await setDoc(cloudDocRef, docPayload);
-          lastRemoteSerialize = latestSerialized;
-          lastCloudWrittenSnapshot = latestSerialized;
+
+          lastRemoteSerialize = payloadSerialized;
+          lastCloudWrittenSnapshot = payloadSerialized;
           hasLocalUserMutation = false;
 
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify({
-              ...latestComparable,
+              ...JSON.parse(payloadSerialized),
               updatedAt: nowTs
             }));
             localStorage.setItem(RESET_ZERO_MARKER_KEY, "done");
@@ -1747,20 +1766,49 @@
             clearTimeout(pendingCloudRetryTimer);
             pendingCloudRetryTimer = null;
           }
-          setSyncBadge("online", "Guardado en Firebase");
-        } catch (err) {
-          console.error("Error subiendo estado a Firebase:", err);
-          setSyncBadge("error", "Reintentando subir a Firebase...");
-          if (!pendingCloudRetryTimer) {
-            pendingCloudRetryTimer = setTimeout(() => {
-              pendingCloudRetryTimer = null;
-              pushCurrentStateToCloud(true);
-            }, 1500);
-          }
-        }
-      });
 
-      return cloudSaveQueue;
+          setSyncBadge("online", "Guardado en Firebase");
+
+          const afterComparable = getComparableStatePayload();
+          const afterSerialized = JSON.stringify(afterComparable);
+          if (afterSerialized === lastCloudWrittenSnapshot) {
+            latestQueuedPayload = null;
+            return true;
+          }
+          force = false;
+        }
+      } catch (err) {
+        console.error("Error subiendo estado a Firebase:", err);
+        setSyncBadge("error", "Reintentando subir a Firebase...");
+        if (!pendingCloudRetryTimer) {
+          pendingCloudRetryTimer = setTimeout(() => {
+            pendingCloudRetryTimer = null;
+            flushCloudWriteNow(true);
+          }, 500);
+        }
+        return false;
+      } finally {
+        isFlushingCloudQueue = false;
+      }
+    }
+
+    async function pushCurrentStateToCloud(force = false) {
+      const comparable = getComparableStatePayload();
+      const serialized = JSON.stringify(comparable);
+      if (!force && serialized === lastRemoteSerialize && serialized === lastCloudWrittenSnapshot) {
+        return true;
+      }
+      latestQueuedPayload = {
+        ...comparable,
+        updatedAt: Math.max(Date.now(), lastUpdatedAt + 1)
+      };
+
+      if (cloudFlushTimer) {
+        clearTimeout(cloudFlushTimer);
+        cloudFlushTimer = null;
+      }
+
+      return await flushCloudWriteNow(force);
     }
 
     function saveState() {
@@ -1797,21 +1845,39 @@
         }
       }
 
-      pushCurrentStateToCloud(true);
+      if (cloudFlushTimer) {
+        clearTimeout(cloudFlushTimer);
+      }
+      cloudFlushTimer = setTimeout(() => {
+        cloudFlushTimer = null;
+        pushCurrentStateToCloud(true);
+      }, 45);
     }
 
     function applyIncomingSyncPayload(source) {
       if (!source || typeof source !== "object" || !Array.isArray(source.students)) return;
 
       const incomingTs = Number(source.updatedAt) || 0;
+      const incomingMonth = /^\d{4}-\d{2}$/.test(String(source.weekMonthKey || ""))
+        ? String(source.weekMonthKey)
+        : currentWeekMonthKey;
+      const incomingDates = Array.isArray(source.weekDates) && source.weekDates.length === 5
+        ? normalizeWeekDates(source.weekDates)
+        : normalizeWeekDates(currentWeekDates);
+      const incomingLabel = typeof source.weekLabel === "string" && source.weekLabel.trim()
+        ? source.weekLabel.trim()
+        : currentWeekLabel;
+      const incomingSlotId = buildWeekSlotId(incomingDates, incomingMonth);
+      const incomingWeekKey = buildWeekKey(incomingLabel, incomingDates, incomingMonth);
+
       const incomingComparable = {
         appVersion: source.appVersion || APP_VERSION,
         students: normalizeStudentsList(source.students),
-        weekLabel: typeof source.weekLabel === "string" && source.weekLabel.trim() ? source.weekLabel.trim() : currentWeekLabel,
-        weekDates: Array.isArray(source.weekDates) && source.weekDates.length === 5 ? normalizeWeekDates(source.weekDates) : normalizeWeekDates(currentWeekDates),
-        weekMonthKey: /^\d{4}-\d{2}$/.test(String(source.weekMonthKey || "")) ? String(source.weekMonthKey) : currentWeekMonthKey,
-        weekKey: typeof source.weekKey === "string" && source.weekKey ? source.weekKey : currentWeekKey,
-        weeksData: normalizeWeeksData(source.weeksData || {}, source.students, buildWeekSlotId(source.weekDates || currentWeekDates, source.weekMonthKey || currentWeekMonthKey), source.weekMonthKey || currentWeekMonthKey)
+        weekLabel: incomingLabel,
+        weekDates: incomingDates,
+        weekMonthKey: incomingMonth,
+        weekKey: incomingWeekKey,
+        weeksData: normalizeWeeksData(source.weeksData || {}, source.students, incomingSlotId, incomingMonth)
       };
       const incomingSerialized = JSON.stringify(incomingComparable);
 
@@ -1821,33 +1887,29 @@
         return;
       }
 
-      if (hasLocalUserMutation && (Date.now() - lastLocalMutationAt) < 600) {
+      const localComparable = getComparableStatePayload();
+      const localSerialized = JSON.stringify(localComparable);
+
+      if (hasLocalUserMutation && (Date.now() - lastLocalMutationAt) < 180 && incomingSerialized !== localSerialized) {
         return;
       }
 
-      if (!isRemoteBootstrapping && incomingTs > 0 && lastUpdatedAt > 0 && incomingTs < lastUpdatedAt) {
+      if (!isRemoteBootstrapping && incomingTs > 0 && lastUpdatedAt > 0 && incomingTs < lastUpdatedAt && incomingSerialized !== localSerialized) {
         return;
       }
-
-      const targetMonth = /^\d{4}-\d{2}$/.test(String(incomingComparable.weekMonthKey || ""))
-        ? String(incomingComparable.weekMonthKey)
-        : "2026-12";
-      const targetDates = normalizeWeekDates(incomingComparable.weekDates);
-      const targetLabel = String(incomingComparable.weekLabel || "Semana 1").trim() || "Semana 1";
-      const targetSlotId = buildWeekSlotId(targetDates, targetMonth);
-      const targetWeekKey = buildWeekKey(targetLabel, targetDates, targetMonth);
 
       isApplyingRemoteSnapshot = true;
       try {
-        weeksDataStore = deduplicateWeeksMap(incomingComparable.weeksData, targetMonth);
+        weeksDataStore = deduplicateWeeksMap(incomingComparable.weeksData, incomingMonth);
         state.students = normalizeStudentsList(incomingComparable.students);
+
         if (!lockedWeekMonthKey) {
-          currentWeekLabel = targetLabel;
-          currentWeekDates = targetDates;
-          currentWeekMonthKey = targetMonth;
-          activeMonthKey = targetMonth;
-          currentWeekKey = targetWeekKey;
-          activeWeekSlotId = targetSlotId;
+          currentWeekLabel = incomingLabel;
+          currentWeekDates = incomingDates;
+          currentWeekMonthKey = incomingMonth;
+          activeMonthKey = incomingMonth;
+          currentWeekKey = incomingWeekKey;
+          activeWeekSlotId = incomingSlotId;
         }
 
         loadStudentsForWeek(currentWeekKey);
@@ -1858,13 +1920,19 @@
         }
         isRemoteBootstrapping = false;
         lastRemoteSerialize = JSON.stringify(getComparableStatePayload());
+        hasLocalUserMutation = false;
 
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          ...getComparableStatePayload(),
-          updatedAt: lastUpdatedAt
-        }));
-        localStorage.setItem(RESET_ZERO_MARKER_KEY, "done");
-        persistActiveWeekSelection();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            ...getComparableStatePayload(),
+            updatedAt: lastUpdatedAt
+          }));
+          localStorage.setItem(RESET_ZERO_MARKER_KEY, "done");
+          persistActiveWeekSelection();
+        } catch (localErr) {
+          console.error("Error guardando caché local tras recibir de Firebase:", localErr);
+        }
+
         applyDeviceTabVisibility(getDeviceSelectedTab());
         renderAllViews();
         setSyncBadge("online", "Sincronizado en Firebase");
