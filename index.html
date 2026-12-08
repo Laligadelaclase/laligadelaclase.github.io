@@ -1517,15 +1517,20 @@
         ...deduplicateWeeksMap(normalizedIncomingWeeks, currentWeekMonthKey)
       };
 
-      if (hasLocalUserMutation || localStorage.getItem(ACTIVE_WEEK_SLOT_STORAGE_KEY)) {
-        const localSlotEntry = weeksDataStore[activeWeekSlotId];
-        if (localSlotEntry && localSlotEntry.studentsById && Object.keys(localSlotEntry.studentsById).length > 0) {
-          mergedWeeks[activeWeekSlotId] = {
-            monthKey: currentWeekMonthKey,
-            studentsById: localSlotEntry.studentsById
+      Object.keys(deduplicateWeeksMap(weeksDataStore, currentWeekMonthKey)).forEach((slotId) => {
+        const localEntry = weeksDataStore[slotId];
+        if (localEntry && localEntry.studentsById && Object.keys(localEntry.studentsById).length > 0) {
+          const remoteEntry = mergedWeeks[slotId];
+          const mergedStudentsById = {
+            ...(remoteEntry && remoteEntry.studentsById ? remoteEntry.studentsById : {}),
+            ...localEntry.studentsById
+          };
+          mergedWeeks[slotId] = {
+            monthKey: localEntry.monthKey || (remoteEntry && remoteEntry.monthKey) || currentWeekMonthKey,
+            studentsById: mergedStudentsById
           };
         }
-      }
+      });
 
       weeksDataStore = mergedWeeks;
 
@@ -3016,6 +3021,7 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       loadState();
+      restoreActiveWeekSelection();
       if (!localStorage.getItem(RESET_ZERO_MARKER_KEY) && !hasAnyNonZeroPoints(state.students, weeksDataStore)) {
         state.students = forceAllStudentsStartAtZero(state.students);
       }
