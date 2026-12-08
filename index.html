@@ -689,6 +689,7 @@
     const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
     const PUBLIC_COLLECTION_NAME = "liga_4t_public";
     const PUBLIC_DOC_ID = "grupo_4t_v2";
+    const REALTIME_DB_PATH = "liga_4t_db/grupo_4t_v2";
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
       authDomain: "la-classe-de-4t.firebaseapp.com",
@@ -757,6 +758,8 @@
     let resolveInitialRemoteSync = null;
     let hasLocalUserMutation = false;
     let lastLocalMutationAt = 0;
+    let lockedWeekSlotId = null;
+    let lockedWeekMonthKey = null;
     let syncChannel = (typeof BroadcastChannel !== "undefined") ? new BroadcastChannel("liga_4t_sync_channel_v12") : null;
     let audioCtx = null;
     let activeDeviceTab = "daily";
@@ -1271,6 +1274,8 @@
           activeMonthKey = parsedSlot.monthKey;
           currentWeekDates = parsedSlot.weekDates;
           activeWeekSlotId = parsedSlot.slotId;
+          lockedWeekSlotId = parsedSlot.slotId;
+          lockedWeekMonthKey = parsedSlot.monthKey;
         } else if (/^\d{4}-\d{2}$/.test(String(parsed.monthKey || ""))) {
           currentWeekMonthKey = String(parsed.monthKey);
           activeMonthKey = String(parsed.monthKey);
@@ -1278,6 +1283,8 @@
             currentWeekDates = normalizeWeekDates(parsed.weekDates);
           }
           activeWeekSlotId = buildWeekSlotId(currentWeekDates, currentWeekMonthKey);
+          lockedWeekSlotId = activeWeekSlotId;
+          lockedWeekMonthKey = currentWeekMonthKey;
         }
         if (typeof parsed.weekLabel === "string" && parsed.weekLabel.trim()) {
           currentWeekLabel = parsed.weekLabel.trim();
@@ -1347,8 +1354,8 @@
 
     function getMonthPointsBreakdown(studentId, monthKey = getActiveMonthContextKey()) {
       syncActiveWeekBucketFromStudents();
-      const targetMonth = /^\d{4}-\d{2}$/.test(String(monthKey || ""))
-        ? String(monthKey)
+      const targetMonth = /^\d{4}-\d{2}$/.test(String(lockedWeekMonthKey || monthKey || ""))
+        ? String(lockedWeekMonthKey || monthKey)
         : getActiveMonthContextKey();
       const dedupedWeeks = deduplicateWeeksMap(weeksDataStore, targetMonth);
       let deb = 0;
@@ -1395,13 +1402,15 @@
     }
 
     function loadStudentsForWeek(weekKey) {
-      const resolvedMonth = /^\d{4}-\d{2}$/.test(String(currentWeekMonthKey || ""))
-        ? String(currentWeekMonthKey)
+      const resolvedMonth = /^\d{4}-\d{2}$/.test(String(lockedWeekMonthKey || currentWeekMonthKey || ""))
+        ? String(lockedWeekMonthKey || currentWeekMonthKey)
         : getActiveMonthContextKey();
       currentWeekMonthKey = resolvedMonth;
       activeMonthKey = resolvedMonth;
-      const slotKey = buildWeekSlotId(currentWeekDates, currentWeekMonthKey);
+      lockedWeekMonthKey = resolvedMonth;
+      const slotKey = lockedWeekSlotId || buildWeekSlotId(currentWeekDates, currentWeekMonthKey);
       activeWeekSlotId = slotKey;
+      lockedWeekSlotId = slotKey;
       const targetKey = weekKey || buildWeekKey(currentWeekLabel, currentWeekDates, currentWeekMonthKey);
       currentWeekKey = targetKey;
 
@@ -1441,13 +1450,15 @@
     }
 
     function syncActiveWeekBucketFromStudents() {
-      const resolvedMonth = /^\d{4}-\d{2}$/.test(String(currentWeekMonthKey || ""))
-        ? String(currentWeekMonthKey)
+      const resolvedMonth = /^\d{4}-\d{2}$/.test(String(lockedWeekMonthKey || currentWeekMonthKey || ""))
+        ? String(lockedWeekMonthKey || currentWeekMonthKey)
         : getActiveMonthContextKey();
       currentWeekMonthKey = resolvedMonth;
       activeMonthKey = resolvedMonth;
-      const slotKey = buildWeekSlotId(currentWeekDates, currentWeekMonthKey);
+      lockedWeekMonthKey = resolvedMonth;
+      const slotKey = lockedWeekSlotId || buildWeekSlotId(currentWeekDates, currentWeekMonthKey);
       activeWeekSlotId = slotKey;
+      lockedWeekSlotId = slotKey;
       if (!weeksDataStore[slotKey] || typeof weeksDataStore[slotKey] !== "object") {
         weeksDataStore[slotKey] = {
           monthKey: currentWeekMonthKey,
@@ -1626,9 +1637,22 @@
           ...latestComparable,
           updatedAt: nowTs
         };
+        const activeFirebaseConfig = resolveFirebaseConfig();
 
         try {
           await setDoc(cloudDocRef, payload, { merge: true });
+          if (activeFirebaseConfig && activeFirebaseConfig.databaseURL) {
+            try {
+              const rtdbUrl = `${String(activeFirebaseConfig.databaseURL).replace(/\/+$/, "")}/${REALTIME_DB_PATH}.json`;
+              await fetch(rtdbUrl, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+              });
+            } catch (rtdbErr) {
+              console.error("Error subiendo copia a Realtime Database:", rtdbErr);
+            }
+          }
           lastRemoteSerialize = latestSerialized;
           hasLocalUserMutation = false;
           if (pendingCloudRetryTimer) {
@@ -2911,22 +2935,27 @@
         : getActiveMonthContextKey();
       const targetLabel = `Semana ${weekNum}`;
       const targetDates = normalizeWeekDates(datesArr);
+      const targetSlotId = buildWeekSlotId(targetDates, targetMonthKey);
       const targetWeekKey = buildWeekKey(targetLabel, targetDates, targetMonthKey);
 
-      if (!weeksDataStore[targetWeekKey]) {
-        weeksDataStore[targetWeekKey] = {
+      if (!weeksDataStore[targetSlotId]) {
+        weeksDataStore[targetSlotId] = {
           monthKey: targetMonthKey,
           studentsById: {}
         };
       } else {
-        weeksDataStore[targetWeekKey].monthKey = targetMonthKey;
+        weeksDataStore[targetSlotId].monthKey = targetMonthKey;
       }
 
       currentWeekLabel = targetLabel;
       currentWeekDates = targetDates;
       currentWeekMonthKey = targetMonthKey;
       activeMonthKey = targetMonthKey;
+      activeWeekSlotId = targetSlotId;
+      lockedWeekMonthKey = targetMonthKey;
+      lockedWeekSlotId = targetSlotId;
       currentWeekKey = targetWeekKey;
+      persistActiveWeekSelection();
       loadStudentsForWeek(targetWeekKey);
       syncActiveWeekBucketFromStudents();
 
