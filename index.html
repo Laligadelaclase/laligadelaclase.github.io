@@ -650,6 +650,14 @@
     const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
     const PUBLIC_COLLECTION_NAME = "liga_4t_public";
     const PUBLIC_DOC_ID = "grupo_4t_current";
+    const FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
     const DAYS_LV = ["Lun", "Mar", "Mié", "Jue", "Vie"];
     const CRITERIA = [
       { key: "deb", short: "Deb.", label: "Deberes", pos: 10, neg: -10 },
@@ -928,43 +936,62 @@
         const blob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
         const nextUrl = URL.createObjectURL(blob);
         manifestEl.href = nextUrl;
-
-        if (activeManifestUrl) {
+        if (activeManifestUrl && activeManifestUrl.startsWith("blob:")) {
           URL.revokeObjectURL(activeManifestUrl);
         }
         activeManifestUrl = nextUrl;
       } catch (err) {
-        console.error("Error actualizando el manifiesto de la app:", err);
+        console.error("Error actualizando manifest:", err);
       }
     }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          state.students = INITIAL_NAMES.map((n, idx) => createDefaultStudent(n, idx));
-          return;
-        }
+        if (!raw) return;
         const parsed = JSON.parse(raw);
-        applyStateSnapshot(parsed);
+        if (parsed && typeof parsed === "object") {
+          applyStateSnapshot(parsed);
+        }
       } catch (err) {
-        console.error("Error cargando el estado local:", err);
+        console.error("Error cargando estado local:", err);
       }
+    }
+
+    function resolveFirebaseConfig() {
+      if (typeof window !== "undefined") {
+        if (window.__firebase_config) {
+          return typeof window.__firebase_config === "string"
+            ? JSON.parse(window.__firebase_config)
+            : window.__firebase_config;
+        }
+        if (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && window.FIREBASE_CONFIG.projectId) {
+          return window.FIREBASE_CONFIG;
+        }
+      }
+      if (typeof __firebase_config !== "undefined" && __firebase_config) {
+        return typeof __firebase_config === "string"
+          ? JSON.parse(__firebase_config)
+          : __firebase_config;
+      }
+      if (FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
+        return FIREBASE_CONFIG;
+      }
+      return null;
     }
 
     async function initRealtimeCloudSync() {
       try {
-        if (typeof __firebase_config === "undefined" || !__firebase_config) {
+        const firebaseConfig = resolveFirebaseConfig();
+        if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) {
           setSyncBadge("online", "Guardado local activo");
           return;
         }
-
-        const firebaseConfig = typeof __firebase_config === "string"
-          ? JSON.parse(__firebase_config)
-          : __firebase_config;
-        const appId = typeof __app_id !== "undefined" && __app_id
-          ? String(__app_id)
-          : "default-app-id";
+        const appId = (typeof window !== "undefined" && window.__app_id)
+          ? String(window.__app_id)
+          : (typeof __app_id !== "undefined" && __app_id
+            ? String(__app_id)
+            : String(firebaseConfig.projectId || "default-app-id"));
 
         cloudAuthReadyPromise = (async () => {
           const [appMod, authMod, fsMod] = await Promise.all([
@@ -982,8 +1009,11 @@
           window.__liga4tFirestore = fsMod;
 
           if (!auth.currentUser) {
-            if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-              await authMod.signInWithCustomToken(auth, __initial_auth_token);
+            const customToken = (typeof window !== "undefined" && window.__initial_auth_token)
+              ? window.__initial_auth_token
+              : (typeof __initial_auth_token !== "undefined" ? __initial_auth_token : "");
+            if (customToken) {
+              await authMod.signInWithCustomToken(auth, customToken);
             } else {
               await authMod.signInAnonymously(auth);
             }
@@ -999,7 +1029,7 @@
         })();
 
         const fsMod = await cloudAuthReadyPromise;
-        setSyncBadge("online", "Sincronizado en tiempo real");
+        setSyncBadge("online", "Firebase activo");
 
         if (typeof cloudUnsubscribe === "function") {
           cloudUnsubscribe();
@@ -1033,7 +1063,7 @@
             const localSerialized = JSON.stringify(getComparableStatePayload());
             if (remoteSerialized === localSerialized) {
               lastRemoteSerialize = remoteSerialized;
-              setSyncBadge("online", "Sincronizado en tiempo real");
+              setSyncBadge("online", "Firebase activo");
               return;
             }
 
@@ -1047,7 +1077,7 @@
             }
             renderAllViews();
             isApplyingRemoteSnapshot = false;
-            setSyncBadge("online", "Sincronizado en tiempo real");
+            setSyncBadge("online", "Firebase activo");
           },
           (err) => {
             console.error("Error en escucha en tiempo real de Firestore:", err);
