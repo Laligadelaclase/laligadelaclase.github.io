@@ -722,6 +722,7 @@
     let audioCtx = null;
     let activeDeviceTab = "daily";
     const DEVICE_TAB_STORAGE_KEY = "liga_4t_active_tab_v1";
+    let isSwitchingDeviceTab = false;
     let lastTapSignature = "";
     let lastTapTimestamp = 0;
 
@@ -1803,6 +1804,7 @@
     function switchTab(tabName) {
       const validTabs = ["daily", "monthly", "general"];
       const targetTab = validTabs.includes(tabName) ? tabName : "daily";
+      isSwitchingDeviceTab = true;
       activeDeviceTab = targetTab;
       try {
         localStorage.setItem(DEVICE_TAB_STORAGE_KEY, targetTab);
@@ -1812,6 +1814,7 @@
 
       applyDeviceTabVisibility(targetTab);
       renderAllViews();
+      isSwitchingDeviceTab = false;
     }
 
     function getDisplayName(fullName) {
@@ -2220,26 +2223,8 @@
       renderDailyTable();
       renderMonthlyView();
       renderGeneralView();
-      applyDeviceTabVisibility(getDeviceSelectedTab());
-    }
-
-    function handleQuickAdd() {
-      const input = document.getElementById("quick-name-input");
-      if (!input) return;
-      const name = input.value.trim();
-      if (!name) return;
-      state.students.push(createDefaultStudent(name, state.students.length));
-      input.value = "";
-      saveState();
-      renderAllViews();
-      showToast(`Añadido ${name}`, "success");
-    }
-
-    function openAddModal() {
-      const modal = document.getElementById("add-modal");
-      if (modal) {
-        modal.classList.remove("hidden");
-        modal.classList.add("flex");
+      if (!isSwitchingDeviceTab) {
+        applyDeviceTabVisibility(getDeviceSelectedTab());
       }
     }
 
@@ -2610,6 +2595,10 @@
       });
 
       window.addEventListener("storage", (event) => {
+        if (event.key === DEVICE_TAB_STORAGE_KEY) {
+          applyDeviceTabVisibility(getDeviceSelectedTab());
+          return;
+        }
         if (event.key === STORAGE_KEY && event.newValue) {
           try {
             const parsed = JSON.parse(event.newValue);
