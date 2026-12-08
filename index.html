@@ -2209,6 +2209,7 @@
 
       tbody.innerHTML = state.students.map((st) => {
         const totals = getStudentWeekTotals(st);
+        const levelInfo = getLevelInfo(totals.total);
         const dayCells = DAYS_LV.map((day) => {
           const dayScores = (st.days && st.days[day]) || { deb: 0, est: 0, ord: 0 };
           return CRITERIA.map((c) => {
@@ -2241,8 +2242,11 @@
 
         return `
           <tr class="hover:bg-slate-50/80 transition">
-            <td class="weekly-col-name sticky left-0 z-10 bg-white px-2 py-1.5 font-bold text-slate-800 border-r border-slate-200 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] truncate" title="${st.name}">
-              ${formatStudentDisplayName(st.name)}
+            <td class="weekly-col-name sticky left-0 z-10 bg-white px-2 py-1.5 font-bold text-slate-800 border-r border-slate-200 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] truncate" title="${st.name} · ${levelInfo.label}">
+              <span class="inline-flex items-center gap-1.5 truncate">
+                <span class="text-sm leading-none shrink-0" title="${levelInfo.label}">${levelInfo.emoji}</span>
+                <span class="truncate">${formatStudentDisplayName(st.name)}</span>
+              </span>
             </td>
             ${dayCells}
             <td class="p-1 border-r border-slate-200 align-middle bg-amber-50/40">
@@ -2297,7 +2301,12 @@
         return `
           <tr>
             <td class="py-2.5 px-3 font-display font-bold text-center text-slate-700">#${idx + 1}</td>
-            <td class="py-2.5 px-3 font-bold text-slate-900">${formatStudentDisplayName(item.student.name)}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="text-base leading-none" title="${lvl.label}">${lvl.emoji}</span>
+                <span>${formatStudentDisplayName(item.student.name)}</span>
+              </span>
+            </td>
             <td class="py-2.5 px-3 text-center text-xs font-semibold text-slate-600">${item.breakdown.deb} / ${item.breakdown.est} / ${item.breakdown.ord}</td>
             <td class="py-2.5 px-3">
               <span class="px-2 py-0.5 rounded-full border text-[11px] font-bold ${lvl.badgeClass}">${lvl.emoji} ${lvl.label}</span>
@@ -2345,7 +2354,12 @@
         return `
           <tr>
             <td class="py-2.5 px-3 font-display font-bold text-center text-slate-700">#${idx + 1}</td>
-            <td class="py-2.5 px-3 font-bold text-slate-900">${formatStudentDisplayName(item.student.name)}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="text-base leading-none" title="${lvl.label}">${lvl.emoji}</span>
+                <span>${formatStudentDisplayName(item.student.name)}</span>
+              </span>
+            </td>
             <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full border text-[11px] font-bold ${lvl.badgeClass}">${lvl.emoji} ${lvl.label}</span></td>
             <td class="py-2.5 px-3 text-center text-xs font-semibold text-slate-600">${item.prev}p</td>
             <td class="py-2.5 px-3 text-center text-xs font-semibold text-indigo-700">${item.monthPts}p</td>
