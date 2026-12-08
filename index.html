@@ -646,7 +646,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "2026.12.08.4";
+    const APP_VERSION = "2026.12.08.5";
     const VERSION_STORAGE_KEY = "liga_4t_app_version";
     const STORAGE_KEY = "liga_4t_state_v1";
     const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
@@ -723,6 +723,44 @@
     const DEVICE_TAB_STORAGE_KEY = "liga_4t_active_tab_v1";
     let lastTapSignature = "";
     let lastTapTimestamp = 0;
+
+    // Lee la pestaña seleccionada en este dispositivo sin compartirla entre dispositivos
+    function getDeviceSelectedTab() {
+      const validTabs = ["daily", "monthly", "general"];
+      try {
+        const storedTab = localStorage.getItem(DEVICE_TAB_STORAGE_KEY);
+        if (storedTab && validTabs.includes(storedTab)) {
+          activeDeviceTab = storedTab;
+          return storedTab;
+        }
+      } catch (err) {
+        console.error("Error leyendo la pestaña local del dispositivo:", err);
+      }
+      return validTabs.includes(activeDeviceTab) ? activeDeviceTab : "daily";
+    }
+
+    // Aplica visualmente la pestaña activa de este dispositivo
+    function applyDeviceTabVisibility(tabName) {
+      const validTabs = ["daily", "monthly", "general"];
+      const targetTab = validTabs.includes(tabName) ? tabName : getDeviceSelectedTab();
+      activeDeviceTab = targetTab;
+
+      validTabs.forEach((v) => {
+        const sec = document.getElementById(`view-${v}`);
+        const btn = document.getElementById(`tab-${v}`);
+        if (sec) {
+          if (v === targetTab) sec.classList.remove("hidden");
+          else sec.classList.add("hidden");
+        }
+        if (btn) {
+          if (v === targetTab) {
+            btn.className = "py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-indigo-600 text-white shadow-2xs";
+          } else {
+            btn.className = "py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80";
+          }
+        }
+      });
+    }
 
     // Prepara una promesa de espera para la primera lectura remota de Firestore
     function resetInitialRemoteSyncWaiter() {
@@ -1325,6 +1363,7 @@
         console.error("Error actualizando caché local:", e);
       }
       renderAllViews();
+      applyDeviceTabVisibility(getDeviceSelectedTab());
       isApplyingRemoteSnapshot = false;
       setSyncBadge("online", "Sincronizado en tiempo real");
     }
@@ -1546,6 +1585,7 @@
               console.error("Error actualizando caché local:", e);
             }
             renderAllViews();
+            applyDeviceTabVisibility(getDeviceSelectedTab());
             isApplyingRemoteSnapshot = false;
             setSyncBadge("online", "Firebase activo");
           },
@@ -1727,21 +1767,7 @@
         console.error("No se pudo guardar la vista del dispositivo:", err);
       }
 
-      validTabs.forEach((v) => {
-        const sec = document.getElementById(`view-${v}`);
-        const btn = document.getElementById(`tab-${v}`);
-        if (sec) {
-          if (v === targetTab) sec.classList.remove("hidden");
-          else sec.classList.add("hidden");
-        }
-        if (btn) {
-          if (v === targetTab) {
-            btn.className = "py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-indigo-600 text-white shadow-2xs";
-          } else {
-            btn.className = "py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80";
-          }
-        }
-      });
+      applyDeviceTabVisibility(targetTab);
       renderAllViews();
     }
 
@@ -2151,6 +2177,7 @@
       renderDailyTable();
       renderMonthlyView();
       renderGeneralView();
+      applyDeviceTabVisibility(getDeviceSelectedTab());
     }
 
     function handleQuickAdd() {
