@@ -656,6 +656,7 @@
     const STORAGE_KEY = "liga_4t_state_v12";
     const ACTIVE_WEEK_SLOT_STORAGE_KEY = "liga_4t_active_week_slot_v12";
     const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
+    const SCHOOL_EMAIL_STORAGE_KEY = "liga_4t_school_email";
     const PUBLIC_COLLECTION_NAME = "liga_4t_public";
     const PUBLIC_DOC_ID = "grupo_4t_v2";
     const REALTIME_DB_PATH = "liga_4t_db/grupo_4t_v2";
@@ -1760,17 +1761,73 @@
     function unlockSchoolGateModal(email) {
       const errEl = document.getElementById("school-gate-error");
       const modalEl = document.getElementById("school-gate-modal");
+      const cleanEmail = String(email || "").trim().toLowerCase().replace(/\s+/g, "");
       if (errEl) errEl.classList.add("hidden");
       if (modalEl) {
         modalEl.classList.add("hidden");
+        modalEl.classList.remove("flex");
         modalEl.style.setProperty("display", "none", "important");
       }
-      if (email) {
+      if (cleanEmail) {
         try {
-          localStorage.setItem("liga_4t_school_email", email);
+          localStorage.setItem(SCHOOL_EMAIL_STORAGE_KEY, cleanEmail);
         } catch (e) {
           console.error("Error guardando el correo del colegio:", e);
         }
+      }
+    }
+
+    function getSavedSchoolEmail() {
+      try {
+        const saved = String(localStorage.getItem(SCHOOL_EMAIL_STORAGE_KEY) || "")
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, "");
+        if (saved && saved.endsWith("@pm.csfa.es")) {
+          return saved;
+        }
+      } catch (e) {
+        console.error("Error leyendo el correo guardado del colegio:", e);
+      }
+      return "";
+    }
+
+    function handleSchoolEmailSubmit(event) {
+      if (event && typeof event.preventDefault === "function") {
+        event.preventDefault();
+      }
+      const email = extractSchoolEmailValue();
+      const errEl = document.getElementById("school-gate-error");
+
+      if (!email || !email.endsWith("@pm.csfa.es")) {
+        if (errEl) errEl.classList.remove("hidden");
+        return;
+      }
+
+      unlockSchoolGateModal(email);
+      renderAllViews();
+      showToast(`Acceso guardado en este dispositivo (${email})`, "success");
+    }
+
+    function initSchoolGate() {
+      const input = document.getElementById("school-email-input");
+      const modalEl = document.getElementById("school-gate-modal");
+      const savedEmail = getSavedSchoolEmail();
+
+      if (input) {
+        input.removeEventListener("input", clearSchoolEmailError);
+        input.addEventListener("input", clearSchoolEmailError);
+      }
+
+      if (savedEmail) {
+        unlockSchoolGateModal(savedEmail);
+        return;
+      }
+
+      if (modalEl) {
+        modalEl.classList.remove("hidden");
+        modalEl.classList.add("flex");
+        modalEl.style.removeProperty("display");
       }
     }
 
@@ -2526,6 +2583,7 @@
 
       restoreActiveWeekSelection();
       ensureInitialZeroStartOnce();
+      initSchoolGate();
       applyDeviceTabVisibility(getDeviceSelectedTab());
       renderAllViews();
     });
