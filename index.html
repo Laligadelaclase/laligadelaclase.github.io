@@ -692,13 +692,13 @@
     const REALTIME_DB_PATH = "liga_4t_db/grupo_4t_v2";
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
-  authDomain: "la-classe-de-4t.firebaseapp.com",
-  databaseURL: "https://la-classe-de-4t-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "la-classe-de-4t",
-  storageBucket: "la-classe-de-4t.firebasestorage.app",
-  messagingSenderId: "883206910892",
-  appId: "1:883206910892:web:5dd5c42e9b41fecfbb4009",
-  measurementId: "G-J8RYWZBTRT"
+      authDomain: "la-classe-de-4t.firebaseapp.com",
+      databaseURL: "https://la-classe-de-4t-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "la-classe-de-4t",
+      storageBucket: "la-classe-de-4t.firebasestorage.app",
+      messagingSenderId: "883206910892",
+      appId: "1:883206910892:web:5dd5c42e9b41fecfbb4009",
+      measurementId: "G-J8RYWZBTRT"
     };
     const DAYS_LV = ["Lun", "Mar", "Mié", "Jue", "Vie"];
     const CRITERIA = [
@@ -1616,8 +1616,7 @@
             if (latestSnap && latestSnap.exists()) {
               const remoteData = latestSnap.data() || {};
               const remoteTs = Number(remoteData.updatedAt) || 0;
-              if (remoteTs > lastUpdatedAt && Array.isArray(remoteData.students) && (Date.now() - lastLocalMutationAt) > 2500) {
-                hasLocalUserMutation = false;
+              if (remoteTs > lastUpdatedAt && Array.isArray(remoteData.students) && !hasLocalUserMutation && (Date.now() - lastLocalMutationAt) > 2500) {
                 applyIncomingSyncPayload(remoteData);
                 return;
               }
@@ -1639,9 +1638,17 @@
         };
 
         try {
-          await setDoc(cloudDocRef, payload, { merge: true });
+          await setDoc(cloudDocRef, payload, { merge: false });
           lastRemoteSerialize = latestSerialized;
           hasLocalUserMutation = false;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              ...latestComparable,
+              updatedAt: nowTs
+            }));
+          } catch (localErr) {
+            console.error("Error sincronizando caché local tras guardar en Firebase:", localErr);
+          }
           if (pendingCloudRetryTimer) {
             clearTimeout(pendingCloudRetryTimer);
             pendingCloudRetryTimer = null;
