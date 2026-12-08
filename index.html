@@ -653,7 +653,7 @@
     const PUBLIC_COLLECTION_NAME = "liga_4t_public";
     const PUBLIC_DOC_ID = "grupo_4t_current";
     const FIREBASE_CONFIG = {
-       apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
+      apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
   authDomain: "la-classe-de-4t.firebaseapp.com",
   databaseURL: "https://la-classe-de-4t-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "la-classe-de-4t",
@@ -718,12 +718,14 @@
     let hasLocalUserMutation = false;
     let syncChannel = null;
     let audioCtx = null;
+    let activeDeviceTab = "daily";
+    const DEVICE_TAB_STORAGE_KEY = "liga_4t_active_tab_v1";
 
-    // Genera sonidos suaves con Web Audio API al puntuar sin depender de archivos externos
-    function playScoreSound(kind = "positive") {
+    // Prepara y desbloquea el contexto de audio en dispositivos móviles (iOS/Android)
+    function unlockMobileAudio() {
       try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) return;
+        if (!AudioContextClass) return null;
 
         if (!audioCtx) {
           audioCtx = new AudioContextClass();
@@ -731,38 +733,62 @@
         if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
           audioCtx.resume().catch(() => {});
         }
+        return audioCtx;
+      } catch (err) {
+        console.error("Error preparando el audio del dispositivo:", err);
+        return null;
+      }
+    }
 
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+    // Genera sonidos al puntuar con desbloqueo táctil para móviles
+    function playScoreSound(kind = "positive") {
+      try {
+        const ctx = unlockMobileAudio();
+        if (!ctx) return;
 
-        if (kind === "positive") {
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(523.25, now);
-          osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.11);
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
-        } else if (kind === "negative") {
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(240, now);
-          osc.frequency.exponentialRampToValueAtTime(145, now + 0.14);
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.08, now + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
+        const triggerTone = () => {
+          try {
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            if (kind === "positive") {
+              osc.type = "triangle";
+              osc.frequency.setValueAtTime(587.33, now);
+              osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+              gain.gain.setValueAtTime(0.001, now);
+              gain.gain.linearRampToValueAtTime(0.18, now + 0.015);
+              gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
+            } else if (kind === "negative") {
+              osc.type = "sawtooth";
+              osc.frequency.setValueAtTime(260, now);
+              osc.frequency.exponentialRampToValueAtTime(150, now + 0.15);
+              gain.gain.setValueAtTime(0.001, now);
+              gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+              gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.2);
+            } else {
+              osc.type = "sine";
+              osc.frequency.setValueAtTime(440, now);
+              osc.frequency.exponentialRampToValueAtTime(349.23, now + 0.09);
+              gain.gain.setValueAtTime(0.001, now);
+              gain.gain.linearRampToValueAtTime(0.11, now + 0.012);
+              gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
+            }
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.22);
+          } catch (toneErr) {
+            console.error("Error reproduciendo tono:", toneErr);
+          }
+        };
+
+        if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+          ctx.resume().then(triggerTone).catch(triggerTone);
         } else {
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(392, now);
-          osc.frequency.exponentialRampToValueAtTime(329.63, now + 0.08);
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.06, now + 0.012);
-          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.1);
+          triggerTone();
         }
-
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.2);
       } catch (err) {
         console.error("No se pudo reproducir el sonido de puntuación:", err);
       }
@@ -1198,6 +1224,7 @@
       } catch (e) {
         console.error("Error actualizando caché local:", e);
       }
+      // Mantiene la pestaña elegida en este dispositivo sin cambiarle la pantalla
       renderAllViews();
       isApplyingRemoteSnapshot = false;
       setSyncBadge("online", "Sincronizado en tiempo real");
@@ -1419,6 +1446,7 @@
             } catch (e) {
               console.error("Error actualizando caché local:", e);
             }
+            // Mantiene la vista local de este dispositivo intacta al recibir datos
             renderAllViews();
             isApplyingRemoteSnapshot = false;
             setSyncBadge("online", "Firebase activo");
@@ -1583,7 +1611,7 @@
         info: "bg-slate-800 text-white border-slate-600"
       };
       const toast = document.createElement("div");
-      toast.className = `px-3.5 py-2 rounded-xl border text-xs font-semibold shadow-lg animate-pop ${styles[type] || styles.info}`;
+      toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-lg text-xs font-semibold animate-pop ${styles[type] || styles.info}`;
       toast.textContent = message;
       container.appendChild(toast);
       setTimeout(() => {
@@ -1591,17 +1619,26 @@
       }, 2600);
     }
 
+    // Cambia la pestaña activa únicamente en este dispositivo y guarda su preferencia local
     function switchTab(tabName) {
-      const views = ["daily", "monthly", "general"];
-      views.forEach((v) => {
+      const validTabs = ["daily", "monthly", "general"];
+      const targetTab = validTabs.includes(tabName) ? tabName : "daily";
+      activeDeviceTab = targetTab;
+      try {
+        localStorage.setItem(DEVICE_TAB_STORAGE_KEY, targetTab);
+      } catch (err) {
+        console.error("No se pudo guardar la vista del dispositivo:", err);
+      }
+
+      validTabs.forEach((v) => {
         const sec = document.getElementById(`view-${v}`);
         const btn = document.getElementById(`tab-${v}`);
         if (sec) {
-          if (v === tabName) sec.classList.remove("hidden");
+          if (v === targetTab) sec.classList.remove("hidden");
           else sec.classList.add("hidden");
         }
         if (btn) {
-          if (v === tabName) {
+          if (v === targetTab) {
             btn.className = "py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-indigo-600 text-white shadow-2xs";
           } else {
             btn.className = "py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80";
@@ -1640,42 +1677,6 @@
       const extra = Number(student.extra) || 0;
       const total = deb + est + ord + extra;
       return { deb, est, ord, extra, total };
-    }
-
-    // Suma los puntos de todas las semanas registradas para un alumno/a en weeksDataStore
-    function getAllWeeksPoints(studentId) {
-      syncActiveWeekBucketFromStudents();
-      let allWeeksTotal = 0;
-      let allWeeksDeb = 0;
-      let allWeeksEst = 0;
-      let allWeeksOrd = 0;
-
-      if (weeksDataStore && typeof weeksDataStore === "object") {
-        Object.keys(weeksDataStore).forEach((wKey) => {
-          const weekEntry = weeksDataStore[wKey];
-          const sEntry = weekEntry && weekEntry.studentsById ? weekEntry.studentsById[studentId] : null;
-          if (!sEntry) return;
-
-          DAYS_LV.forEach((day) => {
-            const dSrc = (sEntry.days && sEntry.days[day]) || {};
-            const dDeb = Number(dSrc.deb) || 0;
-            const dEst = Number(dSrc.est) || 0;
-            const dOrd = Number(dSrc.ord) || 0;
-            allWeeksDeb += dDeb;
-            allWeeksEst += dEst;
-            allWeeksOrd += dOrd;
-            allWeeksTotal += dDeb + dEst + dOrd;
-          });
-          allWeeksTotal += Number(sEntry.extra) || 0;
-        });
-      }
-
-      return {
-        total: allWeeksTotal,
-        deb: allWeeksDeb,
-        est: allWeeksEst,
-        ord: allWeeksOrd
-      };
     }
 
     function getLevelInfo(points) {
@@ -1906,7 +1907,7 @@
 
       const ranked = state.students
         .map((st) => {
-          const b = getAllWeeksPoints(st.id);
+          const b = getWeekBreakdown(st);
           return {
             student: st,
             breakdown: b,
@@ -1967,9 +1968,9 @@
 
       const ranked = state.students
         .map((st) => {
-          const allWeeks = getAllWeeksPoints(st.id);
+          const b = getWeekBreakdown(st);
           const prev = Number(st.prevMonthsPoints) || 0;
-          const currentMonth = allWeeks.total;
+          const currentMonth = b.total;
           const generalTotal = prev + currentMonth;
           return {
             student: st,
@@ -2319,7 +2320,6 @@
       ];
       state.students.forEach((st) => {
         const b = getWeekBreakdown(st);
-        const allWeeks = getAllWeeksPoints(st.id);
         const prev = Number(st.prevMonthsPoints) || 0;
         rows.push([
           st.name,
@@ -2329,7 +2329,7 @@
           b.extra,
           b.total,
           prev,
-          prev + allWeeks.total
+          prev + b.total
         ]);
       });
       const csvContent = rows.map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(";")).join("\n");
@@ -2347,6 +2347,21 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       loadState();
+      try {
+        const savedTab = localStorage.getItem(DEVICE_TAB_STORAGE_KEY);
+        if (savedTab && ["daily", "monthly", "general"].includes(savedTab)) {
+          activeDeviceTab = savedTab;
+        }
+      } catch (err) {
+        console.error("Error leyendo vista guardada:", err);
+      }
+
+      const unlockOnceOnGesture = () => {
+        unlockMobileAudio();
+      };
+      document.addEventListener("touchstart", unlockOnceOnGesture, { passive: true });
+      document.addEventListener("pointerdown", unlockOnceOnGesture, { passive: true });
+
       const savedLogo = localStorage.getItem(LOGO_STORAGE_KEY) || "";
       syncLogoPreview(savedLogo);
       if (!Array.isArray(currentWeekDates) || currentWeekDates.length !== 5) {
@@ -2372,7 +2387,7 @@
         });
       }
       renderAllViews();
-      switchTab("daily");
+      switchTab(activeDeviceTab);
       initRealtimeCloudSync();
 
       const flushSyncIfNeeded = () => {
