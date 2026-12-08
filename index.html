@@ -646,15 +646,15 @@
   </div>
 
   <script>
-    const APP_VERSION = "2026.12.08.7";
+    const APP_VERSION = "2026.12.08.8";
     const VERSION_STORAGE_KEY = "liga_4t_app_version";
-    const RESET_ZERO_MARKER_KEY = "liga_4t_reset_zero_2026_12_08_7";
+    const RESET_ZERO_MARKER_KEY = "liga_4t_reset_zero_2026_12_08_8";
     const STORAGE_KEY = "liga_4t_state_v1";
     const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
     const PUBLIC_COLLECTION_NAME = "liga_4t_public";
     const PUBLIC_DOC_ID = "grupo_4t_current";
     const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
+       apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
   authDomain: "la-classe-de-4t.firebaseapp.com",
   databaseURL: "https://la-classe-de-4t-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "la-classe-de-4t",
@@ -853,6 +853,7 @@
         localStorage.setItem(RESET_ZERO_MARKER_KEY, "done");
         localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
         const zeroComparable = getComparableStatePayload();
+        hasLocalUserMutation = true;
         lastUpdatedAt = Math.max(Date.now(), lastUpdatedAt + 1);
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           ...zeroComparable,
@@ -1608,7 +1609,12 @@
             const data = snap.data() || {};
             if (!Array.isArray(data.students)) return;
 
+            // Si este dispositivo acaba de ejecutar el reinicio a 0 de esta versión y el documento remoto es anterior, empujamos el 0p limpio
             const remoteTs = Number(data.updatedAt) || 0;
+            if (hasLocalUserMutation && remoteTs > 0 && lastUpdatedAt > 0 && remoteTs < lastUpdatedAt) {
+              pushCurrentStateToCloud(true);
+              return;
+            }
             if (remoteTs > 0 && lastUpdatedAt > 0 && remoteTs < lastUpdatedAt) {
               return;
             }
