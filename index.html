@@ -650,7 +650,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "2026.12.08.13";
+    const APP_VERSION = "2026.12.08.14";
     const VERSION_STORAGE_KEY = "liga_4t_app_version";
     const RESET_ZERO_MARKER_KEY = "liga_4t_reset_zero_2026_12_08_12";
     const STORAGE_KEY = "liga_4t_state_v12";
@@ -739,6 +739,70 @@
     let lastTapTimestamp = 0;
     let isRemoteBootstrapping = true;
     let lastCloudWrittenSnapshot = "";
+
+    function cleanTrailingQuestionMarkInUrl() {
+      try {
+        if (window.location && window.location.search === "?" && typeof window.history?.replaceState === "function") {
+          const cleanUrl = `${window.location.pathname}${window.location.hash || ""}`;
+          window.history.replaceState({}, document.title, cleanUrl);
+        }
+      } catch (err) {
+        console.error("Error limpiando '?' de la URL:", err);
+      }
+    }
+
+    function buildDefaultEscudoDataUrl() {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+        <rect width="180" height="180" rx="38" fill="#4f46e5"/>
+        <path d="M90 24L38 47v40c0 33 22 63 52 73 30-10 52-40 52-73V47L90 24z" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-width="5"/>
+        <path d="M90 52l9 18 20 3-14.5 14 3.4 20L90 97.5 72.1 107l3.4-20L61 73l20-3 9-18z" fill="#fbbf24"/>
+      </svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    function syncAppIcons(customSrc = "") {
+      const iconUrl = customSrc || buildDefaultEscudoDataUrl();
+      const faviconEl = document.getElementById("mobile-favicon-icon");
+      const appleIconEl = document.getElementById("apple-touch-icon");
+      const manifestEl = document.getElementById("mobile-app-manifest");
+
+      if (faviconEl) {
+        faviconEl.type = customSrc ? "image/png" : "image/svg+xml";
+        faviconEl.href = iconUrl;
+      }
+      if (appleIconEl) {
+        appleIconEl.href = iconUrl;
+      }
+      if (manifestEl) {
+        try {
+          if (activeManifestUrl && activeManifestUrl.startsWith("blob:")) {
+            URL.revokeObjectURL(activeManifestUrl);
+          }
+          const manifestObj = {
+            name: "Liga 4t",
+            short_name: "Liga 4t",
+            start_url: window.location.pathname || "./",
+            display: "standalone",
+            background_color: "#f8fafc",
+            theme_color: "#4f46e5",
+            icons: [
+              {
+                src: iconUrl,
+                sizes: "180x180",
+                type: customSrc ? "image/png" : "image/svg+xml",
+                purpose: "any"
+              }
+            ]
+          };
+          const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+          activeManifestUrl = URL.createObjectURL(blob);
+          manifestEl.href = activeManifestUrl;
+        } catch (err) {
+          console.error("Error actualizando manifest del icono:", err);
+        }
+      }
+    }
+
     function createZeroWeekDays() {
       const zeroDays = {};
       DAYS_LV.forEach((day) => {
@@ -2503,27 +2567,17 @@
     function applyCustomLogo(src) {
       const img = document.getElementById("app-logo-img");
       const icon = document.getElementById("app-logo-icon");
-      if (src) {
-        if (img) {
-          img.src = src;
-          img.classList.remove("hidden");
-          img.style.display = "block";
-        }
-        if (icon) {
-          icon.classList.add("hidden");
-          icon.style.display = "none";
-        }
-      } else {
-        if (img) {
-          img.src = "";
-          img.classList.add("hidden");
-          img.style.display = "none";
-        }
-        if (icon) {
-          icon.classList.remove("hidden");
-          icon.style.display = "inline-flex";
-        }
+      const resolvedSrc = src || buildDefaultEscudoDataUrl();
+      if (img) {
+        img.src = resolvedSrc;
+        img.classList.remove("hidden");
+        img.style.display = "block";
       }
+      if (icon) {
+        icon.classList.add("hidden");
+        icon.style.display = "none";
+      }
+      syncAppIcons(src || "");
     }
 
     function handleLogoUpload(event) {
@@ -2582,6 +2636,7 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      cleanTrailingQuestionMarkInUrl();
       applyCustomLogo("");
       try {
         const savedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
@@ -2609,6 +2664,10 @@
       initSchoolGate();
       applyDeviceTabVisibility(getDeviceSelectedTab());
       renderAllViews();
+    });
+
+    window.addEventListener("pageshow", () => {
+      cleanTrailingQuestionMarkInUrl();
     });
   </script>
   <script type="module">
