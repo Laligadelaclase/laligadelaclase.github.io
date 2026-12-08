@@ -694,6 +694,65 @@
     let cloudSaveQueue = Promise.resolve();
     let hasReceivedRemoteData = false;
     let syncChannel = null;
+    let audioCtx = null;
+
+    /**
+     * Genera tonos suaves y rápidos con Web Audio API al cambiar puntuaciones.
+     */
+    function playScoreSound(kind = "neutral") {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        if (kind === "positive") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(587.33, now); // Re5
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.11); // La5
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.14);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } else if (kind === "negative") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(329.63, now); // Mi4
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.13); // La3
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.1, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.15);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        } else {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(440, now); // La4
+          osc.frequency.exponentialRampToValueAtTime(392, now + 0.07); // Sol4
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.06, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.08);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        }
+      } catch (err) {
+        console.error("Error reproduciendo sonido de puntuación:", err);
+      }
+    }
 
     try {
       if (typeof BroadcastChannel !== "undefined") {
@@ -1420,6 +1479,9 @@
       else nextVal = 0;
 
       student.days[day][critKey] = nextVal;
+      if (nextVal > 0) playScoreSound("positive");
+      else if (nextVal < 0) playScoreSound("negative");
+      else playScoreSound("neutral");
       saveState();
       renderAllViews();
     }
@@ -1427,7 +1489,11 @@
     function adjustExtra(studentId, delta) {
       const student = state.students.find((s) => s.id === studentId);
       if (!student) return;
-      student.extra = (Number(student.extra) || 0) + Number(delta || 0);
+      const numericDelta = Number(delta || 0);
+      student.extra = (Number(student.extra) || 0) + numericDelta;
+      if (numericDelta > 0) playScoreSound("positive");
+      else if (numericDelta < 0) playScoreSound("negative");
+      else playScoreSound("neutral");
       saveState();
       renderAllViews();
     }
