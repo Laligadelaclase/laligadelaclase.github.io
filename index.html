@@ -1013,7 +1013,26 @@
       return n > 0 ? crit.pos : crit.neg;
     }
 
-    // Devuelve el desglose exacto de una semana sin duplicar ni sumar extra de otros cálculos
+    // Devuelve el desglose exacto de un estudiante en su semana activa (sin sumar semanas de más)
+    function getStudentWeekTotals(student) {
+      let deb = 0;
+      let est = 0;
+      let ord = 0;
+      if (student && student.days && typeof student.days === "object") {
+        DAYS_LV.forEach((day) => {
+          const d = student.days[day];
+          if (!d || typeof d !== "object") return;
+          deb += normalizeCriterionValue("deb", d.deb);
+          est += normalizeCriterionValue("est", d.est);
+          ord += normalizeCriterionValue("ord", d.ord);
+        });
+      }
+      const extra = Number(student && student.extra) || 0;
+      const total = deb + est + ord + extra;
+      return { deb, est, ord, extra, total };
+    }
+
+    // Devuelve el desglose exacto de una entrada guardada en weeksDataStore
     function getBreakdownFromWeekEntry(entry) {
       let deb = 0;
       let est = 0;
@@ -1440,31 +1459,16 @@
 
     function loadState() {
       try {
-        const savedVersion = localStorage.getItem(VERSION_STORAGE_KEY) || "";
-        const alreadyResetForVersion = localStorage.getItem(RESET_ZERO_MARKER_KEY) === "1";
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) {
           localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
-          resetAllScoresToZero();
-          localStorage.setItem(RESET_ZERO_MARKER_KEY, "1");
+          syncActiveWeekBucketFromStudents();
           return;
         }
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
-          const parsedVersion = parsed.appVersion || savedVersion;
-          if (parsedVersion && parsedVersion !== APP_VERSION) {
-            localStorage.removeItem(STORAGE_KEY);
-            localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
-            resetAllScoresToZero();
-            localStorage.setItem(RESET_ZERO_MARKER_KEY, "1");
-            return;
-          }
           localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
           applyStateSnapshot(parsed);
-          if (!alreadyResetForVersion) {
-            resetAllScoresToZero();
-            localStorage.setItem(RESET_ZERO_MARKER_KEY, "1");
-          }
         }
       } catch (err) {
         console.error("Error cargando estado local:", err);
@@ -1834,18 +1838,12 @@
     }
 
     function getWeekBreakdown(student) {
-      let deb = 0;
-      let est = 0;
-      let ord = 0;
-      DAYS_LV.forEach((day) => {
-        const d = (student.days && student.days[day]) || {};
-        deb += normalizeCriterionValue("deb", d.deb);
-        est += normalizeCriterionValue("est", d.est);
-        ord += normalizeCriterionValue("ord", d.ord);
-      });
-      const extra = Number(student.extra) || 0;
-      const total = deb + est + ord + extra;
-      return { deb, est, ord, extra, total };
+      return getStudentWeekTotals(student);
+    }
+
+    // Calcula la puntuación exclusiva del mes sumando todas las semanas registradas del mes en curso
+    function getMonthBreakdown(student) {
+      return getMonthPointsBreakdown(student.id, currentWeekMonthKey);
     }
 
     // Calcula la puntuación exclusiva del mes sumando todas las semanas registradas del mes en curso
@@ -2568,10 +2566,7 @@
       }
       currentWeekKey = buildWeekKey(currentWeekLabel, currentWeekDates, currentWeekMonthKey);
       loadStudentsForWeek(currentWeekKey);
-      if (localStorage.getItem(RESET_ZERO_MARKER_KEY) === "1") {
-        resetAllScoresToZero();
-        saveState();
-      }
+      syncActiveWeekBucketFromStudents();
       renderAllViews();
       switchTab(activeDeviceTab);
       initRealtimeCloudSync();
