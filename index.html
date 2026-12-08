@@ -654,7 +654,7 @@
     const PUBLIC_COLLECTION_NAME = "liga_4t_public";
     const PUBLIC_DOC_ID = "grupo_4t_current";
     const FIREBASE_CONFIG = {
-       apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
+      apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
   authDomain: "la-classe-de-4t.firebaseapp.com",
   databaseURL: "https://la-classe-de-4t-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "la-classe-de-4t",
@@ -725,6 +725,30 @@
     let isSwitchingDeviceTab = false;
     let lastTapSignature = "";
     let lastTapTimestamp = 0;
+
+    // Actualiza el indicador visual de sincronización en el pie de página
+    function setSyncBadge(status = "warning", labelText = "Conectando...") {
+      const badgeEl = document.getElementById("sync-status-badge");
+      const dotEl = document.getElementById("sync-status-dot");
+      const labelEl = document.getElementById("sync-status-label");
+
+      if (labelEl) {
+        labelEl.textContent = labelText;
+      }
+
+      if (badgeEl && dotEl) {
+        if (status === "online") {
+          badgeEl.className = "inline-flex items-center gap-1 text-emerald-700 font-semibold select-none";
+          dotEl.className = "w-1.5 h-1.5 rounded-full bg-emerald-500";
+        } else if (status === "error") {
+          badgeEl.className = "inline-flex items-center gap-1 text-rose-700 font-semibold select-none";
+          dotEl.className = "w-1.5 h-1.5 rounded-full bg-rose-500";
+        } else {
+          badgeEl.className = "inline-flex items-center gap-1 text-amber-700 font-semibold select-none";
+          dotEl.className = "w-1.5 h-1.5 rounded-full bg-amber-500";
+        }
+      }
+    }
 
     // Lee la pestaña seleccionada en este dispositivo sin compartirla entre dispositivos
     function getDeviceSelectedTab() {
@@ -1514,6 +1538,7 @@
     async function initRealtimeCloudSync() {
       try {
         resetInitialRemoteSyncWaiter();
+        setSyncBadge("warning", "Conectando con Firebase...");
         const firebaseConfig = resolveFirebaseConfig();
         if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) {
           markInitialRemoteSyncComplete();
