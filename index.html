@@ -654,14 +654,14 @@
     const PUBLIC_COLLECTION_NAME = "liga_4t_public";
     const PUBLIC_DOC_ID = "grupo_4t_current";
     const FIREBASE_CONFIG = {
-     apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
-  authDomain: "la-classe-de-4t.firebaseapp.com",
-  databaseURL: "https://la-classe-de-4t-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "la-classe-de-4t",
-  storageBucket: "la-classe-de-4t.firebasestorage.app",
-  messagingSenderId: "883206910892",
-  appId: "1:883206910892:web:5dd5c42e9b41fecfbb4009",
-  measurementId: "G-J8RYWZBTRT"
+      apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
+      authDomain: "la-classe-de-4t.firebaseapp.com",
+      databaseURL: "https://la-classe-de-4t-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "la-classe-de-4t",
+      storageBucket: "la-classe-de-4t.firebasestorage.app",
+      messagingSenderId: "883206910892",
+      appId: "1:883206910892:web:5dd5c42e9b41fecfbb4009",
+      measurementId: "G-J8RYWZBTRT"
     };
     const DAYS_LV = ["Lun", "Mar", "Mié", "Jue", "Vie"];
     const CRITERIA = [
@@ -699,6 +699,7 @@
     let currentWeekLabel = "Semana 1";
     let currentWeekMonthKey = "2026-12";
     let currentWeekKey = "2026_12_semana_1_7_8_9_10_11";
+    let activeWeekSlotId = "2026-12_7_8_9_10_11";
     let weeksDataStore = {};
     let activeManifestUrl = "";
     let privacyMode = false;
@@ -920,6 +921,33 @@
       } catch (err) {
         console.error("Error asegurando inicio en 0p:", err);
       }
+    }
+
+    // Crea una estructura vacía de puntuaciones (0) para los días de lunes a viernes
+    function createEmptyWeekDays() {
+      const daysObj = {};
+      DAYS_LV.forEach((day) => {
+        daysObj[day] = { deb: 0, est: 0, ord: 0 };
+      });
+      return daysObj;
+    }
+
+    // Crea un alumno por defecto con puntuación inicial en 0
+    function createDefaultStudent(name, index = 0) {
+      const cleanName = String(name || "").trim() || `Alumno ${index + 1}`;
+      const slug = cleanName
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+      return {
+        id: `stu_${index}_${slug || "alumno"}`,
+        name: cleanName,
+        days: createEmptyWeekDays(),
+        extra: 0,
+        prevMonthsPoints: 0
+      };
     }
 
     // Evita dobles disparos sinteticos en el mismo gesto tactil/raton
@@ -1260,26 +1288,182 @@
       return `${safeMonthKey.replace("-", "_")}_${safeLabel}_${safeDates}`;
     }
 
-    function getComparableStatePayload() {
-      syncActiveWeekBucketFromStudents();
-      const normalizedStudents = normalizeStudentsList(state.students);
-      const normalizedLabel = String(currentWeekLabel || "Semana 1").trim() || "Semana 1";
-      const normalizedDates = normalizeWeekDates(currentWeekDates);
-      const normalizedMonthKey = /^\d{4}-\d{2}$/.test(String(currentWeekMonthKey || ""))
-        ? String(currentWeekMonthKey)
+    // Identifica un hueco semanal real por mes y fechas L-V para no duplicar puntos si cambia el texto de la semana
+    function buildWeekSlotId(weekDates, monthKey = currentWeekMonthKey) {
+      const safeMonthKey = /^\d{4}-\d{2}$/.test(String(monthKey || ""))
+        ? String(monthKey)
         : "2026-12";
-      const activeKey = buildWeekKey(normalizedLabel, normalizedDates, normalizedMonthKey);
-      const normalizedWeeks = normalizeWeeksData(weeksDataStore, normalizedStudents, activeKey, normalizedMonthKey);
+      const safeDates = normalizeWeekDates(weekDates).join("_");
+      return `${safeMonthKey}_${safeDates}`;
+    }
 
-      return {
-        appVersion: APP_VERSION,
-        students: normalizedStudents,
-        weekLabel: normalizedLabel,
-        weekDates: normalizedDates,
-        weekMonthKey: normalizedMonthKey,
-        weekKey: activeKey,
-        weeksData: normalizedWeeks
-      };
+    // Deduplica entradas de weeksDataStore que compartan mismo mes y fechas L-V (conservando la más reciente)
+    function deduplicateWeeksMap(rawMap, fallbackMonthKey = "2026-12") {
+      if (!rawMap || typeof rawMap !== "object") return {};
+      const bySlot = new Map();
+
+      Object.keys(rawMap).forEach((wKey) => {
+        const entry = rawMap[wKey];
+        if (!entry || typeof entry !== "object") return;
+        const entryMonth = typeof entry.monthKey === "string" && /^\d{4}-\d{2}$/.test(entry.monthKey)
+          ? entry.monthKey
+          : inferMonthKeyFromWeekKey(wKey, fallbackMonthKey);
+        const datesMatch = String(wKey || "").match(/(\d+)_(\d+)_(\d+)_(\d+)_(\d+)$/);
+        const slotKey = datesMatch
+          ? `${entryMonth}_${datesMatch[1]}_${datesMatch[2]}_${datesMatch[3]}_${datesMatch[4]}_${datesMatch[5]}`
+          : `${entryMonth}_${wKey}`;
+
+        const currentSaved = bySlot.get(slotKey);
+        const nextUpdated = Number(entry._savedAt) || 0;
+        const prevUpdated = currentSaved ? (Number(currentSaved._savedAt) || 0) : -1;
+        if (!currentSaved || nextUpdated >= prevUpdated) {
+          bySlot.set(slotKey, {
+            monthKey: entryMonth,
+            studentsById: entry.studentsById || {},
+            _savedAt: nextUpdated
+          });
+        }
+      });
+
+      const result = {};
+      bySlot.forEach((val, slotKey) => {
+        result[slotKey] = {
+          monthKey: val.monthKey,
+          studentsById: val.studentsById
+        };
+      });
+      return result;
+    }
+
+    // Devuelve el desglose exacto de una entrada guardada en weeksDataStore
+    function getBreakdownFromWeekEntry(entry) {
+      let deb = 0;
+      let est = 0;
+      let ord = 0;
+      if (entry && entry.days && typeof entry.days === "object") {
+        DAYS_LV.forEach((day) => {
+          const d = entry.days[day];
+          if (!d || typeof d !== "object") return;
+          deb += normalizeCriterionValue("deb", d.deb);
+          est += normalizeCriterionValue("est", d.est);
+          ord += normalizeCriterionValue("ord", d.ord);
+        });
+      }
+      const extra = entry ? (Number(entry.extra) || 0) : 0;
+      const total = deb + est + ord + extra;
+      return { deb, est, ord, extra, total };
+    }
+
+    // Suma únicamente las semanas registradas del mes indicado sin duplicar ninguna semana
+    function getMonthPointsBreakdown(studentId, monthKey = currentWeekMonthKey) {
+      syncActiveWeekBucketFromStudents();
+      const dedupedWeeks = deduplicateWeeksMap(weeksDataStore, currentWeekMonthKey);
+      let deb = 0;
+      let est = 0;
+      let ord = 0;
+      let extra = 0;
+      let total = 0;
+
+      Object.keys(dedupedWeeks).forEach((slotKey) => {
+        const weekEntry = dedupedWeeks[slotKey];
+        if (!weekEntry || typeof weekEntry !== "object") return;
+        const entryMonth = weekEntry.monthKey || inferMonthKeyFromWeekKey(slotKey, currentWeekMonthKey);
+        if (entryMonth !== monthKey) return;
+        const stuEntry = weekEntry.studentsById ? weekEntry.studentsById[studentId] : null;
+        if (!stuEntry || typeof stuEntry !== "object") return;
+        const b = getBreakdownFromWeekEntry(stuEntry);
+        deb += b.deb;
+        est += b.est;
+        ord += b.ord;
+        extra += b.extra;
+        total += b.total;
+      });
+
+      return { deb, est, ord, extra, total };
+    }
+
+    // Suma todos los puntos de cada semana única registrada + los meses anteriores cerrados
+    function getAllWeeksTotalPoints(studentId) {
+      syncActiveWeekBucketFromStudents();
+      const dedupedWeeks = deduplicateWeeksMap(weeksDataStore, currentWeekMonthKey);
+      let weeksSum = 0;
+
+      Object.keys(dedupedWeeks).forEach((slotKey) => {
+        const weekEntry = dedupedWeeks[slotKey];
+        if (!weekEntry || typeof weekEntry !== "object") return;
+        const stuEntry = weekEntry.studentsById ? weekEntry.studentsById[studentId] : null;
+        if (!stuEntry || typeof stuEntry !== "object") return;
+        const b = getBreakdownFromWeekEntry(stuEntry);
+        weeksSum += b.total;
+      });
+
+      const st = state.students.find((s) => s.id === studentId);
+      const prevMonths = st ? (Number(st.prevMonthsPoints) || 0) : 0;
+      return prevMonths + weeksSum;
+    }
+
+    // Carga los datos independientes de cada semana (si la semana aún no tiene registro, empieza limpia en 0)
+    function loadStudentsForWeek(weekKey) {
+      const slotKey = buildWeekSlotId(currentWeekDates, currentWeekMonthKey);
+      activeWeekSlotId = slotKey;
+      const targetKey = weekKey || currentWeekKey;
+      currentWeekKey = targetKey;
+
+      if (!weeksDataStore[slotKey] || typeof weeksDataStore[slotKey] !== "object") {
+        weeksDataStore[slotKey] = {
+          monthKey: currentWeekMonthKey,
+          studentsById: {}
+        };
+      }
+      const weekBucket = weeksDataStore[slotKey].studentsById || {};
+      state.students = state.students.map((st) => {
+        const savedForWeek = weekBucket[st.id] || {};
+        const safeDays = createEmptyWeekDays();
+        DAYS_LV.forEach((day) => {
+          const dSrc = (savedForWeek.days && savedForWeek.days[day]) || {};
+          safeDays[day] = {
+            deb: normalizeCriterionValue("deb", dSrc.deb),
+            est: normalizeCriterionValue("est", dSrc.est),
+            ord: normalizeCriterionValue("ord", dSrc.ord)
+          };
+        });
+        return {
+          ...st,
+          days: safeDays,
+          extra: Number(savedForWeek.extra) || 0
+        };
+      });
+    }
+
+    // Vuelca la puntuación activa de cada alumno únicamente a su hueco semanal real sin duplicar
+    function syncActiveWeekBucketFromStudents() {
+      const slotKey = buildWeekSlotId(currentWeekDates, currentWeekMonthKey);
+      activeWeekSlotId = slotKey;
+      if (!weeksDataStore[slotKey] || typeof weeksDataStore[slotKey] !== "object") {
+        weeksDataStore[slotKey] = {
+          monthKey: currentWeekMonthKey,
+          studentsById: {}
+        };
+      }
+      weeksDataStore[slotKey].monthKey = currentWeekMonthKey;
+      const nextBucket = {};
+
+      state.students.forEach((st) => {
+        const safeDays = createEmptyWeekDays();
+        DAYS_LV.forEach((day) => {
+          const dSrc = (st.days && st.days[day]) || {};
+          safeDays[day] = {
+            deb: normalizeCriterionValue("deb", dSrc.deb),
+            est: normalizeCriterionValue("est", dSrc.est),
+            ord: normalizeCriterionValue("ord", dSrc.ord)
+          };
+        });
+        nextBucket[st.id] = {
+          days: safeDays,
+          extra: Number(st.extra) || 0
+        };
+      });
+      weeksDataStore[slotKey].studentsById = nextBucket;
     }
 
     function applyStateSnapshot(source) {
@@ -1319,28 +1503,29 @@
       if (Number(source.updatedAt) > lastUpdatedAt) {
         lastUpdatedAt = Number(source.updatedAt);
       }
-
-      const blockInput = document.getElementById("block-label-input");
-      if (blockInput) {
-        blockInput.value = `${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
-      }
     }
 
-    function createEmptyWeekDays() {
-      const daysObj = {};
-      DAYS_LV.forEach((day) => {
-        daysObj[day] = { deb: 0, est: 0, ord: 0 };
-      });
-      return daysObj;
-    }
+    function getComparableStatePayload() {
+      syncActiveWeekBucketFromStudents();
+      const normalizedStudents = normalizeStudentsList(state.students);
+      const normalizedLabel = String(currentWeekLabel || "Semana 1").trim() || "Semana 1";
+      const normalizedDates = normalizeWeekDates(currentWeekDates);
+      const normalizedMonthKey = /^\d{4}-\d{2}$/.test(String(currentWeekMonthKey || ""))
+        ? String(currentWeekMonthKey)
+        : "2026-12";
+      const activeKey = buildWeekKey(normalizedLabel, normalizedDates, normalizedMonthKey);
+      const dedupedStore = deduplicateWeeksMap(weeksDataStore, normalizedMonthKey);
+      const normalizedWeeks = normalizeWeeksData(dedupedStore, normalizedStudents, buildWeekSlotId(normalizedDates, normalizedMonthKey), normalizedMonthKey);
+      weeksDataStore = { ...normalizedWeeks };
 
-    function createDefaultStudent(name, index = 0) {
       return {
-        id: `stu_${Date.now()}_${index}_${Math.random().toString(36).slice(2, 6)}`,
-        name: String(name || `Alumno ${index + 1}`).trim(),
-        days: createEmptyWeekDays(),
-        extra: 0,
-        prevMonthsPoints: 0
+        appVersion: APP_VERSION,
+        students: normalizedStudents,
+        weekLabel: normalizedLabel,
+        weekDates: normalizedDates,
+        weekMonthKey: normalizedMonthKey,
+        weekKey: activeKey,
+        weeksData: normalizedWeeks
       };
     }
 
@@ -2765,14 +2950,14 @@
           const rawVal = String(e.target?.value || "").trim();
           const cleanLabel = rawVal.replace(/\s*\([^)]*\)\s*$/, "").trim() || currentWeekLabel;
           currentWeekLabel = cleanLabel;
-          const updatedKey = buildWeekKey(currentWeekLabel, currentWeekDates, currentWeekMonthKey);
-          if (!weeksDataStore[updatedKey]) {
-            weeksDataStore[updatedKey] = {
+          const slotKey = buildWeekSlotId(currentWeekDates, currentWeekMonthKey);
+          currentWeekKey = buildWeekKey(currentWeekLabel, currentWeekDates, currentWeekMonthKey);
+          if (!weeksDataStore[slotKey]) {
+            weeksDataStore[slotKey] = {
               monthKey: currentWeekMonthKey,
-              studentsById: JSON.parse(JSON.stringify(weeksDataStore[currentWeekKey]?.studentsById || {}))
+              studentsById: {}
             };
           }
-          currentWeekKey = updatedKey;
           syncActiveWeekBucketFromStudents();
           saveState();
           renderAllViews();
