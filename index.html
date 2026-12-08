@@ -739,7 +739,7 @@
     let activeManifestUrl = "";
     let privacyMode = false;
     let pendingConfirmAction = null;
-
+    let calendarViewDate = new Date();
     let cloudDb = null;
     let cloudDocRef = null;
     let cloudUser = null;
@@ -2671,9 +2671,19 @@
     function openCalendarModal() {
       const modal = document.getElementById("calendar-modal");
       if (!modal) return;
+      calendarViewDate = new Date();
       modal.classList.remove("hidden");
       modal.classList.add("flex");
-      renderCalendarWeeks(new Date());
+      renderCalendarWeeks(calendarViewDate);
+    }
+
+    function shiftCalendarMonth(monthDelta) {
+      const delta = Number(monthDelta) || 0;
+      const base = calendarViewDate instanceof Date && !Number.isNaN(calendarViewDate.getTime())
+        ? calendarViewDate
+        : new Date();
+      calendarViewDate = new Date(base.getFullYear(), base.getMonth() + delta, 1);
+      renderCalendarWeeks(calendarViewDate);
     }
 
     function closeCalendarModal() {
