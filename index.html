@@ -7,6 +7,10 @@
   <meta property="og:title" content="Liga 4t" />
   <meta name="twitter:title" content="Liga 4t" />
   <meta property="og:description" content="Seguimiento semanal (L–V) y clasificación de 4t" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Liga 4t" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link id="mobile-app-manifest" rel="manifest" href="" />
   <link id="mobile-favicon-icon" rel="icon" type="image/png" href="" />
   <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="" />
@@ -750,6 +754,46 @@
     }
 
     function buildDefaultEscudoDataUrl() {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 180;
+        canvas.height = 180;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          const grad = ctx.createLinearGradient(0, 0, 180, 180);
+          grad.addColorStop(0, "#4f46e5");
+          grad.addColorStop(1, "#2563eb");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.roundRect(0, 0, 180, 180, 38);
+          ctx.fill();
+
+          ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(90, 22);
+          ctx.lineTo(144, 45);
+          ctx.lineTo(144, 87);
+          ctx.quadraticCurveTo(144, 134, 90, 163);
+          ctx.quadraticCurveTo(36, 134, 36, 87);
+          ctx.lineTo(36, 45);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#fbbf24";
+          ctx.font = "700 62px Fredoka, Arial, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("4t", 90, 95);
+
+          return canvas.toDataURL("image/png");
+        }
+      } catch (err) {
+        console.error("Error dibujando el icono PNG de 4t:", err);
+      }
+
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
         <rect width="180" height="180" rx="38" fill="#4f46e5"/>
         <path d="M90 22L36 45v42c0 35 23 66 54 76 31-10 54-41 54-76V45L90 22z" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-width="5"/>
@@ -760,12 +804,13 @@
 
     function syncAppIcons(customSrc = "") {
       const iconUrl = customSrc || buildDefaultEscudoDataUrl();
+      const isPng = iconUrl.startsWith("data:image/png");
       const faviconEl = document.getElementById("mobile-favicon-icon");
       const appleIconEl = document.getElementById("apple-touch-icon");
       const manifestEl = document.getElementById("mobile-app-manifest");
 
       if (faviconEl) {
-        faviconEl.type = customSrc ? "image/png" : "image/svg+xml";
+        faviconEl.type = isPng ? "image/png" : "image/svg+xml";
         faviconEl.href = iconUrl;
       }
       if (appleIconEl) {
@@ -787,7 +832,7 @@
               {
                 src: iconUrl,
                 sizes: "180x180",
-                type: customSrc ? "image/png" : "image/svg+xml",
+                type: isPng ? "image/png" : "image/svg+xml",
                 purpose: "any"
               }
             ]
