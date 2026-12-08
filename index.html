@@ -646,9 +646,9 @@
   </div>
 
   <script>
-    const APP_VERSION = "2026.12.08.8";
+    const APP_VERSION = "2026.12.08.9";
     const VERSION_STORAGE_KEY = "liga_4t_app_version";
-    const RESET_ZERO_MARKER_KEY = "liga_4t_reset_zero_2026_12_08_8";
+    const RESET_ZERO_MARKER_KEY = "liga_4t_reset_zero_2026_12_08_9";
     const STORAGE_KEY = "liga_4t_state_v1";
     const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
     const PUBLIC_COLLECTION_NAME = "liga_4t_public";
@@ -842,7 +842,52 @@
         prevMonthsPoints: 0
       }));
       weeksDataStore = {};
+      lastUpdatedAt = Math.max(Date.now(), lastUpdatedAt + 1);
+      lastRemoteSerialize = "";
       syncActiveWeekBucketFromStudents();
+    }
+
+    // Comprueba si un conjunto de alumnos o semanas tiene alguna puntuación distinta de 0
+    function hasAnyNonZeroPoints(studentsList, weeksMap) {
+      if (Array.isArray(studentsList)) {
+        for (const st of studentsList) {
+          if (!st) continue;
+          if ((Number(st.extra) || 0) !== 0 || (Number(st.prevMonthsPoints) || 0) !== 0) {
+            return true;
+          }
+          if (st.days && typeof st.days === "object") {
+            for (const day of DAYS_LV) {
+              const d = st.days[day];
+              if (!d) continue;
+              if ((Number(d.deb) || 0) !== 0 || (Number(d.est) || 0) !== 0 || (Number(d.ord) || 0) !== 0) {
+                return true;
+              }
+            }
+          }
+        }
+      }
+      if (weeksMap && typeof weeksMap === "object") {
+        for (const wKey of Object.keys(weeksMap)) {
+          const wEntry = weeksMap[wKey];
+          const map = wEntry && wEntry.studentsById ? wEntry.studentsById : null;
+          if (!map) continue;
+          for (const stuId of Object.keys(map)) {
+            const sEntry = map[stuId];
+            if (!sEntry) continue;
+            if ((Number(sEntry.extra) || 0) !== 0) return true;
+            if (sEntry.days && typeof sEntry.days === "object") {
+              for (const day of DAYS_LV) {
+                const d = sEntry.days[day];
+                if (!d) continue;
+                if ((Number(d.deb) || 0) !== 0 || (Number(d.est) || 0) !== 0 || (Number(d.ord) || 0) !== 0) {
+                  return true;
+                }
+              }
+            }
+          }
+        }
+      }
+      return false;
     }
 
     // Aplica el reinicio a 0 una sola vez por versión para que todos empiecen en 0p y luego se guarden los cambios
@@ -1597,21 +1642,37 @@
         cloudUnsubscribe = fsMod.onSnapshot(
           cloudDocRef,
           (snap) => {
-            if (!snap.exists()) {
-              markInitialRemoteSyncComplete();
-              if (!hasReceivedRemoteData) {
-                pushCurrentStateToCloud(true);
-              }
+            markInitialRemoteSyncComplete();
+            if (!snap || !snap.exists()) {
+              setSyncBadge("online", "Firebase activo");
+              return;
+            }
+            const data = snap.data() || {};
+            if (!Array.isArray(data.students)) {
+              setSyncBadge("online", "Firebase activo");
               return;
             }
 
-            markInitialRemoteSyncComplete();
-            const data = snap.data() || {};
-            if (!Array.isArray(data.students)) return;
-
-            // Si este dispositivo acaba de ejecutar el reinicio a 0 de esta versión y el documento remoto es anterior, empujamos el 0p limpio
+            // Si este dispositivo acaba de ejecutar el reinicio a 0 de esta versión y el documento remoto es anterior o tiene puntos viejos, empujamos el 0p limpio
             const remoteTs = Number(data.updatedAt) || 0;
             if (hasLocalUserMutation && remoteTs > 0 && lastUpdatedAt > 0 && remoteTs < lastUpdatedAt) {
+              pushCurrentStateToCloud(true);
+              return;
+            }
+            if (!hasLocalUserMutation && hasAnyNonZeroPoints(data.students, data.weeksData)) {
+              resetAllScoresToZero();
+              hasLocalUserMutation = true;
+              lastUpdatedAt = Math.max(Date.now(), remoteTs + 1, lastUpdatedAt + 1);
+              try {
+                localStorage.setItem(RESET_ZERO_MARKER_KEY, "done");
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                  ...getComparableStatePayload(),
+                  updatedAt: lastUpdatedAt
+                }));
+              } catch (e) {
+                console.error("Error guardando reinicio a 0p:", e);
+              }
+              renderAllViews();
               pushCurrentStateToCloud(true);
               return;
             }
