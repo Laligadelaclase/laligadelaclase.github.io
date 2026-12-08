@@ -959,21 +959,42 @@
     }
 
     function resolveFirebaseConfig() {
+      const parseMaybeJson = (val) => {
+        if (!val) return null;
+        if (typeof val === "string") {
+          try {
+            return JSON.parse(val);
+          } catch (e) {
+            return null;
+          }
+        }
+        return typeof val === "object" ? val : null;
+      };
+
       if (typeof window !== "undefined") {
-        if (window.__firebase_config) {
-          return typeof window.__firebase_config === "string"
-            ? JSON.parse(window.__firebase_config)
-            : window.__firebase_config;
-        }
-        if (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey && window.FIREBASE_CONFIG.projectId) {
-          return window.FIREBASE_CONFIG;
+        const winCfg = parseMaybeJson(window.__firebase_config) || parseMaybeJson(window.FIREBASE_CONFIG);
+        if (winCfg && winCfg.apiKey && winCfg.projectId) {
+          return winCfg;
         }
       }
+
       if (typeof __firebase_config !== "undefined" && __firebase_config) {
-        return typeof __firebase_config === "string"
-          ? JSON.parse(__firebase_config)
-          : __firebase_config;
+        const globalCfg = parseMaybeJson(__firebase_config);
+        if (globalCfg && globalCfg.apiKey && globalCfg.projectId) {
+          return globalCfg;
+        }
       }
+
+      if (typeof document !== "undefined") {
+        const metaCfg = document.querySelector('meta[name="firebase-config"]');
+        if (metaCfg && metaCfg.content) {
+          const parsedMeta = parseMaybeJson(metaCfg.content);
+          if (parsedMeta && parsedMeta.apiKey && parsedMeta.projectId) {
+            return parsedMeta;
+          }
+        }
+      }
+
       if (FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
         return FIREBASE_CONFIG;
       }
@@ -984,7 +1005,7 @@
       try {
         const firebaseConfig = resolveFirebaseConfig();
         if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) {
-          setSyncBadge("online", "Guardado local activo");
+          setSyncBadge("warning", "Guardado local (sin claves de Firebase)");
           return;
         }
         const appId = (typeof window !== "undefined" && window.__app_id)
