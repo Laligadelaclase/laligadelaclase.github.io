@@ -95,10 +95,8 @@
                     title="Haz clic para poner o cambiar la foto del logo"
                     class="group relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center text-base sm:text-lg shadow-xs shrink-0 overflow-hidden border border-slate-200/80 hover:ring-2 hover:ring-indigo-400 transition cursor-pointer">
               <img id="app-logo-img" src="" alt="Logo Liga 4t" class="hidden w-full h-full object-cover" />
-              <span id="app-logo-icon" class="inline-flex items-center justify-center w-full h-full">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
-                  <path d="M12 2L4 5.5v6.2c0 5.1 3.4 9.8 8 11.3 4.6-1.5 8-6.2 8-11.3V5.5L12 2zm0 4.2l1.4 2.8 3.1.5-2.2 2.2.5 3.1L12 13.3l-2.8 1.5.5-3.1-2.2-2.2 3.1-.5L12 6.2z" />
-                </svg>
+              <span id="app-logo-icon" class="inline-flex items-center justify-center w-full h-full font-display font-extrabold text-sm sm:text-base tracking-tight text-white">
+                4t
               </span>
               <span class="absolute inset-0 bg-slate-900/45 text-white text-[9px] font-bold opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
                 <i class="fa-solid fa-camera"></i>
@@ -754,8 +752,8 @@
     function buildDefaultEscudoDataUrl() {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
         <rect width="180" height="180" rx="38" fill="#4f46e5"/>
-        <path d="M90 24L38 47v40c0 33 22 63 52 73 30-10 52-40 52-73V47L90 24z" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-width="5"/>
-        <path d="M90 52l9 18 20 3-14.5 14 3.4 20L90 97.5 72.1 107l3.4-20L61 73l20-3 9-18z" fill="#fbbf24"/>
+        <path d="M90 22L36 45v42c0 35 23 66 54 76 31-10 54-41 54-76V45L90 22z" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-width="5"/>
+        <text x="90" y="106" text-anchor="middle" fill="#fbbf24" font-family="Fredoka, Arial, sans-serif" font-size="56" font-weight="700">4t</text>
       </svg>`;
       return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
     }
@@ -1798,14 +1796,14 @@
       try {
         weeksDataStore = deduplicateWeeksMap(incomingComparable.weeksData, targetMonth);
         state.students = normalizeStudentsList(incomingComparable.students);
-        currentWeekLabel = targetLabel;
-        currentWeekDates = targetDates;
-        currentWeekMonthKey = targetMonth;
-        activeMonthKey = targetMonth;
-        lockedWeekMonthKey = targetMonth;
-        currentWeekKey = targetWeekKey;
-        activeWeekSlotId = targetSlotId;
-        lockedWeekSlotId = targetSlotId;
+        if (!lockedWeekMonthKey) {
+          currentWeekLabel = targetLabel;
+          currentWeekDates = targetDates;
+          currentWeekMonthKey = targetMonth;
+          activeMonthKey = targetMonth;
+          currentWeekKey = targetWeekKey;
+          activeWeekSlotId = targetSlotId;
+        }
 
         loadStudentsForWeek(currentWeekKey);
         syncActiveWeekBucketFromStudents();
@@ -1822,6 +1820,7 @@
         }));
         localStorage.setItem(RESET_ZERO_MARKER_KEY, "done");
         persistActiveWeekSelection();
+        applyDeviceTabVisibility(getDeviceSelectedTab());
         renderAllViews();
         setSyncBadge("online", "Sincronizado en Firebase");
       } catch (err) {
@@ -2668,6 +2667,7 @@
 
     window.addEventListener("pageshow", () => {
       cleanTrailingQuestionMarkInUrl();
+      applyDeviceTabVisibility(getDeviceSelectedTab());
     });
   </script>
   <script type="module">
