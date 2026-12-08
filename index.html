@@ -473,6 +473,41 @@
   <!-- Avisos no bloqueantes -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
+  <!-- Puerta de acceso con correo del colegio (@pm.csfa.es) -->
+  <div id="school-gate-modal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 animate-pop">
+      <div class="flex items-center gap-2.5 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-base shrink-0">
+          <i class="fa-solid fa-envelope-circle-check"></i>
+        </div>
+        <div>
+          <h2 class="font-display text-base sm:text-lg font-bold text-slate-900">Acceso Liga 4t · Colegio</h2>
+          <p class="text-xs text-slate-600">Introduce tu correo institucional terminado en <strong>@pm.csfa.es</strong></p>
+        </div>
+      </div>
+
+      <form id="school-gate-form" onsubmit="handleSchoolEmailSubmit(event)" class="space-y-3">
+        <div>
+          <label for="school-email-input" class="block text-xs font-bold text-slate-700 mb-1">
+            Correo del colegio (@pm.csfa.es)
+          </label>
+          <input type="email" id="school-email-input" required autocomplete="email"
+                 placeholder="nombre.apellido@pm.csfa.es"
+                 class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <p id="school-gate-error" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+          Solo se permiten correos del dominio @pm.csfa.es (no se admiten correos personales como @gmail.com).
+        </p>
+
+        <button type="submit"
+                class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-2xs transition cursor-pointer">
+          Entrar con correo @pm.csfa.es
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Calendario -->
   <div id="calendar-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-slate-200 animate-pop">
@@ -654,13 +689,14 @@
     const PUBLIC_COLLECTION_NAME = "liga_4t_public";
     const PUBLIC_DOC_ID = "grupo_4t_v2";
     const FIREBASE_CONFIG = {
-        apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
-  authDomain: "la-classe-de-4t.firebaseapp.com",
-  databaseURL: "https://la-classe-de-4t-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "la-classe-de-4t",
-  storageBucket: "la-classe-de-4t.firebasestorage.app",
-  messagingSenderId: "883206910892",
-  appId: "1:883206910892:web:5dd5c42e9b41fecfbb4009"
+      apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
+      authDomain: "la-classe-de-4t.firebaseapp.com",
+      databaseURL: "https://la-classe-de-4t-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "la-classe-de-4t",
+      storageBucket: "la-classe-de-4t.firebasestorage.app",
+      messagingSenderId: "883206910892",
+      appId: "1:883206910892:web:5dd5c42e9b41fecfbb4009",
+      measurementId: "G-J8RYWZBTRT"
     };
     const DAYS_LV = ["Lun", "Mar", "Mié", "Jue", "Vie"];
     const CRITERIA = [
@@ -2712,77 +2748,96 @@
       currentWeekDates = targetDates;
       currentWeekMonthKey = targetMonthKey;
       currentWeekKey = targetWeekKey;
-      loadStudentsForWeek(currentWeekKey);
+      loadStudentsForWeek(targetWeekKey);
       syncActiveWeekBucketFromStudents();
 
       const blockInput = document.getElementById("block-label-input");
       if (blockInput) {
         blockInput.value = `${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`;
       }
-      hasLocalUserMutation = true;
-      lastUpdatedAt = Math.max(Date.now(), lastUpdatedAt + 1);
-      lastLocalMutationAt = lastUpdatedAt;
-      saveState();
+
       closeCalendarModal();
+      saveState();
       renderAllViews();
-      showToast(`Mostrando ${currentWeekLabel} (${DAYS_LV[0]} ${currentWeekDates[0]} – ${DAYS_LV[4]} ${currentWeekDates[4]})`, "info");
+      showToast(`${currentWeekLabel} seleccionada`, "info");
     }
 
-    function shiftCalendarMonth(delta = 0) {
-      const titleEl = document.getElementById("calendar-month-title");
-      const months = [
-        "enero", "febrero", "marzo", "abril", "mayo", "junio",
-        "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
-      ];
-      const now = new Date();
-      let baseMonth = now.getMonth();
-      let baseYear = now.getFullYear();
+    const ALLOWED_SCHOOL_DOMAIN = "@pm.csfa.es";
+    const SCHOOL_EMAIL_STORAGE_KEY = "liga_4t_school_email_v1";
 
-      if (titleEl && titleEl.textContent) {
-        const parts = titleEl.textContent.trim().toLowerCase().split(/\s+/);
-        const foundMonth = months.indexOf(parts[0]);
-        const foundYear = parseInt(parts[1], 10);
-        if (foundMonth >= 0 && !Number.isNaN(foundYear)) {
-          baseMonth = foundMonth;
-          baseYear = foundYear;
+    function isAllowedSchoolEmail(rawEmail) {
+      const normalized = String(rawEmail || "").trim().toLowerCase();
+      if (!normalized || normalized.includes(" ")) return false;
+      const parts = normalized.split("@");
+      if (parts.length !== 2 || !parts[0]) return false;
+      return normalized.endsWith(ALLOWED_SCHOOL_DOMAIN);
+    }
+
+    function showSchoolGateModal(prefill = "") {
+      const modal = document.getElementById("school-gate-modal");
+      const input = document.getElementById("school-email-input");
+      const errEl = document.getElementById("school-gate-error");
+      if (errEl) errEl.classList.add("hidden");
+      if (input) {
+        input.value = prefill;
+        setTimeout(() => input.focus(), 50);
+      }
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+    }
+
+    function hideSchoolGateModal() {
+      const modal = document.getElementById("school-gate-modal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function handleSchoolEmailSubmit(event) {
+      if (event && typeof event.preventDefault === "function") {
+        event.preventDefault();
+      }
+      const input = document.getElementById("school-email-input");
+      const errEl = document.getElementById("school-gate-error");
+      const candidate = String(input ? input.value : "").trim().toLowerCase();
+
+      if (!isAllowedSchoolEmail(candidate)) {
+        if (errEl) {
+          errEl.textContent = `Solo se permiten correos terminados en ${ALLOWED_SCHOOL_DOMAIN}. No se admiten correos personales.`;
+          errEl.classList.remove("hidden");
         }
+        return;
       }
 
-      const target = new Date(baseYear, baseMonth + Number(delta || 0), 1);
-      renderCalendarWeeks(target);
+      try {
+        localStorage.setItem(SCHOOL_EMAIL_STORAGE_KEY, candidate);
+      } catch (err) {
+        console.error("No se pudo guardar el correo del colegio:", err);
+      }
+
+      if (errEl) errEl.classList.add("hidden");
+      hideSchoolGateModal();
+      showToast(`Acceso validado con ${candidate}`, "success");
     }
 
-    function exportCSV() {
-      const rows = [
-        ["Alumno/a", "Deberes Mes", "Estudio Mes", "Orden Mes", "Extra Semana", "Total Semana", "Total Mes", "Meses Anteriores", "Total General"]
-      ];
-      state.students.forEach((st) => {
-        const weekB = getWeekBreakdown(st);
-        const monthB = getMonthBreakdown(st);
-        const prev = Number(st.prevMonthsPoints) || 0;
-        rows.push([
-          st.name,
-          monthB.deb,
-          monthB.est,
-          monthB.ord,
-          weekB.extra,
-          weekB.total,
-          monthB.total,
-          prev,
-          prev + monthB.total
-        ]);
-      });
-      const csvContent = rows.map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(";")).join("\n");
-      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "liga-4t.csv";
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      showToast("CSV exportado correctamente", "success");
+    function enforceSchoolDomainAccess() {
+      try {
+        const savedEmail = String(localStorage.getItem(SCHOOL_EMAIL_STORAGE_KEY) || "").trim().toLowerCase();
+        if (isAllowedSchoolEmail(savedEmail)) {
+          hideSchoolGateModal();
+          return true;
+        }
+        if (savedEmail) {
+          localStorage.removeItem(SCHOOL_EMAIL_STORAGE_KEY);
+        }
+      } catch (err) {
+        console.error("Error comprobando correo del colegio:", err);
+      }
+      showSchoolGateModal("");
+      return false;
     }
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -2840,6 +2895,7 @@
 
       renderAllViews();
       switchTab(activeDeviceTab);
+      enforceSchoolDomainAccess();
       initRealtimeCloudSync();
       pushCurrentStateToCloud(true);
       const flushSyncIfNeeded = () => {
