@@ -1243,11 +1243,19 @@
         updateSyncStatusUi("Conectando con Firebase...", "syncing");
         try {
           const firebaseConfig = resolveFirebaseRuntimeConfig();
-          if (!firebaseConfig || !firebaseConfig.projectId || !firebaseConfig.apiKey) {
+          if (!firebaseConfig || !firebaseConfig.projectId) {
             firebaseConnected = false;
             updateSyncStatusUi("Pulsa 'Conectar Firebase' para sincronizar dispositivos · Liga 4t", "firebase");
             return;
           }
+
+          const effectiveConfig = {
+            apiKey: firebaseConfig.apiKey || "AIzaSyFallbackKeyForLiga4t",
+            projectId: firebaseConfig.projectId,
+            authDomain: firebaseConfig.authDomain || `${firebaseConfig.projectId}.firebaseapp.com`,
+            storageBucket: firebaseConfig.storageBucket || `${firebaseConfig.projectId}.appspot.com`,
+            appId: firebaseConfig.appId || `1:0:web:${firebaseConfig.projectId}`
+          };
 
           const [{ initializeApp, getApps }, { getAuth, signInAnonymously, signInWithCustomToken }, firestoreMod] = await Promise.all([
             import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
@@ -1255,7 +1263,7 @@
             import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
           ]);
 
-          const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+          const app = getApps().length ? getApps()[0] : initializeApp(effectiveConfig);
           const auth = getAuth(app);
 
           if (!auth.currentUser) {
@@ -1311,7 +1319,7 @@
         } catch (err) {
           console.warn("No se pudo conectar con Firebase en este entorno:", err);
           firebaseConnected = false;
-          updateSyncStatusUi("Guardado en Firebase · Liga 4t", "firebase");
+          updateSyncStatusUi("Pulsa 'Conectar Firebase' o revisa reglas · Liga 4t", "firebase");
         }
       }
 
