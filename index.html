@@ -52,6 +52,28 @@
     .animate-pop {
       animation: popIn 0.16s ease-out forwards;
     }
+
+    /* Mejoras de comodidad y legibilidad en pantallas móviles pequeñas */
+    @media (max-width: 640px) {
+      .sticky-name-col {
+        min-width: 128px !important;
+        max-width: 138px;
+        padding-left: 0.55rem !important;
+        padding-right: 0.55rem !important;
+        box-shadow: 4px 0 10px -4px rgba(15, 23, 42, 0.18);
+      }
+
+      .sticky-total-col {
+        min-width: 78px !important;
+        padding-left: 0.45rem !important;
+        padding-right: 0.55rem !important;
+        box-shadow: -4px 0 10px -4px rgba(15, 23, 42, 0.14);
+      }
+
+      #daily-table-tbody button {
+        min-height: 30px;
+      }
+    }
   </style>
 </head>
 <body class="p-2.5 sm:p-5">
@@ -286,7 +308,7 @@
       <!-- Tabla semanal -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="overflow-x-auto">
-          <table class="w-full border-collapse text-left min-w-[1120px]">
+          <table class="w-full border-collapse text-left min-w-[780px] sm:min-w-[1080px]">
             <thead>
               <tr class="bg-slate-900 text-white text-xs">
                 <th rowspan="2" class="sticky-name-col bg-slate-900 px-3 py-2.5 border-r border-slate-700 min-w-[180px] align-middle">
@@ -501,6 +523,38 @@
       const SCHOOL_EMAIL_DOMAIN = "@pm.csfa.es";
       const DAYS_LV = ["Lun", "Mar", "Mié", "Jue", "Vie"];
       const GOAL_POINTS = 130;
+
+      // Configuracion de sincronizacion en la nube entre dispositivos
+      const CLOUD_DOC_PATH = ["liga_4t_public", "grupo_4t_v2"];
+      let cloudSyncActive = false;
+      let isApplyingRemoteSnapshot = false;
+      let lastCloudUpdatedAt = 0;
+      let cloudPushTimer = null;
+      let cloudUnsubscribeFn = null;
+      let cloudDbRef = null;
+      let cloudDocMod = null;
+
+      function updateSyncStatusUi(text, mode = "local") {
+        const el = document.getElementById("sync-status-indicator");
+        if (!el) return;
+        const styles = {
+          live: {
+            wrap: "flex items-center gap-2 font-semibold text-emerald-700",
+            dot: "w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"
+          },
+          syncing: {
+            wrap: "flex items-center gap-2 font-semibold text-indigo-700",
+            dot: "w-2 h-2 rounded-full bg-indigo-500 inline-block animate-ping"
+          },
+          local: {
+            wrap: "flex items-center gap-2 font-semibold text-amber-700",
+            dot: "w-2 h-2 rounded-full bg-amber-500 inline-block"
+          }
+        };
+        const st = styles[mode] || styles.local;
+        el.className = st.wrap;
+        el.innerHTML = `<span class="${st.dot}"></span><span>${escapeHtml(text)}</span>`;
+      }
 
       // Nombres y puntuaciones cargadas según la captura de Semana 2 (Lun 7 – Vie 11), columna Mié 9
       const CAPTURE_SNAPSHOT = {
@@ -869,6 +923,7 @@
       function saveState() {
         syncActiveWeekBucketFromStudents();
         recordCurrentMonthIntoArchive(currentWeekMonthKey);
+        const nowTs = Date.now();
         try {
           const payload = {
             students: state.students,
@@ -878,11 +933,213 @@
             weeksData: weeksDataStore,
             archivedMonthlyTotals: archivedMonthlyTotalsByMonth,
             privacyInitialsMode,
-            updatedAt: Date.now()
+            updatedAt: nowTs
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         } catch (err) {
           console.warn("No se pudo guardar localmente:", err);
+        }
+
+        if (!isApplyingRemoteSnapshot) {
+          scheduleCloudPush(nowTs);
+        }
+      }
+
+      function buildCloudPayload(nowTs) {
+        return {
+          students: state.students.map((st) => ({
+            id: String(st.id),
+            name: String(st.name || "").trim(),
+            days: (Array.isArray(st.days) ? st.days : createZeroWeekDays()).slice(0, 5).map((d) => ({
+              deb: d && (d.deb === 1 || d.deb === -1) ? d.deb : 0,
+              est: d && (d.est === 1 || d.est === -1) ? d.est : 0,
+              ord: d && (d.ord === 1 || d.ord === -1) ? d.ord : 0
+            })),
+            extra: Number(st.extra) || 0,
+            prevMonthsPoints: Number(st.prevMonthsPoints) || 0
+          })),
+          weekLabel: String(currentWeekLabel || "Semana 2"),
+          weekDates: normalizeWeekDates(currentWeekDates),
+          weekMonthKey: String(currentWeekMonthKey || "2026-12"),
+          weeksData: deduplicateWeeksMap(weeksDataStore, currentWeekMonthKey),
+          archivedMonthlyTotals: normalizeArchivedMonthlyTotals(archivedMonthlyTotalsByMonth),
+          updatedAt: Number(nowTs) || Date.now()
+        };
+      }
+
+      function scheduleCloudPush(nowTs) {
+        if (!cloudSyncActive || !cloudDbRef || !cloudDocMod) return;
+        updateSyncStatusUi("Sincronizando con otros dispositivos...", "syncing");
+        if (cloudPushTimer) clearTimeout(cloudPushTimer);
+        cloudPushTimer = setTimeout(async () => {
+          try {
+            const targetDoc = cloudDocMod.doc(cloudDbRef, CLOUD_DOC_PATH[0], CLOUD_DOC_PATH[1]);
+            const payload = buildCloudPayload(nowTs || Date.now());
+            lastCloudUpdatedAt = Math.max(lastCloudUpdatedAt, payload.updatedAt);
+            await cloudDocMod.setDoc(targetDoc, payload, { merge: true });
+            updateSyncStatusUi("Sincronizado en tiempo real · Todos los dispositivos", "live");
+          } catch (err) {
+            console.warn("Error enviando datos a la nube:", err);
+            updateSyncStatusUi("Guardado local activo · Sin conexión en nube", "local");
+          }
+        }, 220);
+      }
+
+      function applyRemoteCloudSnapshot(rawData) {
+        if (!rawData || typeof rawData !== "object") return;
+        const remoteTs = Number(rawData.updatedAt) || 0;
+        if (remoteTs > 0 && remoteTs < lastCloudUpdatedAt) {
+          return;
+        }
+        if (remoteTs > 0) {
+          lastCloudUpdatedAt = remoteTs;
+        }
+
+        if (!Array.isArray(rawData.students) || rawData.students.length === 0) {
+          return;
+        }
+
+        isApplyingRemoteSnapshot = true;
+        try {
+          currentWeekMonthKey = /^\d{4}-\d{2}$/.test(String(rawData.weekMonthKey || ""))
+            ? String(rawData.weekMonthKey)
+            : currentWeekMonthKey;
+          activeMonthKey = currentWeekMonthKey;
+          selectedMonthlyViewKey = currentWeekMonthKey;
+          calendarModalMonthKey = currentWeekMonthKey;
+          currentWeekLabel = String(rawData.weekLabel || currentWeekLabel).trim() || currentWeekLabel;
+          currentWeekDates = normalizeWeekDates(rawData.weekDates || currentWeekDates);
+          activeWeekSlotId = buildWeekSlotId(currentWeekDates, currentWeekMonthKey);
+          currentWeekKey = buildWeekKey(currentWeekLabel, currentWeekDates, currentWeekMonthKey);
+
+          state.students = rawData.students.map((st, idx) => {
+            const cleanDays = createZeroWeekDays();
+            for (let i = 0; i < 5; i++) {
+              const d = Array.isArray(st.days) ? st.days[i] : null;
+              if (d && typeof d === "object") {
+                cleanDays[i] = {
+                  deb: d.deb === 1 || d.deb === -1 ? d.deb : 0,
+                  est: d.est === 1 || d.est === -1 ? d.est : 0,
+                  ord: d.ord === 1 || d.ord === -1 ? d.ord : 0
+                };
+              }
+            }
+            return {
+              id: String(st.id || `stu_4t_${idx + 1}`),
+              name: String(st.name || `Alumno ${idx + 1}`).trim() || `Alumno ${idx + 1}`,
+              days: cleanDays,
+              extra: Number(st.extra) || 0,
+              prevMonthsPoints: Number(st.prevMonthsPoints) || 0
+            };
+          });
+
+          weeksDataStore = deduplicateWeeksMap(rawData.weeksData || {}, currentWeekMonthKey);
+          archivedMonthlyTotalsByMonth = normalizeArchivedMonthlyTotals(rawData.archivedMonthlyTotals || {});
+          loadStudentsForWeek(currentWeekKey);
+          syncActiveWeekBucketFromStudents();
+          recordCurrentMonthIntoArchive(currentWeekMonthKey);
+
+          try {
+            localStorage.setItem(
+              STORAGE_KEY,
+              JSON.stringify({
+                students: state.students,
+                weekLabel: currentWeekLabel,
+                weekDates: currentWeekDates,
+                weekMonthKey: currentWeekMonthKey,
+                weeksData: weeksDataStore,
+                archivedMonthlyTotals: archivedMonthlyTotalsByMonth,
+                privacyInitialsMode,
+                updatedAt: remoteTs || Date.now()
+              })
+            );
+          } catch (_) {}
+
+          renderAllViews();
+          updateSyncStatusUi("Sincronizado en tiempo real · Todos los dispositivos", "live");
+        } finally {
+          isApplyingRemoteSnapshot = false;
+        }
+      }
+
+      async function initMultiDeviceCloudSync() {
+        updateSyncStatusUi("Conectando con otros dispositivos...", "syncing");
+        try {
+          const hasConfig = typeof __firebase_config !== "undefined" && Boolean(__firebase_config);
+          if (!hasConfig) {
+            updateSyncStatusUi("Guardado local activo · Sin nube configurada", "local");
+            return;
+          }
+
+          const firebaseConfig = typeof __firebase_config === "string"
+            ? JSON.parse(__firebase_config)
+            : __firebase_config;
+
+          const [{ initializeApp, getApps }, { getAuth, signInAnonymously, signInWithCustomToken }, firestoreMod] = await Promise.all([
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+          ]);
+
+          const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+          const auth = getAuth(app);
+
+          if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          const db = firestoreMod.getFirestore(app);
+          cloudDbRef = db;
+          cloudDocMod = firestoreMod;
+          cloudSyncActive = true;
+
+          const targetDoc = firestoreMod.doc(db, CLOUD_DOC_PATH[0], CLOUD_DOC_PATH[1]);
+          const snap = await firestoreMod.getDoc(targetDoc);
+
+          if (snap.exists()) {
+            const remoteData = snap.data();
+            const remoteTs = Number(remoteData && remoteData.updatedAt) || 0;
+            let localTs = 0;
+            try {
+              const rawLocal = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+              localTs = Number(rawLocal && rawLocal.updatedAt) || 0;
+            } catch (_) {}
+
+            if (remoteTs >= localTs) {
+              applyRemoteCloudSnapshot(remoteData);
+            } else {
+              await firestoreMod.setDoc(targetDoc, buildCloudPayload(localTs || Date.now()), { merge: true });
+              lastCloudUpdatedAt = Math.max(lastCloudUpdatedAt, localTs || Date.now());
+            }
+          } else {
+            const seedPayload = buildCloudPayload(Date.now());
+            await firestoreMod.setDoc(targetDoc, seedPayload, { merge: true });
+            lastCloudUpdatedAt = seedPayload.updatedAt;
+          }
+
+          if (typeof cloudUnsubscribeFn === "function") {
+            cloudUnsubscribeFn();
+          }
+
+          cloudUnsubscribeFn = firestoreMod.onSnapshot(
+            targetDoc,
+            (docSnap) => {
+              if (docSnap.exists()) {
+                applyRemoteCloudSnapshot(docSnap.data());
+              }
+            },
+            (err) => {
+              console.warn("Error en escucha en tiempo real:", err);
+              updateSyncStatusUi("Guardado local activo · Reconectando", "local");
+            }
+          );
+
+          updateSyncStatusUi("Sincronizado en tiempo real · Todos los dispositivos", "live");
+        } catch (err) {
+          console.warn("No se pudo iniciar la sincronización entre dispositivos:", err);
+          updateSyncStatusUi("Guardado local activo · Sin conexión", "local");
         }
       }
 
@@ -1825,6 +2082,7 @@
         }
         updateSchoolGateVisibility();
         switchTab(getDeviceSelectedTab());
+        initMultiDeviceCloudSync();
       });
     })();
   </script>
