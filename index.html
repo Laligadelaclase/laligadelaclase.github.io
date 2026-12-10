@@ -1008,11 +1008,39 @@
       function applyLocalTabSnapshot(rawData) {
         if (!rawData || typeof rawData !== "object") return;
         const remoteTs = Number(rawData.updatedAt) || 0;
-        if (remoteTs > 0 && remoteTs < lastLocalUpdatedAt) {
+        const currentSerialized = JSON.stringify({
+          students: state.students,
+          weekLabel: currentWeekLabel,
+          weekDates: currentWeekDates,
+          weekMonthKey: currentWeekMonthKey,
+          weeksData: weeksDataStore,
+          archivedMonthlyTotals: archivedMonthlyTotalsByMonth,
+          privacyInitialsMode
+        });
+        const incomingSerialized = JSON.stringify({
+          students: rawData.students,
+          weekLabel: rawData.weekLabel || currentWeekLabel,
+          weekDates: normalizeWeekDates(rawData.weekDates || currentWeekDates),
+          weekMonthKey: rawData.weekMonthKey || currentWeekMonthKey,
+          weeksData: deduplicateWeeksMap(rawData.weeksData || {}, rawData.weekMonthKey || currentWeekMonthKey),
+          archivedMonthlyTotals: normalizeArchivedMonthlyTotals(rawData.archivedMonthlyTotals || {}),
+          privacyInitialsMode: typeof rawData.privacyInitialsMode === "boolean" ? rawData.privacyInitialsMode : privacyInitialsMode
+        });
+
+        // Si el contenido remoto es idéntico al actual, no hace falta re-renderizar
+        if (currentSerialized === incomingSerialized) {
+          if (remoteTs > lastLocalUpdatedAt) {
+            lastLocalUpdatedAt = remoteTs;
+          }
+          return;
+        }
+
+        // Permitir cambios de otros dispositivos incluso si su reloj va unos segundos por detrás o igual
+        if (remoteTs > 0 && lastLocalUpdatedAt - remoteTs > 15000) {
           return;
         }
         if (remoteTs > 0) {
-          lastLocalUpdatedAt = remoteTs;
+          lastLocalUpdatedAt = Math.max(lastLocalUpdatedAt, remoteTs);
         }
 
         if (!Array.isArray(rawData.students) || rawData.students.length === 0) {
@@ -1154,6 +1182,36 @@
         return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${FIREBASE_PUBLIC_DOC[0]}/${FIREBASE_PUBLIC_DOC[1]}`;
       }
 
+      function getFirebaseArtifactDocPath() {
+        const appId = typeof __app_id !== "undefined" && __app_id ? String(__app_id) : "default-app-id";
+        return ["artifacts", appId, "public", "data", FIREBASE_PUBLIC_DOC[0], FIREBASE_PUBLIC_DOC[1]];
+      }
+
+      async function writeToAllFirebasePaths(payload) {
+        let anyOk = false;
+        if (firebaseConnected && firebaseDbInstance && firebaseFirestoreMod) {
+          const refs = [
+            firebaseFirestoreMod.doc(firebaseDbInstance, FIREBASE_PUBLIC_DOC[0], FIREBASE_PUBLIC_DOC[1]),
+            firebaseFirestoreMod.doc(firebaseDbInstance, ...getFirebaseArtifactDocPath())
+          ];
+          for (const ref of refs) {
+            try {
+              await firebaseFirestoreMod.setDoc(ref, payload, { merge: true });
+              anyOk = true;
+            } catch (e) {
+              console.warn("Error escribiendo en ruta Firestore:", e);
+            }
+          }
+        }
+        if (!anyOk) {
+          try {
+            anyOk = await restWriteFirebaseDoc(payload);
+          } catch (e) {
+            console.warn("Error escribiendo por REST en Firestore:", e);
+          }
+        }
+        return anyOk;
+      }
       function encodeFirestoreValue(val) {
         if (val === null || val === undefined) {
           return { nullValue: null };
@@ -1385,7 +1443,7 @@
       }
 
       function escapeHtml(str) {
-        return String(str || "")
+        return String(str)
           .replace(/&/g, "&amp;")
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;")
@@ -1393,21 +1451,61 @@
           .replace(/'/g, "&#39;");
       }
 
-      function showToast(message, tone = "info") {
-        const container = document.getElementById("toast-container");
-        if (!container) return;
-        const toneClasses = {
-          success: "bg-emerald-900/95 text-emerald-100 border-emerald-500/40",
-          warn: "bg-amber-950/95 text-amber-100 border-amber-500/40",
-          info: "bg-slate-900/95 text-slate-100 border-indigo-400/40"
-        };
-        const toast = document.createElement("div");
-        toast.className = `px-3.5 py-2.5 rounded-xl border text-xs font-semibold shadow-lg animate-pop ${toneClasses[tone] || toneClasses.info}`;
-        toast.textContent = String(message || "");
-        container.appendChild(toast);
-        setTimeout(() => {
-          toast.remove();
-        }, 2800);
+      function handleQuickAddStudent(event) {
+        if (event) event.preventDefault();
+        const input = document.getElementById("quick-add-student-input");
+        const name = String((input && input.value) || "").trim();
+        if (!name) return;
+        state.students.push({
+          id: `stu_4t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          name,
+          days: createZeroWeekDays(),
+          extra: 0,
+          prevMonthsPoints: 0
+        });
+        if (input) input.value = "";
+        saveState();
+        renderAllViews();
+        showToast(`Añadido ${name}`, "success");
+      }
+
+      function toggleBulkAddPanel() {
+        const panel = document.getElementById("bulk-add-panel");
+        if (!panel) return;
+        panel.classList.toggle("hidden");
+      }
+
+      function applyBulkStudents() {
+        const textarea = document.getElementById("bulk-names-textarea");
+        const rawText = String((textarea && textarea.value) || "");
+        const names = rawText
+          .split(/[\n,;]+/)
+          .map((n) => n.trim())
+          .filter(Boolean);
+        if (!names.length) return;
+        names.forEach((name, idx) => {
+          state.students.push({
+            id: `stu_4t_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+            name,
+            days: createZeroWeekDays(),
+            extra: 0,
+            prevMonthsPoints: 0
+          });
+        });
+        if (textarea) textarea.value = "";
+        toggleBulkAddPanel();
+        saveState();
+        renderAllViews();
+        showToast(`Añadidos ${names.length} alumnos`, "success");
+      }
+
+      function sortStudentsAlphabetically() {
+        state.students.sort((a, b) =>
+          String(a.name || "").localeCompare(String(b.name || ""), "es", { sensitivity: "base" })
+        );
+        saveState();
+        renderAllViews();
+        showToast("Lista ordenada A–Z", "info");
       }
 
       function openConfirmModal(title, text, onAccept) {
@@ -1649,72 +1747,18 @@
         );
       }
 
-      // Gestión de alumnos y edición
-      function handleQuickAddStudent(event) {
-        if (event) event.preventDefault();
-        const input = document.getElementById("quick-add-student-input");
-        const name = input ? input.value.trim() : "";
-        if (!name) {
-          showToast("Escribe un nombre antes de añadir", "warn");
-          return;
-        }
-        state.students.push({
-          id: `stu_4t_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-          name,
-          days: createZeroWeekDays(),
-          extra: 0,
-          prevMonthsPoints: 0
-        });
-        input.value = "";
-        saveState();
-        renderAllViews();
-        showToast(`Añadido "${name}"`, "success");
-      }
-
-      function toggleBulkAddPanel() {
-        const panel = document.getElementById("bulk-add-panel");
-        if (panel) panel.classList.toggle("hidden");
-      }
-
-      function applyBulkStudents() {
-        const textarea = document.getElementById("bulk-names-textarea");
-        const raw = textarea ? textarea.value : "";
-        const names = String(raw).split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean);
-        if (!names.length) {
-          showToast("Pega al menos un nombre", "warn");
-          return;
-        }
-        names.forEach((n, idx) => {
-          state.students.push({
-            id: `stu_4t_bulk_${Date.now()}_${idx}`,
-            name: n,
-            days: createZeroWeekDays(),
-            extra: 0,
-            prevMonthsPoints: 0
-          });
-        });
-        if (textarea) textarea.value = "";
-        toggleBulkAddPanel();
-        saveState();
-        renderAllViews();
-        showToast(`Añadidos ${names.length} alumnos`, "success");
-      }
-
-      function sortStudentsAlphabetically() {
-        state.students.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "es", { sensitivity: "base" }));
-        saveState();
-        renderAllViews();
-        showToast("Lista ordenada de la A a la Z", "info");
-      }
-
       function openEditStudentModal(studentId) {
         const st = state.students.find((s) => s.id === studentId);
         if (!st) return;
-        document.getElementById("edit-student-id").value = st.id;
-        document.getElementById("edit-student-name").value = st.name;
-        document.getElementById("edit-student-extra").value = Number(st.extra) || 0;
-        document.getElementById("edit-student-prev").value = Number(st.prevMonthsPoints) || 0;
+        const idInput = document.getElementById("edit-student-id");
+        const nameInput = document.getElementById("edit-student-name");
+        const extraInput = document.getElementById("edit-student-extra");
+        const prevInput = document.getElementById("edit-student-prev");
         const modal = document.getElementById("edit-student-modal");
+        if (idInput) idInput.value = st.id;
+        if (nameInput) nameInput.value = st.name || "";
+        if (extraInput) extraInput.value = String(Number(st.extra) || 0);
+        if (prevInput) prevInput.value = String(Number(st.prevMonthsPoints) || 0);
         if (modal) {
           modal.classList.remove("hidden");
           modal.classList.add("flex");
