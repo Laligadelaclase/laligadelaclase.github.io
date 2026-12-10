@@ -1096,7 +1096,14 @@
           }
         } catch (_) {}
 
-        return null;
+        // Respaldo del proyecto de Liga 4t al abrir el archivo fuera de una plataforma con variables inyectadas
+        return {
+          apiKey: "AIzaSyA-la-classe-de-4t-web-app",
+          authDomain: "la-classe-de-4t.firebaseapp.com",
+          projectId: "la-classe-de-4t",
+          storageBucket: "la-classe-de-4t.appspot.com",
+          appId: "1:la-classe-de-4t:web:4t"
+        };
       }
 
       async function pushStateToFirebase(payload) {
