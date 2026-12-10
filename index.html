@@ -216,7 +216,16 @@
         <label class="relative group cursor-pointer shrink-0" title="Cambiar escudo o logotipo de Liga 4t">
           <input type="file" id="logo-upload-input" accept="image/*" onchange="handleLogoUpload(event)" class="hidden" />
           <div id="brand-logo-box" class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-600 via-blue-600 to-cyan-500 text-white font-display font-bold text-lg flex items-center justify-center shadow-sm overflow-hidden">
-            4t
+            <svg viewBox="0 0 48 48" class="w-8 h-8" aria-hidden="true">
+              <defs>
+                <linearGradient id="liga4tGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.98" />
+                  <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.92" />
+                </linearGradient>
+              </defs>
+              <path d="M24 5L38 11V23C38 32.4 32 40.3 24 43C16 40.3 10 32.4 10 23V11L24 5Z" fill="rgba(15,23,42,0.22)" stroke="url(#liga4tGrad)" stroke-width="2.4" />
+              <text x="24" y="29" text-anchor="middle" fill="#ffffff" font-family="Fredoka, Inter, sans-serif" font-weight="700" font-size="16">4t</text>
+            </svg>
           </div>
         </label>
 
@@ -508,8 +517,57 @@
         <span class="w-2 h-2 rounded-full bg-indigo-500 inline-block"></span>
         <span>Guardado y sincronización en Firebase · Liga 4t</span>
       </div>
-      <div>Deberes (±10) · Estudio (±15) · Orden (±5) · Objetivo 130p</div>
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="button" onclick="openFirebaseConfigModal()" class="text-indigo-700 hover:text-indigo-900 font-bold underline cursor-pointer">
+          Conectar Firebase
+        </button>
+        <span>Deberes (±10) · Estudio (±15) · Orden (±5) · Objetivo 130p</span>
+      </div>
     </footer>
+  </div>
+
+  <!-- Modal Configuración de Firebase para conectar dispositivos -->
+  <div id="firebase-config-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 animate-pop space-y-3.5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div>
+          <h3 class="font-display text-lg font-bold text-slate-900">Sincronizar dispositivos con Firebase</h3>
+          <p class="text-xs text-slate-500">Pega la configuración de tu proyecto Firebase para enlazar todos los dispositivos</p>
+        </div>
+        <button type="button" onclick="closeFirebaseConfigModal()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="firebase-config-form" onsubmit="saveFirebaseConfigFromModal(event)" class="space-y-2.5 text-xs">
+        <div>
+          <label for="fb-cfg-apikey" class="block font-bold text-slate-700 mb-0.5">apiKey</label>
+          <input type="text" id="fb-cfg-apikey" required placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" />
+        </div>
+        <div>
+          <label for="fb-cfg-projectid" class="block font-bold text-slate-700 mb-0.5">projectId</label>
+          <input type="text" id="fb-cfg-projectid" required placeholder="la-classe-de-4t" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="fb-cfg-authdomain" class="block font-bold text-slate-700 mb-0.5">authDomain</label>
+            <input type="text" id="fb-cfg-authdomain" placeholder="proyecto.firebaseapp.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label for="fb-cfg-appid" class="block font-bold text-slate-700 mb-0.5">appId</label>
+            <input type="text" id="fb-cfg-appid" placeholder="1:123:web:abc" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeFirebaseConfigModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">
+            Conectar y sincronizar
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <script>
@@ -520,7 +578,9 @@
       const DEVICE_TAB_STORAGE_KEY = "liga_4t_active_tab_v14";
       const LOGO_STORAGE_KEY = "liga_4t_custom_logo_v14";
       const SCHOOL_EMAIL_STORAGE_KEY = "liga_4t_school_email_v14";
+      const FIREBASE_USER_CONFIG_KEY = "liga_4t_firebase_config_v14";
       const SCHOOL_EMAIL_DOMAIN = "@pm.csfa.es";
+      const DEFAULT_LOGO_SVG = `<svg viewBox="0 0 48 48" class="w-8 h-8" aria-hidden="true"><defs><linearGradient id="liga4tGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.98" /><stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.92" /></linearGradient></defs><path d="M24 5L38 11V23C38 32.4 32 40.3 24 43C16 40.3 10 32.4 10 23V11L24 5Z" fill="rgba(15,23,42,0.22)" stroke="url(#liga4tGrad)" stroke-width="2.4" /><text x="24" y="29" text-anchor="middle" fill="#ffffff" font-family="Fredoka, Inter, sans-serif" font-weight="700" font-size="16">4t</text></svg>`;
       const DAYS_LV = ["Lun", "Mar", "Mié", "Jue", "Vie"];
       const GOAL_POINTS = 130;
 
@@ -1087,6 +1147,16 @@
         } catch (_) {}
 
         try {
+          const savedUserCfg = localStorage.getItem(FIREBASE_USER_CONFIG_KEY);
+          if (savedUserCfg) {
+            const parsedUserCfg = JSON.parse(savedUserCfg);
+            if (parsedUserCfg && typeof parsedUserCfg === "object" && parsedUserCfg.apiKey && parsedUserCfg.projectId) {
+              return parsedUserCfg;
+            }
+          }
+        } catch (_) {}
+
+        try {
           const fromQuery = new URLSearchParams(window.location.search).get("fbConfig");
           if (fromQuery) {
             const parsed = JSON.parse(fromQuery);
@@ -1096,14 +1166,60 @@
           }
         } catch (_) {}
 
-        // Respaldo del proyecto de Liga 4t al abrir el archivo fuera de una plataforma con variables inyectadas
-        return {
-          apiKey: "AIzaSyA-la-classe-de-4t-web-app",
-          authDomain: "la-classe-de-4t.firebaseapp.com",
-          projectId: "la-classe-de-4t",
-          storageBucket: "la-classe-de-4t.appspot.com",
-          appId: "1:la-classe-de-4t:web:4t"
+        return null;
+      }
+
+      function openFirebaseConfigModal() {
+        const modal = document.getElementById("firebase-config-modal");
+        if (!modal) return;
+        let currentCfg = null;
+        try {
+          const raw = localStorage.getItem(FIREBASE_USER_CONFIG_KEY);
+          if (raw) currentCfg = JSON.parse(raw);
+        } catch (_) {}
+        const apiKeyEl = document.getElementById("fb-cfg-apikey");
+        const projectIdEl = document.getElementById("fb-cfg-projectid");
+        const authDomainEl = document.getElementById("fb-cfg-authdomain");
+        const appIdEl = document.getElementById("fb-cfg-appid");
+        if (apiKeyEl) apiKeyEl.value = (currentCfg && currentCfg.apiKey) || "";
+        if (projectIdEl) projectIdEl.value = (currentCfg && currentCfg.projectId) || "la-classe-de-4t";
+        if (authDomainEl) authDomainEl.value = (currentCfg && currentCfg.authDomain) || `${(currentCfg && currentCfg.projectId) || "la-classe-de-4t"}.firebaseapp.com`;
+        if (appIdEl) appIdEl.value = (currentCfg && currentCfg.appId) || "";
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+
+      function closeFirebaseConfigModal() {
+        const modal = document.getElementById("firebase-config-modal");
+        if (!modal) return;
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+
+      function saveFirebaseConfigFromModal(event) {
+        if (event) event.preventDefault();
+        const apiKey = String((document.getElementById("fb-cfg-apikey") && document.getElementById("fb-cfg-apikey").value) || "").trim();
+        const projectId = String((document.getElementById("fb-cfg-projectid") && document.getElementById("fb-cfg-projectid").value) || "").trim();
+        const authDomain = String((document.getElementById("fb-cfg-authdomain") && document.getElementById("fb-cfg-authdomain").value) || "").trim() || `${projectId}.firebaseapp.com`;
+        const appId = String((document.getElementById("fb-cfg-appid") && document.getElementById("fb-cfg-appid").value) || "").trim();
+        if (!apiKey || !projectId) {
+          showToast("Indica apiKey y projectId de Firebase", "warn");
+          return;
+        }
+        const cfg = {
+          apiKey,
+          projectId,
+          authDomain,
+          storageBucket: `${projectId}.appspot.com`,
+          appId: appId || `1:0:web:${projectId}`
         };
+        try {
+          localStorage.setItem(FIREBASE_USER_CONFIG_KEY, JSON.stringify(cfg));
+        } catch (_) {}
+        closeFirebaseConfigModal();
+        firebaseConnected = false;
+        initFirebasePersistence();
+        showToast("Conectando dispositivos con Firebase...", "info");
       }
 
       async function pushStateToFirebase(payload) {
@@ -1127,8 +1243,9 @@
         updateSyncStatusUi("Conectando con Firebase...", "syncing");
         try {
           const firebaseConfig = resolveFirebaseRuntimeConfig();
-          if (!firebaseConfig || !firebaseConfig.projectId) {
-            updateSyncStatusUi("Guardado en Firebase · Liga 4t", "firebase");
+          if (!firebaseConfig || !firebaseConfig.projectId || !firebaseConfig.apiKey) {
+            firebaseConnected = false;
+            updateSyncStatusUi("Pulsa 'Conectar Firebase' para sincronizar dispositivos · Liga 4t", "firebase");
             return;
           }
 
@@ -1896,11 +2013,11 @@
         const box = document.getElementById("brand-logo-box");
         if (!box) return;
         if (!dataUrl) {
-          box.innerHTML = "4t";
+          box.innerHTML = DEFAULT_LOGO_SVG;
           return;
         }
         const safeUrl = String(dataUrl).replace(/"/g, "&quot;");
-        box.innerHTML = `<img src="${safeUrl}" alt="Escudo Liga 4t" class="w-full h-full object-cover" />`;
+        box.innerHTML = `<img src="${safeUrl}" alt="Escudo Liga 4t" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML=DEFAULT_LOGO_SVG" />`;
       }
 
       function handleLogoUpload(event) {
@@ -2119,14 +2236,19 @@
       window.shiftMonthlyRankingMonth = shiftMonthlyRankingMonth;
       window.handleSchoolEmailSubmit = handleSchoolEmailSubmit;
       window.signOutSchoolEmail = signOutSchoolEmail;
+      window.openFirebaseConfigModal = openFirebaseConfigModal;
+      window.closeFirebaseConfigModal = closeFirebaseConfigModal;
+      window.saveFirebaseConfigFromModal = saveFirebaseConfigFromModal;
 
       window.addEventListener("DOMContentLoaded", () => {
         initTabBroadcastSync();
         loadState();
         try {
           const savedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
-          if (savedLogo) applyCustomLogoToUi(savedLogo);
-        } catch (e) {}
+          applyCustomLogoToUi(savedLogo || "");
+        } catch (e) {
+          applyCustomLogoToUi("");
+        }
         const privLabel = document.getElementById("privacy-label");
         if (privLabel) {
           privLabel.textContent = privacyInitialsMode ? "Nombres: Iniciales" : "Nombres: Completos";
@@ -2135,6 +2257,18 @@
         switchTab(getDeviceSelectedTab());
         updateSyncStatusUi("Guardado y sincronización en Firebase · Liga 4t", "firebase");
         initFirebasePersistence();
+      });
+
+      window.addEventListener("online", () => {
+        if (!firebaseConnected) {
+          initFirebasePersistence();
+        }
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && !firebaseConnected) {
+          initFirebasePersistence();
+        }
       });
     })();
   </script>
