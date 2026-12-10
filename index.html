@@ -535,15 +535,6 @@
       let firebaseUnsubscribe = null;
       let firebaseConnected = false;
 
-      function getAppIdForFirestore() {
-        try {
-          if (typeof __app_id !== "undefined" && __app_id) {
-            return String(__app_id);
-          }
-        } catch (_) {}
-        return "liga-4t-grupo-4t";
-      }
-
       function buildLocalPayload(nowTs) {
         const ts = Number(nowTs) || Date.now();
         return {
@@ -586,29 +577,29 @@
         weekLabel: "Semana 2",
         weekDates: [7, 8, 9, 10, 11],
         students: [
-          { name: "Leonidas", mie: { deb: 1, est: 1, ord: -1 }, extra: 0, total: 20 },
-          { name: "Boutayna", mie: { deb: 1, est: 1, ord: 1 }, extra: 0, total: 30 },
-          { name: "Damián", mie: { deb: 0, est: 0, ord: 0 }, extra: 0, total: 0 },
-          { name: "Leire", mie: { deb: 1, est: 1, ord: 1 }, extra: 0, total: 30 },
-          { name: "Aina", mie: { deb: 0, est: 0, ord: 0 }, extra: 0, total: 0 },
-          { name: "Andreu", mie: { deb: 1, est: 1, ord: 1 }, extra: 0, total: 30 },
-          { name: "Madissen", mie: { deb: -1, est: 1, ord: 1 }, extra: 0, total: 10 },
-          { name: "Hamza", mie: { deb: 1, est: 1, ord: 1 }, extra: 0, total: 30 },
-          { name: "Eliana", mie: { deb: 1, est: 1, ord: 1 }, extra: 0, total: 30 },
-          { name: "Andy", mie: { deb: 1, est: 1, ord: -1 }, extra: 0, total: 20 },
-          { name: "Danna", mie: { deb: 1, est: 1, ord: 1 }, extra: 0, total: 30 },
-          { name: "Aaron", mie: { deb: -1, est: 1, ord: 1 }, extra: 0, total: 10 },
-          { name: "Gael", mie: { deb: 1, est: 1, ord: 1 }, extra: 0, total: 30 },
-          { name: "Laia", mie: { deb: 1, est: 1, ord: 1 }, extra: 0, total: 30 },
-          { name: "Jeidhel", mie: { deb: 1, est: 1, ord: 1 }, extra: 0, total: 30 },
-          { name: "Anahy", mie: { deb: -1, est: -1, ord: 1 }, extra: 0, total: 0 },
-          { name: "Kloe", mie: { deb: 1, est: -1, ord: 1 }, extra: 0, total: 0 },
-          { name: "Aryan", mie: { deb: 0, est: 0, ord: 0 }, extra: 0, total: 0 },
-          { name: "Marianna", mie: { deb: -1, est: 1, ord: 1 }, extra: 0, total: 10 },
-          { name: "Elsa", mie: { deb: 0, est: 1, ord: 1 }, extra: 0, total: 20 },
-          { name: "Erick", mie: { deb: 0, est: 0, ord: 0 }, extra: 0, total: 0 },
-          { name: "Dulce", mie: { deb: 1, est: 1, ord: 1 }, extra: 0, total: 30 },
-          { name: "Alexis", mie: { deb: 1, est: 1, ord: 1 }, extra: 0, total: 30 }
+          { name: "Leonidas", mie: { deb: 1, est: 1, ord: -1 }, extra: 0 },
+          { name: "Boutayna", mie: { deb: 1, est: 1, ord: 1 }, extra: 0 },
+          { name: "Damián", mie: { deb: 0, est: 0, ord: 0 }, extra: 0 },
+          { name: "Leire", mie: { deb: 1, est: 1, ord: 1 }, extra: 0 },
+          { name: "Aina", mie: { deb: 0, est: 0, ord: 0 }, extra: 0 },
+          { name: "Andreu", mie: { deb: 1, est: 1, ord: 1 }, extra: 0 },
+          { name: "Madissen", mie: { deb: -1, est: 1, ord: 1 }, extra: 0 },
+          { name: "Hamza", mie: { deb: 1, est: 1, ord: 1 }, extra: 0 },
+          { name: "Eliana", mie: { deb: 1, est: 1, ord: 1 }, extra: 0 },
+          { name: "Andy", mie: { deb: 1, est: 1, ord: -1 }, extra: 0 },
+          { name: "Danna", mie: { deb: 1, est: 1, ord: 1 }, extra: 0 },
+          { name: "Aaron", mie: { deb: -1, est: 1, ord: 1 }, extra: 0 },
+          { name: "Gael", mie: { deb: 1, est: 1, ord: 1 }, extra: 0 },
+          { name: "Laia", mie: { deb: 1, est: 1, ord: 1 }, extra: 0 },
+          { name: "Jeidhel", mie: { deb: 1, est: 1, ord: 1 }, extra: 0 },
+          { name: "Anahy", mie: { deb: -1, est: -1, ord: 1 }, extra: 0 },
+          { name: "Kloe", mie: { deb: 1, est: -1, ord: 1 }, extra: 0 },
+          { name: "Aryan", mie: { deb: 0, est: 0, ord: 0 }, extra: 0 },
+          { name: "Marianna", mie: { deb: -1, est: 1, ord: 1 }, extra: 0 },
+          { name: "Elsa", mie: { deb: 0, est: 1, ord: 1 }, extra: 0 },
+          { name: "Erick", mie: { deb: 0, est: 0, ord: 0 }, extra: 0 },
+          { name: "Dulce", mie: { deb: 1, est: 1, ord: 1 }, extra: 0 },
+          { name: "Alexis", mie: { deb: 1, est: 1, ord: 1 }, extra: 0 }
         ]
       };
 
@@ -1200,242 +1191,6 @@
         }
       }
 
-      function broadcastLocalTabUpdate(nowTs, explicitPayload = null) {
-        try {
-          if (tabBroadcastChannel && typeof tabBroadcastChannel.postMessage === "function") {
-            tabBroadcastChannel.postMessage({
-              type: "LIGA_4T_STATE_UPDATE",
-              payload: explicitPayload || buildLocalPayload(nowTs || Date.now())
-            });
-          }
-        } catch (_) {}
-      }
-
-      function initTabBroadcastSync() {
-        try {
-          if (typeof BroadcastChannel !== "undefined") {
-            if (tabBroadcastChannel && typeof tabBroadcastChannel.close === "function") {
-              tabBroadcastChannel.close();
-            }
-            tabBroadcastChannel = new BroadcastChannel(BROADCAST_SYNC_CHANNEL);
-            tabBroadcastChannel.onmessage = (event) => {
-              const msg = event && event.data;
-              if (msg && msg.type === "LIGA_4T_STATE_UPDATE" && msg.payload) {
-                applyLocalTabSnapshot(msg.payload);
-              }
-            };
-          }
-        } catch (_) {}
-
-        window.addEventListener("storage", (ev) => {
-          if (!ev || ev.key !== STORAGE_KEY || !ev.newValue) return;
-          try {
-            const parsed = JSON.parse(ev.newValue);
-            if (parsed && typeof parsed === "object") {
-              applyLocalTabSnapshot(parsed);
-            }
-          } catch (_) {}
-        });
-
-        updateSyncStatusUi("Guardado local y sincronización local activos · Liga 4t", "local");
-      }
-
-      function applyLocalTabSnapshot(rawData) {
-        if (!rawData || typeof rawData !== "object") return;
-        const remoteTs = Number(rawData.updatedAt) || 0;
-        if (remoteTs > 0 && remoteTs < lastLocalUpdatedAt) {
-          return;
-        }
-        if (remoteTs > 0) {
-          lastLocalUpdatedAt = remoteTs;
-        }
-
-        if (!Array.isArray(rawData.students) || rawData.students.length === 0) {
-          return;
-        }
-
-        isApplyingRemoteSnapshot = true;
-        try {
-          if (typeof rawData.privacyInitialsMode === "boolean") {
-            privacyInitialsMode = rawData.privacyInitialsMode;
-            const privLabel = document.getElementById("privacy-label");
-            if (privLabel) {
-              privLabel.textContent = privacyInitialsMode ? "Nombres: Iniciales" : "Nombres: Completos";
-            }
-          }
-          currentWeekMonthKey = /^\d{4}-\d{2}$/.test(String(rawData.weekMonthKey || ""))
-            ? String(rawData.weekMonthKey)
-            : currentWeekMonthKey;
-          activeMonthKey = currentWeekMonthKey;
-          selectedMonthlyViewKey = currentWeekMonthKey;
-          calendarModalMonthKey = currentWeekMonthKey;
-          currentWeekLabel = String(rawData.weekLabel || currentWeekLabel).trim() || currentWeekLabel;
-          currentWeekDates = normalizeWeekDates(rawData.weekDates || currentWeekDates);
-          activeWeekSlotId = buildWeekSlotId(currentWeekDates, currentWeekMonthKey);
-          currentWeekKey = buildWeekKey(currentWeekLabel, currentWeekDates, currentWeekMonthKey);
-
-          state.students = rawData.students.map((st, idx) => {
-            const cleanDays = createZeroWeekDays();
-            for (let i = 0; i < 5; i++) {
-              const d = Array.isArray(st.days) ? st.days[i] : null;
-              if (d && typeof d === "object") {
-                cleanDays[i] = {
-                  deb: d.deb === 1 || d.deb === -1 ? d.deb : 0,
-                  est: d.est === 1 || d.est === -1 ? d.est : 0,
-                  ord: d.ord === 1 || d.ord === -1 ? d.ord : 0
-                };
-              }
-            }
-            return {
-              id: String(st.id || `stu_4t_${idx + 1}`),
-              name: String(st.name || `Alumno ${idx + 1}`).trim() || `Alumno ${idx + 1}`,
-              days: cleanDays,
-              extra: Number(st.extra) || 0,
-              prevMonthsPoints: Number(st.prevMonthsPoints) || 0
-            };
-          });
-
-          weeksDataStore = deduplicateWeeksMap(rawData.weeksData || {}, currentWeekMonthKey);
-          archivedMonthlyTotalsByMonth = normalizeArchivedMonthlyTotals(rawData.archivedMonthlyTotals || {});
-          loadStudentsForWeek(currentWeekKey);
-          syncActiveWeekBucketFromStudents();
-          recordCurrentMonthIntoArchive(currentWeekMonthKey);
-
-          try {
-            localStorage.setItem(
-              STORAGE_KEY,
-              JSON.stringify(buildLocalPayload(remoteTs || Date.now()))
-            );
-          } catch (_) {}
-
-          renderAllViews();
-          updateSyncStatusUi("Guardado local y sincronización local activos · Liga 4t", "local");
-        } finally {
-          isApplyingRemoteSnapshot = false;
-        }
-      }
-
-      function resolveFirebaseRuntimeConfig() {
-        try {
-          if (typeof __firebase_config !== "undefined" && __firebase_config) {
-            return typeof __firebase_config === "string"
-              ? JSON.parse(__firebase_config)
-              : __firebase_config;
-          }
-        } catch (_) {}
-
-        try {
-          if (window.__LIGA_4T_FIREBASE_CONFIG__ && typeof window.__LIGA_4T_FIREBASE_CONFIG__ === "object") {
-            return window.__LIGA_4T_FIREBASE_CONFIG__;
-          }
-        } catch (_) {}
-
-        try {
-          const fromQuery = new URLSearchParams(window.location.search).get("fbConfig");
-          if (fromQuery) {
-            const parsed = JSON.parse(fromQuery);
-            if (parsed && typeof parsed === "object" && parsed.projectId) {
-              return parsed;
-            }
-          }
-        } catch (_) {}
-
-        return null;
-      }
-
-      async function initMultiDeviceCloudSync(pushAfterConnect = false) {
-        if (cloudSyncActive && cloudDbRef && cloudDocMod) {
-          updateSyncStatusUi("Sincronizado en tiempo real · Todos los dispositivos", "live");
-          return;
-        }
-
-        updateSyncStatusUi("Conectando con otros dispositivos...", "syncing");
-        try {
-          const firebaseConfig = resolveFirebaseRuntimeConfig();
-          if (!firebaseConfig || !firebaseConfig.projectId) {
-            updateSyncStatusUi("Sincronización local entre pestañas activa · Sin nube configurada", "local");
-            return;
-          }
-
-          const [{ initializeApp, getApps }, { getAuth, signInAnonymously, signInWithCustomToken }, firestoreMod] = await Promise.all([
-            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
-            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
-            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
-          ]);
-
-          const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
-          const auth = getAuth(app);
-
-          if (!auth.currentUser) {
-            if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-              await signInWithCustomToken(auth, __initial_auth_token);
-            } else {
-              await signInAnonymously(auth);
-            }
-          }
-
-          const db = firestoreMod.getFirestore(app);
-          cloudDbRef = db;
-          cloudDocMod = firestoreMod;
-          cloudSyncActive = true;
-
-          const targetDoc = firestoreMod.doc(db, CLOUD_DOC_PATH[0], CLOUD_DOC_PATH[1]);
-          const snap = await firestoreMod.getDoc(targetDoc);
-
-          let localTs = 0;
-          try {
-            const rawLocal = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-            localTs = Number(rawLocal && rawLocal.updatedAt) || 0;
-          } catch (_) {}
-          const effectiveLocalTs = Math.max(localTs, lastCloudUpdatedAt);
-
-          if (snap.exists()) {
-            const remoteData = snap.data();
-            const remoteTs = Number(remoteData && remoteData.updatedAt) || 0;
-
-            if (pushAfterConnect || effectiveLocalTs > remoteTs) {
-              const outPayload = buildCloudPayload(effectiveLocalTs || Date.now());
-              await firestoreMod.setDoc(targetDoc, outPayload, { merge: true });
-              lastCloudUpdatedAt = Math.max(lastCloudUpdatedAt, outPayload.updatedAt);
-            } else if (remoteTs > 0) {
-              applyRemoteCloudSnapshot(remoteData);
-            }
-          } else {
-            const seedPayload = buildCloudPayload(effectiveLocalTs || Date.now());
-            await firestoreMod.setDoc(targetDoc, seedPayload, { merge: true });
-            lastCloudUpdatedAt = seedPayload.updatedAt;
-          }
-
-          if (typeof cloudUnsubscribeFn === "function") {
-            cloudUnsubscribeFn();
-          }
-
-          cloudUnsubscribeFn = firestoreMod.onSnapshot(
-            targetDoc,
-            { includeMetadataChanges: true },
-            (docSnap) => {
-              if (!docSnap.exists()) return;
-              const remoteData = docSnap.data();
-              const hasPendingLocalWrites = Boolean(docSnap.metadata && docSnap.metadata.hasPendingWrites);
-              if (!hasPendingLocalWrites) {
-                applyRemoteCloudSnapshot(remoteData);
-              }
-            },
-            (err) => {
-              console.warn("Error en escucha en tiempo real:", err);
-              cloudSyncActive = false;
-              updateSyncStatusUi("Guardado local activo · Reconectando", "local");
-            }
-          );
-
-          updateSyncStatusUi("Sincronizado en tiempo real · Todos los dispositivos", "live");
-        } catch (err) {
-          console.warn("No se pudo iniciar la sincronización entre dispositivos:", err);
-          cloudSyncActive = false;
-          updateSyncStatusUi("Sincronización local entre pestañas · Sin conexión en nube", "local");
-        }
-      }
-
       function escapeHtml(str) {
         return String(str || "")
           .replace(/&/g, "&amp;")
@@ -1843,23 +1598,24 @@
         }
       }
 
-      function renderCriterionCellButton(studentId, dayIndex, field, shortLabel, val) {
-        let btnClass = "w-full px-1.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer flex items-center justify-between gap-1 ";
-        let badge = "0";
-        if (val === 1) {
+      // Muestra únicamente la puntuación numérica (+10/-10/0, +15/-15/0, +5/-5/0) en cada celda
+      function renderCriterionCellButton(studentId, dayIndex, field, unitPoints, val) {
+        const numericPts = (Number(val) || 0) * unitPoints;
+        let btnClass = "w-full px-1.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer flex items-center justify-center ";
+        let labelText = "0";
+        if (numericPts > 0) {
           btnClass += "bg-emerald-100 text-emerald-900 border-emerald-300";
-          badge = "+";
-        } else if (val === -1) {
+          labelText = `+${numericPts}`;
+        } else if (numericPts < 0) {
           btnClass += "bg-rose-100 text-rose-900 border-rose-300";
-          badge = "-";
+          labelText = `${numericPts}`;
         } else {
           btnClass += "bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100";
-          badge = "0";
+          labelText = "0";
         }
         return `
           <button type="button" onclick="cycleCriterion('${escapeHtml(studentId)}', ${dayIndex}, '${field}')" class="${btnClass}">
-            <span>${shortLabel}</span>
-            <span>${badge}</span>
+            <span>${labelText}</span>
           </button>
         `;
       }
@@ -1883,10 +1639,10 @@
                 const isWed = dIdx === 2;
                 return `
                   <td colspan="3" class="px-1.5 py-1.5 border-r border-slate-200 ${isWed ? "bg-indigo-50/40" : ""}">
-                    <div class="grid grid-cols-3 gap-1 min-w-[144px]">
-                      ${renderCriterionCellButton(st.id, dIdx, "deb", "Deb", Number(dObj.deb) || 0)}
-                      ${renderCriterionCellButton(st.id, dIdx, "est", "Est", Number(dObj.est) || 0)}
-                      ${renderCriterionCellButton(st.id, dIdx, "ord", "Ord", Number(dObj.ord) || 0)}
+                    <div class="grid grid-cols-3 gap-1 min-w-[132px]">
+                      ${renderCriterionCellButton(st.id, dIdx, "deb", 10, Number(dObj.deb) || 0)}
+                      ${renderCriterionCellButton(st.id, dIdx, "est", 15, Number(dObj.est) || 0)}
+                      ${renderCriterionCellButton(st.id, dIdx, "ord", 5, Number(dObj.ord) || 0)}
                     </div>
                   </td>
                 `;
