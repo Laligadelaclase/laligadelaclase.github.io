@@ -546,7 +546,7 @@
       let firebaseFirestoreMod = null;
       let firebaseUnsubscribe = null;
       let firebaseConnected = false;
-      let firebaseRetryTimer = null;
+      let firebasePollTimer = null;
       function buildLocalPayload(nowTs) {
         const ts = Number(nowTs) || Date.now();
         return {
@@ -1116,34 +1116,193 @@
       }
 
       async function pushStateToFirebase(payload) {
-        if (!firebaseConnected || !firebaseDbInstance || !firebaseFirestoreMod) return;
-        updateSyncStatusUi("Sincronizando con Firebase...", "syncing");
-        try {
-          const docRef = firebaseFirestoreMod.doc(
-            firebaseDbInstance,
-            FIREBASE_PUBLIC_DOC[0],
-            FIREBASE_PUBLIC_DOC[1]
-          );
-          await firebaseFirestoreMod.setDoc(docRef, payload, { merge: true });
-          updateSyncStatusUi("Sincronizado en tiempo real con Firebase · Liga 4t", "live");
-        } catch (err) {
-          console.warn("Error guardando en Firebase Firestore:", err);
-          updateSyncStatusUi("Reintentando sincronización automática con Firebase · Liga 4t", "syncing");
+        updateSyncStatusUi("Guardando y sincronizando en Firebase...", "syncing");
+        let savedOk = false;
+
+        if (firebaseConnected && firebaseDbInstance && firebaseFirestoreMod) {
+          try {
+            const docRef = firebaseFirestoreMod.doc(
+              firebaseDbInstance,
+              FIREBASE_PUBLIC_DOC[0],
+              FIREBASE_PUBLIC_DOC[1]
+            );
+            await firebaseFirestoreMod.setDoc(docRef, payload, { merge: true });
+            savedOk = true;
+          } catch (err) {
+            console.warn("Error guardando SDK en Firebase Firestore:", err);
+          }
         }
+
+        if (!savedOk) {
+          try {
+            savedOk = await restWriteFirebaseDoc(payload);
+          } catch (err) {
+            console.warn("Error guardando REST en Firebase Firestore:", err);
+          }
+        }
+
+        if (savedOk) {
+          updateSyncStatusUi("Sincronizado en tiempo real con Firebase · Liga 4t", "live");
+        } else {
+          updateSyncStatusUi("Guardado local · Reintentando Firebase", "syncing");
+        }
+      }
+
+      function getFirebaseRestBaseUrl() {
+        const cfg = resolveFirebaseRuntimeConfig();
+        const projectId = (cfg && cfg.projectId) || "la-classe-de-4t";
+        return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${FIREBASE_PUBLIC_DOC[0]}/${FIREBASE_PUBLIC_DOC[1]}`;
+      }
+
+      function encodeFirestoreValue(val) {
+        if (val === null || val === undefined) {
+          return { nullValue: null };
+        }
+        if (typeof val === "boolean") {
+          return { booleanValue: val };
+        }
+        if (typeof val === "number") {
+          if (!Number.isFinite(val)) return { integerValue: "0" };
+          if (Number.isInteger(val)) return { integerValue: String(val) };
+          return { doubleValue: val };
+        }
+        if (typeof val === "string") {
+          return { stringValue: val };
+        }
+        if (Array.isArray(val)) {
+          return {
+            arrayValue: {
+              values: val.map((item) => encodeFirestoreValue(item))
+            }
+          };
+        }
+        if (typeof val === "object") {
+          const fields = {};
+          Object.keys(val).forEach((k) => {
+            if (val[k] !== undefined) {
+              fields[k] = encodeFirestoreValue(val[k]);
+            }
+          });
+          return { mapValue: { fields } };
+        }
+        return { stringValue: String(val) };
+      }
+
+      function decodeFirestoreValue(fv) {
+        if (!fv || typeof fv !== "object") return null;
+        if ("stringValue" in fv) return fv.stringValue;
+        if ("booleanValue" in fv) return Boolean(fv.booleanValue);
+        if ("integerValue" in fv) return Number(fv.integerValue) || 0;
+        if ("doubleValue" in fv) return Number(fv.doubleValue) || 0;
+        if ("nullValue" in fv) return null;
+        if ("arrayValue" in fv) {
+          const arr = fv.arrayValue && Array.isArray(fv.arrayValue.values) ? fv.arrayValue.values : [];
+          return arr.map((item) => decodeFirestoreValue(item));
+        }
+        if ("mapValue" in fv) {
+          const out = {};
+          const mapFields = fv.mapValue && fv.mapValue.fields ? fv.mapValue.fields : {};
+          Object.keys(mapFields).forEach((k) => {
+            out[k] = decodeFirestoreValue(mapFields[k]);
+          });
+          return out;
+        }
+        return null;
+      }
+
+      function decodeFirestoreDoc(docJson) {
+        if (!docJson || !docJson.fields || typeof docJson.fields !== "object") return null;
+        const decoded = {};
+        Object.keys(docJson.fields).forEach((k) => {
+          decoded[k] = decodeFirestoreValue(docJson.fields[k]);
+        });
+        return decoded;
+      }
+
+      async function restReadFirebaseDoc() {
+        const url = getFirebaseRestBaseUrl();
+        const res = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
+        if (res.status === 404) return null;
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const json = await res.json();
+        return decodeFirestoreDoc(json);
+      }
+
+      async function restWriteFirebaseDoc(payload) {
+        const url = getFirebaseRestBaseUrl();
+        const fields = {};
+        Object.keys(payload || {}).forEach((k) => {
+          if (payload[k] !== undefined) {
+            fields[k] = encodeFirestoreValue(payload[k]);
+          }
+        });
+        const res = await fetch(url, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fields })
+        });
+        return res.ok;
+      }
+
+      function startFirebaseAutoPolling() {
+        if (firebasePollTimer) {
+          clearInterval(firebasePollTimer);
+        }
+        firebasePollTimer = setInterval(async () => {
+          if (document.visibilityState === "hidden") return;
+          try {
+            if (firebaseConnected && firebaseDbInstance && firebaseFirestoreMod) {
+              const docRef = firebaseFirestoreMod.doc(
+                firebaseDbInstance,
+                FIREBASE_PUBLIC_DOC[0],
+                FIREBASE_PUBLIC_DOC[1]
+              );
+              const snap = await firebaseFirestoreMod.getDoc(docRef);
+              if (snap.exists()) {
+                const remoteData = snap.data();
+                if (Number(remoteData && remoteData.updatedAt) > lastLocalUpdatedAt) {
+                  applyLocalTabSnapshot(remoteData);
+                }
+              }
+              return;
+            }
+            const remoteRest = await restReadFirebaseDoc();
+            if (remoteRest && Number(remoteRest.updatedAt) > lastLocalUpdatedAt) {
+              applyLocalTabSnapshot(remoteRest);
+            }
+          } catch (_) {}
+        }, 2500);
       }
 
       async function initFirebasePersistence() {
         updateSyncStatusUi("Sincronizando automáticamente con Firebase...", "syncing");
+        const localPayload = buildLocalPayload(lastLocalUpdatedAt || Date.now());
         try {
           const firebaseConfig = resolveFirebaseRuntimeConfig();
           if (!firebaseConfig || !firebaseConfig.projectId) {
             firebaseConnected = false;
             updateSyncStatusUi("Sincronización automática en Firebase · Liga 4t", "firebase");
+            startFirebaseAutoPolling();
+            return;
+          }
+
+          if (!firebaseConfig.apiKey) {
+            const remoteRest = await restReadFirebaseDoc();
+            if (remoteRest && Number(remoteRest.updatedAt) > lastLocalUpdatedAt) {
+              applyLocalTabSnapshot(remoteRest);
+            } else {
+              await restWriteFirebaseDoc(localPayload);
+            }
+            firebaseConnected = false;
+            updateSyncStatusUi("Sincronizado en tiempo real con Firebase · Liga 4t", "live");
+            startFirebaseAutoPolling();
             return;
           }
 
           const effectiveConfig = {
-            apiKey: firebaseConfig.apiKey || "AIzaSyFallbackKeyForLiga4t",
+            apiKey: firebaseConfig.apiKey,
             projectId: firebaseConfig.projectId,
             authDomain: firebaseConfig.authDomain || `${firebaseConfig.projectId}.firebaseapp.com`,
             storageBucket: firebaseConfig.storageBucket || `${firebaseConfig.projectId}.appspot.com`,
@@ -1174,7 +1333,6 @@
 
           const docRef = firestoreMod.doc(db, FIREBASE_PUBLIC_DOC[0], FIREBASE_PUBLIC_DOC[1]);
           const snap = await firestoreMod.getDoc(docRef);
-          const localPayload = buildLocalPayload(lastLocalUpdatedAt || Date.now());
 
           if (snap.exists()) {
             const remoteData = snap.data();
@@ -1208,10 +1366,20 @@
             }
           );
 
+          startFirebaseAutoPolling();
           updateSyncStatusUi("Sincronizado en tiempo real con Firebase · Liga 4t", "live");
         } catch (err) {
-          console.warn("No se pudo conectar con Firebase en este entorno:", err);
+          console.warn("No se pudo conectar con SDK de Firebase, usando respaldo REST:", err);
           firebaseConnected = false;
+          try {
+            const remoteRest = await restReadFirebaseDoc();
+            if (remoteRest && Number(remoteRest.updatedAt) > lastLocalUpdatedAt) {
+              applyLocalTabSnapshot(remoteRest);
+            } else {
+              await restWriteFirebaseDoc(localPayload);
+            }
+          } catch (_) {}
+          startFirebaseAutoPolling();
           updateSyncStatusUi("Sincronización automática en Firebase · Liga 4t", "firebase");
         }
       }
