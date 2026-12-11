@@ -514,7 +514,7 @@ body {
         <input type="email" id="school-email-input" placeholder="usuario.oficial@pm.csfa.es" autocomplete="email"
           class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs sm:text-sm text-slate-800" />
         <p id="school-gate-error" class="hidden text-xs font-semibold text-rose-600 mt-1.5">
-          Introduce un correo oficial válido de @pm.csfa.es autorizado para acceder.
+          Introduce un correo válido con formato @pm.csfa.es.
         </p>
       </div>
 
@@ -2109,11 +2109,10 @@ function extractSchoolEmailValue() {
 function isOfficialSchoolEmail(email) {
   const clean = String(email || "").trim().toLowerCase().replace(/\s+/g, "");
   if (!clean) return false;
-  const emailRegex = /^[a-z0-9._-]+@pm\.csfa\.es$/;
+  const emailRegex = /^[a-z0-9._+-]+@pm\.csfa\.es$/i;
   if (!emailRegex.test(clean)) return false;
   const localPart = clean.split("@")[0] || "";
-  if (localPart.length < 2) return false;
-  return OFFICIAL_SCHOOL_EMAILS.includes(clean);
+  return localPart.length >= 1;
 }
 
 function clearSchoolEmailError() {
