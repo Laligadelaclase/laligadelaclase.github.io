@@ -152,13 +152,6 @@ body {
           <i class="fa-solid fa-user-plus"></i>
           <span>Añadir alumnos</span>
         </button>
-
-        <button type="button" onclick="reopenSchoolGatePrompt()" id="btn-school-email"
-          title="Cambiar o revisar el correo oficial @pm.csfa.es"
-          class="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-envelope text-emerald-600"></i>
-          <span id="school-email-pill-text" class="max-w-[140px] truncate">@pm.csfa.es</span>
-        </button>
       </div>
     </div>
 
@@ -1180,20 +1173,11 @@ function closeSchoolGateModal() {
 }
 
 function reopenSchoolGatePrompt() {
-  if (window.reopenSchoolGatePrompt) {
-    window.reopenSchoolGatePrompt();
-  } else {
-    openSchoolGateModal();
-  }
+  openSchoolGateModal();
 }
 
 function initSchoolGate() {
   updateSchoolEmailBadge("");
-  if (window.initSchoolGate) {
-    window.initSchoolGate();
-  } else {
-    openSchoolGateModal();
-  }
 }
 
 function formatMonthTitle(monthKey) {
@@ -2262,7 +2246,6 @@ window.addEventListener("DOMContentLoaded", () => {
   } catch (e) {}
   switchTab(activeDeviceTab);
   renderAll();
-  initSchoolGate();
   isRemoteBootstrapping = false;
 });
 </script>
