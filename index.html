@@ -2198,6 +2198,83 @@ function renderAll() {
   if (activeDeviceTab === "general") renderGeneralView();
 }
 
+function generateBrandIconDataUrl(size = 192, customLogoUrl = "") {
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return "";
+
+    const radius = Math.round(size * 0.22);
+    ctx.beginPath();
+    ctx.roundRect(0, 0, size, size, radius);
+    ctx.clip();
+
+    const grad = ctx.createLinearGradient(0, 0, size, size);
+    grad.addColorStop(0, "#4f46e5");
+    grad.addColorStop(1, "#2563eb");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.beginPath();
+    ctx.arc(size * 0.82, size * 0.2, size * 0.28, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `700 ${Math.round(size * 0.44)}px Fredoka, Inter, sans-serif`;
+    ctx.fillText("4t", size / 2, size * 0.53);
+
+    return canvas.toDataURL("image/png");
+  } catch (e) {
+    return customLogoUrl || "";
+  }
+}
+
+function syncAppIcons(customLogoUrl = "") {
+  const icon192 = generateBrandIconDataUrl(192, customLogoUrl);
+  const icon180 = generateBrandIconDataUrl(180, customLogoUrl);
+  const icon64 = generateBrandIconDataUrl(64, customLogoUrl);
+
+  const favEl = document.getElementById("mobile-favicon-icon");
+  const appleEl = document.getElementById("apple-touch-icon");
+  const manifestEl = document.getElementById("mobile-app-manifest");
+
+  if (favEl && icon64) {
+    favEl.type = "image/png";
+    favEl.href = icon64;
+  }
+  if (appleEl && icon180) {
+    appleEl.href = icon180;
+  }
+  if (manifestEl && icon192) {
+    try {
+      const manifestData = {
+        name: "Liga 4t",
+        short_name: "Liga 4t",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#f8fafc",
+        theme_color: "#4f46e5",
+        icons: [
+          { src: icon192, sizes: "192x192", type: "image/png" },
+          { src: icon180, sizes: "180x180", type: "image/png" }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
+      if (manifestEl.dataset.blobUrl) {
+        URL.revokeObjectURL(manifestEl.dataset.blobUrl);
+      }
+      const url = URL.createObjectURL(blob);
+      manifestEl.dataset.blobUrl = url;
+      manifestEl.href = url;
+    } catch (e) {}
+  }
+}
+
 if (syncChannel) {
   syncChannel.onmessage = (ev) => {
     const msg = ev && ev.data;
@@ -2236,8 +2313,10 @@ document.addEventListener("click", (e) => {
 });
 
 window.addEventListener("DOMContentLoaded", () => {
+  closeSchoolGateModal();
   loadState();
   loadSavedLogo();
+  syncAppIcons();
   try {
     const savedTab = localStorage.getItem(DEVICE_TAB_STORAGE_KEY);
     if (savedTab && ["daily", "monthly", "general"].includes(savedTab)) {
