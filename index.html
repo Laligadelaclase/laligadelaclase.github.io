@@ -357,23 +357,16 @@ body {
         <span>Volver al Registro Semanal (L–V)</span>
       </button>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="relative flex items-center gap-1 bg-amber-50 border border-amber-300 rounded-lg p-0.5">
-          <button type="button" onclick="shiftMonthlyMonth(-1)" title="Mes anterior"
-            class="px-2 py-1 rounded-md hover:bg-amber-200/70 text-amber-950 text-xs font-bold transition cursor-pointer">
-            <i class="fa-solid fa-chevron-left"></i>
-          </button>
-          <button type="button" id="monthly-month-dropdown-btn" onclick="toggleMonthlyMonthMenu()" title="Desplegar meses para elegir"
-            class="px-2.5 py-1 rounded-md hover:bg-amber-200/60 text-amber-950 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
-            <i class="fa-regular fa-calendar text-amber-700"></i>
-            <span id="monthly-month-current-label">Diciembre 2026</span>
-            <i class="fa-solid fa-chevron-down text-[10px] text-amber-800"></i>
-          </button>
-          <button type="button" onclick="shiftMonthlyMonth(1)" title="Mes siguiente"
-            class="px-2 py-1 rounded-md hover:bg-amber-200/70 text-amber-950 text-xs font-bold transition cursor-pointer">
-            <i class="fa-solid fa-chevron-right"></i>
-          </button>
-
+      <div class="relative flex items-center gap-1 bg-amber-50 border border-amber-300 rounded-lg p-0.5">
+        <button type="button" onclick="shiftMonthlyMonth(-1)" title="Mes anterior"
+          class="px-2 py-1 rounded-md hover:bg-amber-200/70 text-amber-950 text-xs font-bold transition cursor-pointer">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <button type="button" id="monthly-month-dropdown-btn" onclick="toggleMonthlyMonthMenu()" title="Desplegar meses para elegir"
+          class="px-2.5 py-1 rounded-md hover:bg-amber-200/60 text-amber-950 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+          <i class="fa-regular fa-calendar text-amber-700"></i>
+          <span id="monthly-month-current-label">Diciembre 2026</span>
+          <i class="fa-solid fa-chevron-down text-[10px] text-amber-800"></i>
           <div id="monthly-month-menu"
             class="hidden absolute right-0 top-full mt-1.5 w-60 max-h-72 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl p-1.5 z-40 space-y-1">
           </div>
@@ -382,11 +375,6 @@ body {
           class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
           <i class="fa-solid fa-file-csv"></i>
           <span>Exportar CSV</span>
-        </button>
-        <button type="button" onclick="confirmCloseMonth()"
-          class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-arrows-rotate"></i>
-          <span>Nuevo mes / Cerrar mes</span>
         </button>
       </div>
     </div>
@@ -421,6 +409,18 @@ body {
           </thead>
           <tbody id="monthly-ranking-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
         </table>
+      </div>
+      <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2">
+        <button type="button" onclick="exportCSV()"
+          class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
+          <i class="fa-solid fa-file-csv"></i>
+          <span>Exportar CSV</span>
+        </button>
+        <button type="button" onclick="confirmCloseMonth()"
+          class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
+          <i class="fa-solid fa-arrows-rotate"></i>
+          <span>Nuevo mes / Cerrar mes</span>
+        </button>
       </div>
     </div>
   </section>
@@ -1341,6 +1341,15 @@ function shiftMonthlyMonth(deltaMonths) {
   renderMonthlyRanking();
 }
 
+function jumpMonthlyToCurrentMonth() {
+  const currentMonth = /^\d{4}-\d{2}$/.test(String(currentWeekMonthKey || ""))
+    ? String(currentWeekMonthKey)
+    : "2026-12";
+  activeMonthKey = currentMonth;
+  closeMonthlyMonthMenu();
+  renderMonthlyRanking();
+}
+
 function closeMonthlyMonthMenu() {
   const menuEl = document.getElementById("monthly-month-menu");
   if (menuEl) {
@@ -1364,12 +1373,24 @@ function syncMonthlyMonthSelector() {
   const labelEl = document.getElementById("monthly-month-current-label");
   const menuEl = document.getElementById("monthly-month-menu");
   const headingEl = document.getElementById("monthly-heading-title");
+  const currentBtnEl = document.getElementById("btn-monthly-current-month");
   const selectedMonth = getActiveMonthContextKey();
+  const currentCourseMonth = /^\d{4}-\d{2}$/.test(String(currentWeekMonthKey || ""))
+    ? String(currentWeekMonthKey)
+    : "2026-12";
   const months = getAvailableMonthKeys();
   const humanSelected = formatMonthHumanLabel(selectedMonth);
 
   if (labelEl) {
     labelEl.textContent = humanSelected;
+  }
+
+  if (currentBtnEl) {
+    const isAlreadyCurrent = selectedMonth === currentCourseMonth;
+    currentBtnEl.disabled = isAlreadyCurrent;
+    currentBtnEl.className = isAlreadyCurrent
+      ? "px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50/60 text-amber-800/60 text-xs font-bold transition flex items-center gap-1 cursor-default"
+      : "px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold transition flex items-center gap-1 cursor-pointer";
   }
 
   if (menuEl) {
