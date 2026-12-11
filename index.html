@@ -388,6 +388,121 @@ body {
       </button>
     </div>
 
+    <!-- Podio y tabla de Clasificación del Mes -->
+    <div class="bg-gradient-to-br from-amber-900 via-amber-800 to-orange-900 text-white rounded-2xl p-4 sm:p-5 shadow-md border border-amber-700/60">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 id="monthly-heading-title" class="font-display text-lg sm:text-xl font-bold tracking-tight">
+            Campeones · Diciembre 2026 (4t)
+          </h2>
+          <p class="text-xs text-amber-100/85">Suma de puntos de las semanas del mes seleccionado (Deb. / Est. / Ord. + Extra)</p>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-display font-bold">
+          Meta mensual: 130p
+        </span>
+      </div>
+      <div id="monthly-podium" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end"></div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-slate-800 text-white font-display text-xs">
+              <th class="py-2.5 px-3 text-center w-16">Pos.</th>
+              <th class="py-2.5 px-3">Alumno/a</th>
+              <th class="py-2.5 px-3 text-center">Deb / Est / Ord</th>
+              <th class="py-2.5 px-3">Nivel</th>
+              <th class="py-2.5 px-3 w-40">Progreso (130p)</th>
+              <th class="py-2.5 px-4 text-right">Total Mes</th>
+            </tr>
+          </thead>
+          <tbody id="monthly-ranking-tbody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISTA 3: CLASIFICACIÓN GENERAL -->
+  <section id="view-general" class="hidden space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
+      <button type="button" onclick="switchTab('daily')"
+        class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+        <i class="fa-solid fa-arrow-left text-indigo-600"></i>
+        <span>Volver al Registro Semanal (L–V)</span>
+      </button>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" onclick="exportCSV()"
+          class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
+          <i class="fa-solid fa-file-csv"></i>
+          <span>Exportar CSV</span>
+        </button>
+        <button type="button" onclick="confirmResetAll()"
+          class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span>Reiniciar Todo</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Podio y tabla de Clasificación General -->
+    <div class="bg-gradient-to-br from-purple-950 via-indigo-950 to-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-md border border-purple-800/60">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="font-display text-lg sm:text-xl font-bold tracking-tight">
+            Clasificación General · Liga 4t
+          </h2>
+          <p class="text-xs text-purple-200/85">Acumulado total sumando meses anteriores y todas las semanas registradas</p>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-display font-bold">
+          Ranking Histórico 4t
+        </span>
+      </div>
+      <div id="general-podium" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end"></div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-slate-800 text-white font-display text-xs">
+              <th class="py-2.5 px-3 text-center w-16">Pos.</th>
+              <th class="py-2.5 px-3">Alumno/a</th>
+              <th class="py-2.5 px-3">Nivel</th>
+              <th class="py-2.5 px-3 text-center">Meses Ant.</th>
+              <th class="py-2.5 px-3 text-center">Mes Actual</th>
+              <th class="py-2.5 px-4 text-right">Total General</th>
+            </tr>
+          </thead>
+          <tbody id="general-ranking-tbody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Contenedor de avisos flotantes -->
+<div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+<!-- Modal Calendario -->
+<div id="calendar-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 animate-pop">
+    <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm">
+          <i class="fa-solid fa-calendar-days"></i>
+        </div>
+        <div>
+          <h3 class="font-display text-base font-bold text-slate-900">Calendario semanal (L–V)</h3>
+          <p class="text-[11px] text-slate-500">Elige una semana para ver o editar sus puntos</p>
+        </div>
+      </div>
+      <button type="button" onclick="closeCalendarModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
     <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2 mb-3">
       <button type="button" onclick="shiftCalendarMonth(-1)"
         class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
