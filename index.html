@@ -370,150 +370,21 @@ body {
           <div id="monthly-month-menu"
             class="hidden absolute right-0 top-full mt-1.5 w-60 max-h-72 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl p-1.5 z-40 space-y-1">
           </div>
-        </div>
-        <button type="button" onclick="exportCSV()"
-          class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-file-csv"></i>
-          <span>Exportar CSV</span>
+        </button>
+        <button type="button" onclick="shiftMonthlyMonth(1)" title="Mes siguiente"
+          class="px-2 py-1 rounded-md hover:bg-amber-200/70 text-amber-950 text-xs font-bold transition cursor-pointer">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+        <button type="button" id="btn-monthly-current-month" onclick="jumpMonthlyToCurrentMonth()" title="Ir al mes actual"
+          class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1 cursor-pointer">
+          <i class="fa-solid fa-location-crosshairs text-[11px]"></i>
+          <span>Actual</span>
         </button>
       </div>
-    </div>
-
-    <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-900 rounded-2xl p-5 text-white shadow-md">
-      <div class="text-center mb-4">
-        <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[11px] font-bold uppercase tracking-wider mb-1">
-          Podio Mensual · 4t
-        </span>
-        <h2 id="monthly-heading-title" class="font-display text-xl sm:text-2xl font-bold">Campeones del Mes · 4t</h2>
-        <p class="text-xs text-indigo-100 mt-0.5">Objetivo mínimo: 130p · Deberes (±10) · Estudio (±15) · Orden y limpieza (±5)</p>
-      </div>
-      <div id="monthly-podium" class="grid grid-cols-1 md:grid-cols-3 gap-3 md:items-end max-w-4xl mx-auto"></div>
-    </div>
-
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-        <h3 class="font-display text-base font-bold text-slate-800">Clasificación Mensual Completa · 4t</h3>
-        <span class="text-xs font-semibold text-slate-500">Objetivo mínimo: 130p</span>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-slate-100/70 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
-              <th class="py-2.5 px-3 font-bold w-16 text-center">Puesto</th>
-              <th class="py-2.5 px-3 font-bold">Alumno / a</th>
-              <th class="py-2.5 px-3 font-bold text-center">Desglose (Deb / Est / Ord)</th>
-              <th class="py-2.5 px-3 font-bold">Nivel Mes</th>
-              <th class="py-2.5 px-3 font-bold min-w-[170px]">Progreso (Obj. 130p)</th>
-              <th class="py-2.5 px-4 font-bold text-right">Total Mes</th>
-            </tr>
-          </thead>
-          <tbody id="monthly-ranking-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
-        </table>
-      </div>
-      <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2">
-        <button type="button" onclick="exportCSV()"
-          class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-file-csv"></i>
-          <span>Exportar CSV</span>
-        </button>
-        <button type="button" onclick="confirmCloseMonth()"
-          class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-arrows-rotate"></i>
-          <span>Nuevo mes / Cerrar mes</span>
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- VISTA 3: CLASIFICACIÓN GENERAL ACUMULADA -->
-  <section id="view-general" class="hidden space-y-4">
-    <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
-      <button type="button" onclick="switchTab('daily')"
-        class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
-        <i class="fa-solid fa-arrow-left text-indigo-600"></i>
-        <span>Volver al Registro Semanal (L–V)</span>
-      </button>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="exportCSV()"
-          class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-file-csv"></i>
-          <span>Exportar Histórico CSV</span>
-        </button>
-        <button type="button" onclick="confirmResetAll()"
-          class="px-3.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-rotate-left"></i>
-          <span>Reiniciar Todo</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="bg-gradient-to-br from-purple-950 via-indigo-950 to-slate-900 rounded-2xl p-5 text-white shadow-md">
-      <div class="text-center mb-4">
-        <span class="inline-block px-2.5 py-0.5 rounded-full bg-purple-400/20 text-purple-200 border border-purple-400/30 text-[11px] font-bold uppercase tracking-wider mb-1">
-          Liga Acumulada · 4t
-        </span>
-        <h2 class="font-display text-xl sm:text-2xl font-bold">Clasificación General Acumulada · 4t</h2>
-        <p class="text-xs text-indigo-200 mt-0.5">Suma los meses anteriores + el mes actual</p>
-      </div>
-      <div id="general-podium" class="grid grid-cols-1 md:grid-cols-3 gap-3 md:items-end max-w-4xl mx-auto"></div>
-    </div>
-
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-        <h3 class="font-display text-base font-bold text-slate-800">Ranking General del Curso · 4t</h3>
-        <span class="text-xs font-semibold text-slate-500">🥉 Bronce · 🥈 Plata · 🥇 Oro · 💎 Leyenda</span>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-slate-100/70 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
-              <th class="py-2.5 px-3 font-bold w-16 text-center">Puesto</th>
-              <th class="py-2.5 px-3 font-bold">Alumno / a</th>
-              <th class="py-2.5 px-3 font-bold">Liga</th>
-              <th class="py-2.5 px-3 font-bold text-center">Meses Anteriores</th>
-              <th class="py-2.5 px-3 font-bold text-center">Mes Actual</th>
-              <th class="py-2.5 px-4 font-bold text-right">Total General</th>
-            </tr>
-          </thead>
-          <tbody id="general-ranking-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-</main>
-
-<!-- Pie con estado en tiempo real -->
-<footer class="max-w-7xl mx-auto px-4 py-3 text-center text-[11px] text-slate-500 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2">
-  <span>Leyenda: Objetivo mínimo 130p</span>
-  <span class="hidden sm:inline">·</span>
-  <span>la-classe-de-4t.web.app</span>
-  <span class="hidden sm:inline">·</span>
-  <span id="sync-status-badge" class="inline-flex items-center gap-1 text-amber-700 font-semibold select-none">
-    <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-    <span id="sync-status-label">Conectando con Firestore...</span>
-  </span>
-</footer>
-
-<!-- Avisos no bloqueantes -->
-<div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
-
-<!-- Modal Calendario -->
-<div id="calendar-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
-  <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-slate-200 animate-pop">
-    <div class="flex items-center justify-between mb-3">
-      <div class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm">
-          <i class="fa-solid fa-calendar-days"></i>
-        </div>
-        <div>
-          <h3 class="font-display text-base font-bold text-slate-900">Calendario semanal (L–V)</h3>
-          <p class="text-[11px] text-slate-500">Elige el mes y la semana con sus días reales del calendario</p>
-        </div>
-      </div>
-      <button type="button" onclick="closeCalendarModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-        <i class="fa-solid fa-xmark"></i>
+      <button type="button" onclick="exportCSV()"
+        class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
+        <i class="fa-solid fa-file-csv"></i>
+        <span>Exportar CSV</span>
       </button>
     </div>
 
@@ -1389,8 +1260,8 @@ function syncMonthlyMonthSelector() {
     const isAlreadyCurrent = selectedMonth === currentCourseMonth;
     currentBtnEl.disabled = isAlreadyCurrent;
     currentBtnEl.className = isAlreadyCurrent
-      ? "px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50/60 text-amber-800/60 text-xs font-bold transition flex items-center gap-1 cursor-default"
-      : "px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold transition flex items-center gap-1 cursor-pointer";
+      ? "px-2.5 py-1 rounded-md bg-emerald-600/50 text-white/80 text-xs font-bold transition flex items-center gap-1 cursor-default"
+      : "px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1 cursor-pointer";
   }
 
   if (menuEl) {
@@ -1952,7 +1823,7 @@ async function flushCloudWriteNow(force = false) {
       });
 
       setSyncBadge("warning", "Subiendo a Firebase...");
-      await setDoc(cloudDocRef, docPayload);
+      await setDoc(cloudDocRef, docPayload, { merge: true });
 
       lastRemoteSerialize = payloadSerialized;
       lastCloudWrittenSnapshot = payloadSerialized;
