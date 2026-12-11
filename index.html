@@ -358,6 +358,26 @@ body {
       </button>
 
       <div class="flex flex-wrap items-center gap-2">
+        <div class="relative flex items-center gap-1 bg-amber-50 border border-amber-300 rounded-lg p-0.5">
+          <button type="button" onclick="shiftMonthlyMonth(-1)" title="Mes anterior"
+            class="px-2 py-1 rounded-md hover:bg-amber-200/70 text-amber-950 text-xs font-bold transition cursor-pointer">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <button type="button" id="monthly-month-dropdown-btn" onclick="toggleMonthlyMonthMenu()" title="Desplegar meses para elegir"
+            class="px-2.5 py-1 rounded-md hover:bg-amber-200/60 text-amber-950 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+            <i class="fa-regular fa-calendar text-amber-700"></i>
+            <span id="monthly-month-current-label">Diciembre 2026</span>
+            <i class="fa-solid fa-chevron-down text-[10px] text-amber-800"></i>
+          </button>
+          <button type="button" onclick="shiftMonthlyMonth(1)" title="Mes siguiente"
+            class="px-2 py-1 rounded-md hover:bg-amber-200/70 text-amber-950 text-xs font-bold transition cursor-pointer">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+
+          <div id="monthly-month-menu"
+            class="hidden absolute right-0 top-full mt-1.5 w-60 max-h-72 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl p-1.5 z-40 space-y-1">
+          </div>
+        </div>
         <button type="button" onclick="exportCSV()"
           class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
           <i class="fa-solid fa-file-csv"></i>
@@ -376,10 +396,10 @@ body {
         <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[11px] font-bold uppercase tracking-wider mb-1">
           Podio Mensual · 4t
         </span>
-        <h2 class="font-display text-xl sm:text-2xl font-bold">Campeones del Mes · 4t</h2>
+        <h2 id="monthly-heading-title" class="font-display text-xl sm:text-2xl font-bold">Campeones del Mes · 4t</h2>
         <p class="text-xs text-indigo-100 mt-0.5">Objetivo mínimo: 130p · Deberes (±10) · Estudio (±15) · Orden y limpieza (±5)</p>
       </div>
-      <div id="monthly-podium" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end max-w-4xl mx-auto"></div>
+      <div id="monthly-podium" class="grid grid-cols-1 md:grid-cols-3 gap-3 md:items-end max-w-4xl mx-auto"></div>
     </div>
 
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -436,7 +456,7 @@ body {
         <h2 class="font-display text-xl sm:text-2xl font-bold">Clasificación General Acumulada · 4t</h2>
         <p class="text-xs text-indigo-200 mt-0.5">Suma los meses anteriores + el mes actual</p>
       </div>
-      <div id="general-podium" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end max-w-4xl mx-auto"></div>
+      <div id="general-podium" class="grid grid-cols-1 md:grid-cols-3 gap-3 md:items-end max-w-4xl mx-auto"></div>
     </div>
 
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -957,6 +977,9 @@ function markInitialRemoteSyncComplete() {
   }
 }
 
+window.resetInitialRemoteSyncWaiter = resetInitialRemoteSyncWaiter;
+window.markInitialRemoteSyncComplete = markInitialRemoteSyncComplete;
+
 function normalizeStudentsList(rawStudents) {
   if (!Array.isArray(rawStudents)) return [];
   return rawStudents.map((st, idx) => {
@@ -1258,6 +1281,143 @@ function getActiveMonthContextKey() {
   return "2026-12";
 }
 
+function formatMonthHumanLabel(monthKey) {
+  const match = String(monthKey || "").match(/^(\d{4})-(\d{2})$/);
+  if (!match) return String(monthKey || "Mes actual");
+  const y = Number(match[1]);
+  const mIdx = Math.max(0, Math.min(11, Number(match[2]) - 1));
+  const dt = new Date(y, mIdx, 1);
+  const name = dt.toLocaleDateString("es-ES", { month: "long", year: "numeric" });
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+function getAvailableMonthKeys() {
+  const monthSet = new Set();
+  const currentCtx = /^\d{4}-\d{2}$/.test(String(currentWeekMonthKey || ""))
+    ? String(currentWeekMonthKey)
+    : "2026-12";
+  monthSet.add(currentCtx);
+
+  const [baseYStr, baseMStr] = currentCtx.split("-");
+  const baseYear = Number(baseYStr) || 2026;
+  const baseMonthIdx = Math.max(0, Math.min(11, (Number(baseMStr) || 12) - 1));
+
+  // Incluye 8 meses anteriores y 4 meses posteriores para poder navegar libremente por el curso
+  for (let offset = -8; offset <= 4; offset++) {
+    const dt = new Date(baseYear, baseMonthIdx + offset, 1);
+    monthSet.add(formatMonthKey(dt.getFullYear(), dt.getMonth()));
+  }
+
+  const dedupedWeeks = deduplicateWeeksMap(weeksDataStore, currentCtx);
+  Object.keys(dedupedWeeks).forEach((slotKey) => {
+    const entry = dedupedWeeks[slotKey];
+    const mKey = entry && /^\d{4}-\d{2}$/.test(String(entry.monthKey || ""))
+      ? String(entry.monthKey)
+      : inferMonthKeyFromWeekKey(slotKey, currentCtx);
+    if (/^\d{4}-\d{2}$/.test(mKey)) {
+      monthSet.add(mKey);
+    }
+  });
+
+  if (/^\d{4}-\d{2}$/.test(String(activeMonthKey || ""))) {
+    monthSet.add(String(activeMonthKey));
+  }
+
+  return Array.from(monthSet).sort((a, b) => b.localeCompare(a));
+}
+
+function offsetMonthKey(monthKey, deltaMonths) {
+  const match = String(monthKey || "2026-12").match(/^(\d{4})-(\d{2})$/);
+  const y = match ? Number(match[1]) : 2026;
+  const mIdx = match ? Math.max(0, Math.min(11, Number(match[2]) - 1)) : 11;
+  const shifted = new Date(y, mIdx + Number(deltaMonths || 0), 1);
+  return formatMonthKey(shifted.getFullYear(), shifted.getMonth());
+}
+
+function shiftMonthlyMonth(deltaMonths) {
+  const current = getActiveMonthContextKey();
+  activeMonthKey = offsetMonthKey(current, deltaMonths);
+  closeMonthlyMonthMenu();
+  renderMonthlyRanking();
+}
+
+function closeMonthlyMonthMenu() {
+  const menuEl = document.getElementById("monthly-month-menu");
+  if (menuEl) {
+    menuEl.classList.add("hidden");
+  }
+}
+
+function toggleMonthlyMonthMenu() {
+  const menuEl = document.getElementById("monthly-month-menu");
+  if (!menuEl) return;
+  const willOpen = menuEl.classList.contains("hidden");
+  if (willOpen) {
+    syncMonthlyMonthSelector();
+    menuEl.classList.remove("hidden");
+  } else {
+    menuEl.classList.add("hidden");
+  }
+}
+
+function syncMonthlyMonthSelector() {
+  const labelEl = document.getElementById("monthly-month-current-label");
+  const menuEl = document.getElementById("monthly-month-menu");
+  const headingEl = document.getElementById("monthly-heading-title");
+  const selectedMonth = getActiveMonthContextKey();
+  const months = getAvailableMonthKeys();
+  const humanSelected = formatMonthHumanLabel(selectedMonth);
+
+  if (labelEl) {
+    labelEl.textContent = humanSelected;
+  }
+
+  if (menuEl) {
+    const dedupedWeeks = deduplicateWeeksMap(weeksDataStore, selectedMonth);
+    const monthsWithData = new Set();
+    Object.keys(dedupedWeeks).forEach((slotKey) => {
+      const entry = dedupedWeeks[slotKey];
+      const mKey = entry && /^\d{4}-\d{2}$/.test(String(entry.monthKey || ""))
+        ? String(entry.monthKey)
+        : inferMonthKeyFromWeekKey(slotKey, selectedMonth);
+      monthsWithData.add(mKey);
+    });
+
+    menuEl.innerHTML = months.map((mKey) => {
+      const isSelected = mKey === selectedMonth;
+      const hasData = monthsWithData.has(mKey);
+      return `
+        <button type="button" onclick="handleMonthlyMonthChange('${mKey}')"
+          class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-between transition cursor-pointer ${
+            isSelected
+              ? "bg-amber-500 text-white"
+              : "text-slate-700 hover:bg-amber-50"
+          }">
+          <span>${formatMonthHumanLabel(mKey)}</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded-md ${
+            isSelected
+              ? "bg-white/20 text-white"
+              : hasData
+              ? "bg-emerald-100 text-emerald-800"
+              : "bg-slate-100 text-slate-500"
+          }">${hasData ? "Con datos" : "Ver mes"}</span>
+        </button>
+      `;
+    }).join("");
+  }
+
+  if (headingEl) {
+    headingEl.textContent = `Campeones · ${humanSelected} (4t)`;
+  }
+}
+
+function handleMonthlyMonthChange(nextMonthKey) {
+  if (!/^\d{4}-\d{2}$/.test(String(nextMonthKey || ""))) return;
+  activeMonthKey = String(nextMonthKey);
+  closeMonthlyMonthMenu();
+  renderMonthlyRanking();
+}
+
 function getStudentWeekTotals(student) {
   let deb = 0;
   let est = 0;
@@ -1440,8 +1600,8 @@ function getBreakdownFromWeekEntry(entry) {
 
 function getMonthPointsBreakdown(studentId, monthKey = getActiveMonthContextKey()) {
   syncActiveWeekBucketFromStudents();
-  const targetMonth = /^\d{4}-\d{2}$/.test(String(lockedWeekMonthKey || monthKey || ""))
-    ? String(lockedWeekMonthKey || monthKey)
+  const targetMonth = /^\d{4}-\d{2}$/.test(String(monthKey || ""))
+    ? String(monthKey)
     : getActiveMonthContextKey();
   const dedupedWeeks = deduplicateWeeksMap(weeksDataStore, targetMonth);
   let deb = 0;
@@ -1516,20 +1676,24 @@ function loadStudentsForWeek(weekKey) {
   }
   const weekBucket = weeksDataStore[slotKey].studentsById || {};
   state.students = state.students.map((st) => {
-    const savedForWeek = weekBucket[st.id] || {};
+    const savedForWeek = weekBucket[st.id];
+    const hasSavedForWeek = Boolean(savedForWeek && typeof savedForWeek === "object");
     const safeDays = createEmptyWeekDays();
     DAYS_LV.forEach((day) => {
-      const dSrc = (savedForWeek.days && savedForWeek.days[day]) || {};
+      const dSrc = (hasSavedForWeek && savedForWeek.days && savedForWeek.days[day]) || (st.days && st.days[day]) || {};
       safeDays[day] = {
         deb: normalizeCriterionValue("deb", dSrc.deb),
         est: normalizeCriterionValue("est", dSrc.est),
         ord: normalizeCriterionValue("ord", dSrc.ord)
       };
     });
+    const resolvedExtra = hasSavedForWeek
+      ? (Number(savedForWeek.extra) || 0)
+      : (Number(st.extra) || 0);
     return {
       ...st,
       days: safeDays,
-      extra: Number(savedForWeek.extra) || 0
+      extra: resolvedExtra
     };
   });
   persistActiveWeekSelection();
@@ -1626,10 +1790,18 @@ function applyStateSnapshot(source) {
     const localEntry = weeksDataStore[slotId];
     if (localEntry && localEntry.studentsById && Object.keys(localEntry.studentsById).length > 0) {
       const remoteEntry = mergedWeeks[slotId];
-      const mergedStudentsById = {
-        ...(remoteEntry && remoteEntry.studentsById ? remoteEntry.studentsById : {}),
-        ...localEntry.studentsById
-      };
+      const remoteMap = (remoteEntry && remoteEntry.studentsById) ? remoteEntry.studentsById : {};
+      const mergedStudentsById = { ...remoteMap };
+      Object.keys(localEntry.studentsById).forEach((stuId) => {
+        const locStu = localEntry.studentsById[stuId];
+        const remStu = remoteMap[stuId];
+        const locHasPts = hasAnyNonZeroPoints([{ days: locStu && locStu.days, extra: locStu && locStu.extra }], null);
+        if (locHasPts || !remStu) {
+          mergedStudentsById[stuId] = locStu;
+        } else {
+          mergedStudentsById[stuId] = remStu;
+        }
+      });
       mergedWeeks[slotId] = {
         monthKey: localEntry.monthKey || (remoteEntry && remoteEntry.monthKey) || currentWeekMonthKey,
         studentsById: mergedStudentsById
@@ -1639,7 +1811,19 @@ function applyStateSnapshot(source) {
 
   weeksDataStore = mergedWeeks;
 
-  state.students = baseStudents;
+  state.students = baseStudents.map((st) => {
+    const currentInState = state.students.find((s) => s.id === st.id);
+    const stateHasPts = currentInState && hasAnyNonZeroPoints([currentInState], null);
+    const incomingHasPts = hasAnyNonZeroPoints([st], null);
+    if (stateHasPts && !incomingHasPts) {
+      return {
+        ...st,
+        days: currentInState.days,
+        extra: currentInState.extra
+      };
+    }
+    return st;
+  });
   loadStudentsForWeek(currentWeekKey);
   syncActiveWeekBucketFromStudents();
 
@@ -2238,25 +2422,32 @@ function renderDailyTable() {
 }
 
 function renderMonthlyRanking() {
+  syncMonthlyMonthSelector();
   const podiumEl = document.getElementById("monthly-podium");
   const tbody = document.getElementById("monthly-ranking-tbody");
   if (!tbody) return;
 
+  const targetMonth = getActiveMonthContextKey();
   const rows = state.students.map((st) => {
-    const b = getMonthPointsBreakdown(st.id, currentWeekMonthKey);
+    const b = getMonthPointsBreakdown(st.id, targetMonth);
     return { student: st, breakdown: b };
   }).sort((a, b) => b.breakdown.total - a.breakdown.total);
 
   if (podiumEl) {
-    const top3 = [rows[1], rows[0], rows[2]].filter(Boolean);
-    podiumEl.innerHTML = top3.map((item) => {
-      const isFirst = rows[0] && rows[0].student.id === item.student.id;
-      const medal = isFirst ? "🥇" : rows[1] && rows[1].student.id === item.student.id ? "🥈" : "🥉";
+    // En móvil mostramos 1º, 2º, 3º en orden con el 1º en grande; en escritorio (md:) 2º, 1º, 3º
+    const orderedSlots = [
+      { item: rows[0], rank: 1, medal: "🥇", orderCls: "order-1 md:order-2", cardCls: "bg-amber-400/25 border-amber-300/70 py-5 md:py-6 ring-2 ring-amber-300/40", nameCls: "text-base sm:text-lg", ptsCls: "text-2xl sm:text-3xl text-amber-200" },
+      { item: rows[1], rank: 2, medal: "🥈", orderCls: "order-2 md:order-1", cardCls: "bg-white/10 border-white/20 py-3.5 md:py-4", nameCls: "text-sm", ptsCls: "text-lg text-slate-100" },
+      { item: rows[2], rank: 3, medal: "🥉", orderCls: "order-3 md:order-3", cardCls: "bg-white/10 border-white/20 py-3.5 md:py-4", nameCls: "text-sm", ptsCls: "text-lg text-amber-100/90" }
+    ].filter((slot) => Boolean(slot.item));
+
+    podiumEl.innerHTML = orderedSlots.map((slot) => {
       return `
-        <div class="rounded-2xl p-3.5 text-center border ${isFirst ? "bg-amber-400/20 border-amber-300/50 md:py-5" : "bg-white/10 border-white/15"}">
-          <div class="text-2xl mb-1">${medal}</div>
-          <div class="font-display font-bold text-sm truncate">${formatStudentDisplayName(item.student.name)}</div>
-          <div class="font-display text-lg font-extrabold text-amber-200 mt-0.5">${item.breakdown.total}p</div>
+        <div class="rounded-2xl px-4 text-center border transition ${slot.orderCls} ${slot.cardCls}">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-amber-200/90 mb-0.5">${slot.rank}º Puesto</div>
+          <div class="${slot.rank === 1 ? "text-3xl sm:text-4xl" : "text-2xl"} mb-1">${slot.medal}</div>
+          <div class="font-display font-bold truncate ${slot.nameCls}">${formatStudentDisplayName(slot.item.student.name)}</div>
+          <div class="font-display font-extrabold mt-0.5 ${slot.ptsCls}">${slot.item.breakdown.total}p</div>
         </div>
       `;
     }).join("");
@@ -2296,22 +2487,27 @@ function renderGeneralRanking() {
   if (!tbody) return;
 
   const rows = state.students.map((st) => {
-    const monthB = getMonthPointsBreakdown(st.id, currentWeekMonthKey);
+    const monthB = getMonthPointsBreakdown(st.id, getActiveMonthContextKey());
     const prev = Number(st.prevMonthsPoints) || 0;
     const totalGen = getAllWeeksTotalPoints(st.id);
     return { student: st, prev, monthPts: monthB.total, totalGen };
   }).sort((a, b) => b.totalGen - a.totalGen);
 
   if (podiumEl) {
-    const top3 = [rows[1], rows[0], rows[2]].filter(Boolean);
-    podiumEl.innerHTML = top3.map((item) => {
-      const isFirst = rows[0] && rows[0].student.id === item.student.id;
-      const medal = isFirst ? "🥇" : rows[1] && rows[1].student.id === item.student.id ? "🥈" : "🥉";
+    // En móvil mostramos 1º, 2º, 3º en orden con el 1º en grande; en escritorio (md:) 2º, 1º, 3º
+    const orderedSlots = [
+      { item: rows[0], rank: 1, medal: "🥇", orderCls: "order-1 md:order-2", cardCls: "bg-purple-400/25 border-purple-300/70 py-5 md:py-6 ring-2 ring-purple-300/40", nameCls: "text-base sm:text-lg", ptsCls: "text-2xl sm:text-3xl text-purple-200" },
+      { item: rows[1], rank: 2, medal: "🥈", orderCls: "order-2 md:order-1", cardCls: "bg-white/10 border-white/20 py-3.5 md:py-4", nameCls: "text-sm", ptsCls: "text-lg text-slate-100" },
+      { item: rows[2], rank: 3, medal: "🥉", orderCls: "order-3 md:order-3", cardCls: "bg-white/10 border-white/20 py-3.5 md:py-4", nameCls: "text-sm", ptsCls: "text-lg text-purple-100/90" }
+    ].filter((slot) => Boolean(slot.item));
+
+    podiumEl.innerHTML = orderedSlots.map((slot) => {
       return `
-        <div class="rounded-2xl p-3.5 text-center border ${isFirst ? "bg-purple-400/20 border-purple-300/50 md:py-5" : "bg-white/10 border-white/15"}">
-          <div class="text-2xl mb-1">${medal}</div>
-          <div class="font-display font-bold text-sm truncate">${formatStudentDisplayName(item.student.name)}</div>
-          <div class="font-display text-lg font-extrabold text-purple-200 mt-0.5">${item.totalGen}p</div>
+        <div class="rounded-2xl px-4 text-center border transition ${slot.orderCls} ${slot.cardCls}">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-purple-200/90 mb-0.5">${slot.rank}º Puesto</div>
+          <div class="${slot.rank === 1 ? "text-3xl sm:text-4xl" : "text-2xl"} mb-1">${slot.medal}</div>
+          <div class="font-display font-bold truncate ${slot.nameCls}">${formatStudentDisplayName(slot.item.student.name)}</div>
+          <div class="font-display font-extrabold mt-0.5 ${slot.ptsCls}">${slot.item.totalGen}p</div>
         </div>
       `;
     }).join("");
@@ -2764,6 +2960,16 @@ window.addEventListener("pageshow", () => {
   cleanTrailingQuestionMarkInUrl();
   applyDeviceTabVisibility(getDeviceSelectedTab());
 });
+
+document.addEventListener("click", (event) => {
+  const menuEl = document.getElementById("monthly-month-menu");
+  const btnEl = document.getElementById("monthly-month-dropdown-btn");
+  if (!menuEl || menuEl.classList.contains("hidden")) return;
+  const target = event && event.target;
+  if (btnEl && btnEl.contains(target)) return;
+  if (menuEl.contains(target)) return;
+  closeMonthlyMonthMenu();
+});
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -2771,7 +2977,9 @@ import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gsta
 import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 window.__liga4tFirestore = { getDoc, setDoc };
-resetInitialRemoteSyncWaiter();
+if (typeof window.resetInitialRemoteSyncWaiter === "function") {
+  window.resetInitialRemoteSyncWaiter();
+}
 
 const app = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -2789,7 +2997,9 @@ cloudAuthReadyPromise = new Promise((resolve) => {
   signInAnonymously(auth).catch((err) => {
     console.error("Error en autenticación anónima de Firebase:", err);
     setSyncBadge("error", "Error de conexión Firebase");
-    markInitialRemoteSyncComplete();
+    if (typeof window.markInitialRemoteSyncComplete === "function") {
+      window.markInitialRemoteSyncComplete();
+    }
     resolve(null);
   });
 });
@@ -2811,13 +3021,17 @@ function startCloudRealtimeListener() {
         setSyncBadge("online", "Conectado a Firebase");
         pushCurrentStateToCloud(true);
       }
-      markInitialRemoteSyncComplete();
+      if (typeof window.markInitialRemoteSyncComplete === "function") {
+        window.markInitialRemoteSyncComplete();
+      }
     },
     (err) => {
       console.error("Error escuchando cambios en Firestore:", err);
       isRemoteBootstrapping = false;
       setSyncBadge("error", "Reconectando con Firebase...");
-      markInitialRemoteSyncComplete();
+      if (typeof window.markInitialRemoteSyncComplete === "function") {
+        window.markInitialRemoteSyncComplete();
+      }
       setTimeout(() => {
         startCloudRealtimeListener();
       }, 2000);
@@ -2828,7 +3042,9 @@ function startCloudRealtimeListener() {
 cloudAuthReadyPromise.then((user) => {
   if (!user || !cloudDocRef) {
     isRemoteBootstrapping = false;
-    markInitialRemoteSyncComplete();
+    if (typeof window.markInitialRemoteSyncComplete === "function") {
+      window.markInitialRemoteSyncComplete();
+    }
     return;
   }
 
