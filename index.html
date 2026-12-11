@@ -153,7 +153,7 @@ body {
         </button>
 
         <button type="button" onclick="reopenSchoolGatePrompt()" id="btn-school-email"
-          title="Cambiar o revisar el correo @pm.csfa.es"
+          title="Cambiar o revisar el correo oficial @pm.csfa.es"
           class="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer">
           <i class="fa-solid fa-envelope text-emerald-600"></i>
           <span id="school-email-pill-text" class="max-w-[140px] truncate">@pm.csfa.es</span>
@@ -493,7 +493,7 @@ body {
   </section>
 </main>
 
-<!-- Acceso por correo @pm.csfa.es -->
+<!-- Acceso por correo oficial @pm.csfa.es -->
 <div id="school-gate-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs items-center justify-center p-4">
   <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 animate-pop">
     <div class="flex items-center gap-2.5 mb-3">
@@ -502,19 +502,19 @@ body {
       </div>
       <div>
         <h3 class="font-display text-base font-bold text-slate-900">Acceso Liga 4t</h3>
-        <p class="text-[11px] text-slate-500">Introduce tu correo del centro terminado en @pm.csfa.es</p>
+        <p class="text-[11px] text-slate-500">Introduce tu correo oficial registrado (@pm.csfa.es)</p>
       </div>
     </div>
 
     <form onsubmit="handleSchoolEmailSubmit(event)" class="space-y-3">
       <div>
         <label for="school-email-input" class="block text-xs font-bold text-slate-700 mb-1">
-          Correo institucional (@pm.csfa.es)
+          Correo oficial del centro (@pm.csfa.es)
         </label>
-        <input type="email" id="school-email-input" placeholder="nombre@pm.csfa.es" autocomplete="email"
+        <input type="email" id="school-email-input" placeholder="usuario.oficial@pm.csfa.es" autocomplete="email"
           class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs sm:text-sm text-slate-800" />
         <p id="school-gate-error" class="hidden text-xs font-semibold text-rose-600 mt-1.5">
-          El correo debe terminar en @pm.csfa.es para continuar.
+          Introduce un correo oficial válido de @pm.csfa.es autorizado para acceder.
         </p>
       </div>
 
@@ -705,13 +705,23 @@ body {
 </div>
 
 <script>
-const APP_VERSION = "2026.12.08.15";
+const APP_VERSION = "2026.12.08.16";
 const VERSION_STORAGE_KEY = "liga_4t_app_version";
 const RESET_ZERO_MARKER_KEY = "liga_4t_reset_zero_2026_12_08_12";
 const STORAGE_KEY = "liga_4t_state_v12";
 const ACTIVE_WEEK_SLOT_STORAGE_KEY = "liga_4t_active_week_slot_v12";
 const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
 const SCHOOL_EMAIL_STORAGE_KEY = "liga_4t_school_email";
+const OFFICIAL_SCHOOL_EMAILS = [
+  "4t@pm.csfa.es",
+  "clase4t@pm.csfa.es",
+  "tutor4t@pm.csfa.es",
+  "maestro4t@pm.csfa.es",
+  "profesor4t@pm.csfa.es",
+  "docente4t@pm.csfa.es",
+  "coordinacion@pm.csfa.es",
+  "direccion@pm.csfa.es"
+];
 const PUBLIC_COLLECTION_NAME = "liga_4t_public";
 const PUBLIC_DOC_ID = "grupo_4t_v2";
 const REALTIME_DB_PATH = "liga_4t_db/grupo_4t_v2";
@@ -2096,6 +2106,16 @@ function extractSchoolEmailValue() {
     .replace(/\s+/g, "");
 }
 
+function isOfficialSchoolEmail(email) {
+  const clean = String(email || "").trim().toLowerCase().replace(/\s+/g, "");
+  if (!clean) return false;
+  const emailRegex = /^[a-z0-9._-]+@pm\.csfa\.es$/;
+  if (!emailRegex.test(clean)) return false;
+  const localPart = clean.split("@")[0] || "";
+  if (localPart.length < 2) return false;
+  return OFFICIAL_SCHOOL_EMAILS.includes(clean);
+}
+
 function clearSchoolEmailError() {
   const errEl = document.getElementById("school-gate-error");
   if (errEl) errEl.classList.add("hidden");
@@ -2157,7 +2177,7 @@ function getSavedSchoolEmail() {
       .trim()
       .toLowerCase()
       .replace(/\s+/g, "");
-    if (saved && saved.endsWith("@pm.csfa.es")) {
+    if (isOfficialSchoolEmail(saved)) {
       return saved;
     }
   } catch (e) {
@@ -2173,7 +2193,7 @@ function handleSchoolEmailSubmit(event) {
   const email = extractSchoolEmailValue();
   const errEl = document.getElementById("school-gate-error");
 
-  if (!email || !email.endsWith("@pm.csfa.es")) {
+  if (!isOfficialSchoolEmail(email)) {
     if (errEl) errEl.classList.remove("hidden");
     return;
   }
