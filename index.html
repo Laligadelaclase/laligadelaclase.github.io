@@ -1825,16 +1825,16 @@ function loadStudentsForWeek(weekKey) {
   const targetKey = weekKey || buildWeekKey(currentWeekLabel, currentWeekDates, currentWeekMonthKey);
   currentWeekKey = targetKey;
 
-  // Si la semana activa es exactamente Lun 7 – Vie 11, se mantiene limpia en 0
+  // La semana del 7 al 11 conserva sus propios puntos; la del 14 al 18 arranca limpia en 0
   // salvo que el usuario haya modificado algún punto en esta misma semana.
-  const isWeek7To11 = normalizeWeekDates(currentWeekDates).join("_") === "7_8_9_10_11";
+  const isWeek14To18 = normalizeWeekDates(currentWeekDates).join("_") === "14_15_16_17_18";
   const dedupedWeeks = deduplicateWeeksMap(weeksDataStore, currentWeekMonthKey);
   const rawBucket = (dedupedWeeks[slotKey] && dedupedWeeks[slotKey].studentsById)
     ? dedupedWeeks[slotKey].studentsById
     : {};
 
   const weekBucket = {};
-  if (!isWeek7To11) {
+  if (!isWeek14To18) {
     Object.keys(rawBucket).forEach((stuId) => {
       const entry = rawBucket[stuId];
       if (!entry || typeof entry !== "object") return;
@@ -1860,7 +1860,7 @@ function loadStudentsForWeek(weekKey) {
   };
 
   state.students = state.students.map((st) => {
-    const savedForWeek = isWeek7To11 ? null : weekBucket[st.id];
+    const savedForWeek = isWeek14To18 ? null : weekBucket[st.id];
     const hasSavedForWeek = Boolean(savedForWeek && typeof savedForWeek === "object");
     const safeDays = createEmptyWeekDays();
     DAYS_LV.forEach((day) => {
