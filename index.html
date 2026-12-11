@@ -2159,7 +2159,11 @@ function loadState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.students) && parsed.students.length > 0) {
-        state.students = normalizeStudentsList(parsed.students);
+        const normalizedSaved = normalizeStudentsList(parsed.students);
+        const hasAnyScore = normalizedSaved.some(
+          (st) => getStudentWeekScore(st) !== 0 || (Number(st.prevMonthsPoints) || 0) !== 0
+        );
+        state.students = hasAnyScore ? normalizedSaved : createDefaultStudents();
       } else {
         state.students = createDefaultStudents();
       }
@@ -2189,7 +2193,7 @@ function loadState() {
   if (!Array.isArray(state.students) || state.students.length === 0) {
     state.students = createDefaultStudents();
   }
-  saveCurrentWeekIntoStore();
+  saveState(false);
 }
 
 function renderAll() {
