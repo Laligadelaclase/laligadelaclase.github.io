@@ -122,7 +122,7 @@ body {
             </div>
             <div class="flex items-center gap-1 mt-1">
               <i class="fa-regular fa-calendar text-slate-400 text-[11px]"></i>
-              <input type="text" id="block-label-input" value="Semana 1 (Lun 7 – Vie 11)"
+              <input type="text" id="block-label-input" value="Semana 2 (Lun 14 – Vie 18)"
                 onchange="handleBlockLabelChange(this.value)"
                 title="Haz clic para cambiar el nombre de la semana o bloque"
                 class="text-[11px] sm:text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/70 focus:bg-white focus:ring-2 focus:ring-indigo-500 rounded-md px-1.5 py-0.5 outline-none transition w-48 sm:w-60" />
@@ -210,7 +210,7 @@ body {
         <button type="button" onclick="openCalendarModal()" id="current-week-pill"
           title="Pulsa para elegir otra semana del mes"
           class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-[11px] font-display font-bold transition cursor-pointer">
-          Semana 1 · Lun 7 – Vie 11
+          Semana 2 · Lun 14 – Vie 18
         </button>
 
         <button type="button" onclick="confirmZeroCurrentWeek()"
@@ -254,7 +254,7 @@ body {
                 Alumno/a (4t)
               </th>
               <th id="active-week-th" colspan="15" class="py-1.5 px-2 border-r-2 border-slate-500 bg-indigo-900/95 text-center align-middle">
-                Semana 1 (Lun 7 – Vie 11)
+                Semana 2 (Lun 14 – Vie 18)
               </th>
               <th rowspan="3" class="weekly-col-extra px-1 py-1.5 bg-amber-600 text-white border-r border-amber-500 text-[10px] leading-tight text-center align-middle">
                 Extra / Racha<br><span class="text-[9px] font-sans font-normal text-amber-100">(−5 / +5)</span>
@@ -768,11 +768,11 @@ const INITIAL_NAMES = [
   "Alexis"
 ];
 
-let currentWeekDates = [7, 8, 9, 10, 11];
-let currentWeekLabel = "Semana 1";
+let currentWeekDates = [14, 15, 16, 17, 18];
+let currentWeekLabel = "Semana 2";
 let currentWeekMonthKey = "2026-12";
-let currentWeekKey = "2026_12_semana_1_7_8_9_10_11";
-let activeWeekSlotId = "2026-12_7_8_9_10_11";
+let currentWeekKey = "2026_12_semana_2_14_15_16_17_18";
+let activeWeekSlotId = "2026-12_14_15_16_17_18";
 let weeksDataStore = {};
 let activeMonthKey = "2026-12";
 let activeManifestUrl = "";
@@ -1511,11 +1511,11 @@ function getStudentWeekTotals(student) {
 
 function normalizeWeekDates(rawDates) {
   if (!Array.isArray(rawDates) || rawDates.length !== 5) {
-    return [7, 8, 9, 10, 11];
+    return [14, 15, 16, 17, 18];
   }
   return rawDates.map((n, idx) => {
     const parsed = Number(n);
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : (idx + 7);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : (idx + 14);
   });
 }
 
@@ -1558,6 +1558,65 @@ function parseWeekSlotId(slotId, fallbackMonthKey = "2026-12") {
     weekDates,
     slotId: `${monthKey}_${weekDates.join("_")}`
   };
+}
+
+function getCurrentCalendarWeekInfo(refDate = new Date()) {
+  const d = (refDate instanceof Date && !Number.isNaN(refDate.getTime())) ? refDate : new Date();
+  const year = d.getFullYear();
+  const month = d.getMonth();
+  const monthKey = formatMonthKey(year, month);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const weeks = [];
+  let dayCursor = 1;
+  let weekIdx = 1;
+
+  while (dayCursor <= daysInMonth && weeks.length < 6) {
+    const dObj = new Date(year, month, dayCursor);
+    const dow = dObj.getDay();
+    const mondayOffset = dow === 0 ? -6 : 1 - dow;
+    const weekDates = [];
+    for (let i = 0; i < 5; i++) {
+      const dayVal = dayCursor + mondayOffset + i;
+      weekDates.push(Math.max(1, Math.min(daysInMonth, dayVal)));
+    }
+    weeks.push({
+      label: `Semana ${weekIdx}`,
+      dates: weekDates,
+      monthKey
+    });
+    dayCursor += (dow === 0 ? 1 : (8 - dow));
+    weekIdx += 1;
+  }
+
+  const currentDay = d.getDate();
+  const matchedWeek = weeks.find((w) => {
+    const minD = Math.min(...w.dates);
+    const maxD = Math.max(...w.dates);
+    return currentDay >= minD && currentDay <= maxD;
+  }) || weeks[weeks.length - 1] || {
+    label: "Semana 1",
+    dates: normalizeWeekDates([7, 8, 9, 10, 11]),
+    monthKey
+  };
+
+  return {
+    label: matchedWeek.label,
+    dates: normalizeWeekDates(matchedWeek.dates),
+    monthKey
+  };
+}
+
+function alignToCurrentCalendarWeekOnOpen() {
+  const info = getCurrentCalendarWeekInfo(new Date());
+  currentWeekLabel = info.label;
+  currentWeekDates = normalizeWeekDates(info.dates);
+  currentWeekMonthKey = info.monthKey;
+  activeMonthKey = info.monthKey;
+  lockedWeekMonthKey = info.monthKey;
+  activeWeekSlotId = buildWeekSlotId(currentWeekDates, currentWeekMonthKey);
+  lockedWeekSlotId = activeWeekSlotId;
+  currentWeekKey = buildWeekKey(currentWeekLabel, currentWeekDates, currentWeekMonthKey);
 }
 
 function persistActiveWeekSelection() {
@@ -2126,12 +2185,15 @@ function applyIncomingSyncPayload(source) {
     state.students = normalizeStudentsList(incomingComparable.students);
 
     if (!lockedWeekMonthKey) {
-      currentWeekLabel = incomingLabel;
-      currentWeekDates = incomingDates;
-      currentWeekMonthKey = incomingMonth;
-      activeMonthKey = incomingMonth;
-      currentWeekKey = incomingWeekKey;
-      activeWeekSlotId = incomingSlotId;
+      const info = getCurrentCalendarWeekInfo(new Date());
+      currentWeekLabel = info.label;
+      currentWeekDates = normalizeWeekDates(info.dates);
+      currentWeekMonthKey = info.monthKey;
+      activeMonthKey = info.monthKey;
+      lockedWeekMonthKey = info.monthKey;
+      currentWeekKey = buildWeekKey(currentWeekLabel, currentWeekDates, currentWeekMonthKey);
+      activeWeekSlotId = buildWeekSlotId(currentWeekDates, currentWeekMonthKey);
+      lockedWeekSlotId = activeWeekSlotId;
     }
 
     loadStudentsForWeek(currentWeekKey);
@@ -3055,10 +3117,31 @@ window.addEventListener("DOMContentLoaded", () => {
   }
 
   restoreActiveWeekSelection();
+  // Si al abrir estaba guardada la semana del 7 al 11, pasamos directamente
+  // a la semana correspondiente del 14 al 18 (dejando la del 7 al 11 en 0).
+  if (normalizeWeekDates(currentWeekDates).join("_") === "7_8_9_10_11") {
+    currentWeekLabel = "Semana 2";
+    currentWeekDates = [14, 15, 16, 17, 18];
+    currentWeekMonthKey = "2026-12";
+    activeMonthKey = "2026-12";
+    activeWeekSlotId = buildWeekSlotId(currentWeekDates, currentWeekMonthKey);
+    lockedWeekSlotId = activeWeekSlotId;
+    lockedWeekMonthKey = currentWeekMonthKey;
+    currentWeekKey = buildWeekKey(currentWeekLabel, currentWeekDates, currentWeekMonthKey);
+    persistActiveWeekSelection();
+  }
   loadStudentsForWeek(currentWeekKey);
   syncActiveWeekBucketFromStudents();
   ensureInitialZeroStartOnce();
   initSchoolGate();
+  applyDeviceTabVisibility(getDeviceSelectedTab());
+  renderAllViews();
+});
+
+window.addEventListener("pageshow", () => {
+  cleanTrailingQuestionMarkInUrl();
+  alignToCurrentCalendarWeekOnOpen();
+  loadStudentsForWeek(currentWeekKey);
   applyDeviceTabVisibility(getDeviceSelectedTab());
   renderAllViews();
 });
