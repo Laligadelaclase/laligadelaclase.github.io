@@ -1146,16 +1146,9 @@ function getCurrentSystemWeekInfo(referenceDate = new Date()) {
   }
 
   const dayOfMonth = safeDate.getDate();
-  const weekday = safeDate.getDay();
 
-  // Si es fin de semana (sábado o domingo), apuntar a la semana siguiente si existe en el mes
-  const targetDay = weekday === 0
-    ? dayOfMonth + 1
-    : (weekday === 6 ? dayOfMonth + 2 : dayOfMonth);
-
-  const exactWeek = weeks.find((w) => Array.isArray(w.dates) && w.dates.includes(targetDay))
-    || weeks.find((w) => Array.isArray(w.dates) && w.dates.includes(dayOfMonth));
-
+  // Buscar la semana del mes que contiene el día real de la fecha actual
+  const exactWeek = weeks.find((w) => Array.isArray(w.dates) && w.dates.includes(dayOfMonth));
   if (exactWeek) {
     return {
       slotId: exactWeek.slotId,
@@ -1165,12 +1158,18 @@ function getCurrentSystemWeekInfo(referenceDate = new Date()) {
     };
   }
 
-  const nextWeek = weeks.find((w) => {
-    const validDays = (w.dates || []).filter((d) => d !== null && d !== undefined);
-    return validDays.length > 0 && validDays[0] > dayOfMonth;
-  });
+  // Si el día cae en fin de semana fuera del array L-V (ej. 12 de diciembre es sábado),
+  // buscar la semana de lunes a viernes inmediatamente anterior a ese día
+  let previousWeek = null;
+  for (let i = weeks.length - 1; i >= 0; i--) {
+    const validDays = (weeks[i].dates || []).filter((d) => d !== null && d !== undefined);
+    if (validDays.length > 0 && validDays[validDays.length - 1] < dayOfMonth) {
+      previousWeek = weeks[i];
+      break;
+    }
+  }
 
-  const chosen = nextWeek || weeks[weeks.length - 1];
+  const chosen = previousWeek || weeks[0];
   return {
     slotId: chosen.slotId,
     monthKey: chosen.monthKey,
@@ -1631,6 +1630,17 @@ function loadState() {
             }
           });
         }
+        // Asegurar siempre el bucket y datos de la semana actual en cada apertura
+        const currentBucketSeed = (weeksDataStore[currentWeekInfo.slotId] && weeksDataStore[currentWeekInfo.slotId].students)
+          || parsed.students
+          || createFreshStudents();
+        weeksDataStore[currentWeekInfo.slotId] = createWeekBucket(
+          currentWeekInfo.slotId,
+          currentWeekInfo.monthKey,
+          currentWeekInfo.shortTitle,
+          currentBucketSeed
+        );
+
         state = {
           weekLabel: currentWeekInfo.shortTitle,
           weekDates: [...currentWeekInfo.dates],
@@ -1638,10 +1648,11 @@ function loadState() {
           activeWeekSlotId: currentWeekInfo.slotId,
           activeMonthKey: currentWeekInfo.monthKey,
           weeksData: weeksDataStore,
-          students: cloneStudentsList(parsed.students || createFreshStudents()),
+          students: cloneStudentsList(currentBucketSeed),
           closedMonths: Array.isArray(parsed.closedMonths) ? parsed.closedMonths : []
         };
         loadStudentsForWeek(currentWeekInfo.slotId, currentWeekInfo.monthKey, currentWeekInfo.shortTitle);
+        saveState();
         return;
       }
     }
@@ -2684,13 +2695,14 @@ document.addEventListener("click", (event) => {
 
 loadSavedLogo();
 loadState();
+activeDeviceTab = "daily";
 try {
-  const savedTab = localStorage.getItem(DEVICE_TAB_STORAGE_KEY);
-  if (savedTab && ["daily", "monthly", "general"].includes(savedTab)) activeDeviceTab = savedTab;
+  localStorage.setItem(DEVICE_TAB_STORAGE_KEY, "daily");
+  localStorage.setItem(ACTIVE_WEEK_SLOT_STORAGE_KEY, activeWeekSlotId);
 } catch (err) {
   // Ignorar error de almacenamiento
 }
-switchTab(activeDeviceTab);
+switchTab("daily");
 renderAll();
 </script>
 </body>
