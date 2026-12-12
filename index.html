@@ -517,11 +517,16 @@ body {
         <p id="school-gate-error" class="hidden text-xs font-semibold text-rose-600 mt-1.5">
           Introduce un correo válido terminado en @pm.csfa.es.
         </p>
+        <p id="school-gate-info" class="hidden text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mt-2"></p>
       </div>
 
-      <div class="flex justify-end gap-2 pt-1">
-        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer">
-          Entrar en Liga 4t
+      <div class="flex flex-col sm:flex-row justify-end gap-2 pt-1">
+        <button type="button" id="school-resend-btn" onclick="resendSchoolVerificationEmail()"
+          class="hidden py-2.5 px-3 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition cursor-pointer">
+          Reenviar enlace
+        </button>
+        <button type="submit" id="school-gate-submit-btn" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+          Verificar y entrar en Liga 4t
         </button>
       </div>
     </form>
@@ -802,6 +807,73 @@ let lastCloudWrittenSnapshot = "";
 let latestQueuedPayload = null;
 let isFlushingCloudQueue = false;
 let cloudFlushTimer = null;
+let pendingVerificationUser = null;
+let pendingVerificationEmail = "";
+const SCHOOL_PASS_SALT = "liga_4t_csfa_pass_v1::";
+
+function buildDeterministicSchoolPassword(email) {
+  const clean = normalizeEmailInput(email);
+  let h1 = 2166136261;
+  let h2 = 16777619;
+  const input = SCHOOL_PASS_SALT + clean;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 16777619);
+    h2 = Math.imul(h2 ^ ch, 2246822519) >>> 0;
+  }
+  return `Csfa4t!${(h1 >>> 0).toString(36)}${h2.toString(36)}#2026`;
+}
+
+function setSchoolGateFeedback(errorMsg = "", infoMsg = "", showResend = false) {
+  const errEl = document.getElementById("school-gate-error");
+  const infoEl = document.getElementById("school-gate-info");
+  const resendBtn = document.getElementById("school-resend-btn");
+  if (errEl) {
+    if (errorMsg) {
+      errEl.textContent = errorMsg;
+      errEl.classList.remove("hidden");
+    } else {
+      errEl.classList.add("hidden");
+    }
+  }
+  if (infoEl) {
+    if (infoMsg) {
+      infoEl.textContent = infoMsg;
+      infoEl.classList.remove("hidden");
+    } else {
+      infoEl.classList.add("hidden");
+    }
+  }
+  if (resendBtn) {
+    resendBtn.classList.toggle("hidden", !showResend);
+  }
+}
+
+async function resendSchoolVerificationEmail() {
+  const input = document.getElementById("school-email-input");
+  const email = normalizeEmailInput((input && input.value) || pendingVerificationEmail || "");
+  if (!isValidOfficialSchoolEmail(email)) {
+    setSchoolGateFeedback("Introduce un correo válido terminado en @pm.csfa.es.", "", false);
+    return;
+  }
+  if (typeof window.__liga4tSendSchoolVerification === "function") {
+    const res = await window.__liga4tSendSchoolVerification(email, pendingVerificationUser);
+    if (res && res.ok) {
+      setSchoolGateFeedback(
+        "",
+        `Hemos enviado un enlace de verificación a ${email}. Ábrelo en tu correo y vuelve a pulsar «Verificar y entrar en Liga 4t».`,
+        true
+      );
+    } else {
+      setSchoolGateFeedback(
+        (res && res.error) || "No se ha podido reenviar el correo de verificación.",
+        "",
+        true
+      );
+    }
+  }
+}
 
 function cleanTrailingQuestionMarkInUrl() {
   try {
@@ -1001,10 +1073,9 @@ function updateSchoolEmailBadge() {
 function openSchoolGateModal(prefillEmail = "") {
   const modal = document.getElementById("school-gate-modal");
   const input = document.getElementById("school-email-input");
-  const errEl = document.getElementById("school-gate-error");
   if (!modal || !input) return;
   input.value = prefillEmail || getSavedSchoolEmail() || "";
-  if (errEl) errEl.classList.add("hidden");
+  setSchoolGateFeedback("", "", false);
   modal.classList.remove("hidden");
   modal.classList.add("flex");
   setTimeout(() => input.focus(), 50);
@@ -1017,20 +1088,7 @@ function closeSchoolGateModal() {
   modal.classList.remove("flex");
 }
 
-function handleSchoolEmailSubmit(event) {
-  if (event) event.preventDefault();
-  const input = document.getElementById("school-email-input");
-  const errEl = document.getElementById("school-gate-error");
-  const email = normalizeEmailInput(input ? input.value : "");
-  if (input) input.value = email;
-
-  if (!isValidOfficialSchoolEmail(email)) {
-    if (errEl) errEl.classList.remove("hidden");
-    if (input) input.focus();
-    return;
-  }
-
-  if (errEl) errEl.classList.add("hidden");
+function completeVerifiedSchoolLogin(email) {
   try {
     localStorage.setItem(SCHOOL_EMAIL_STORAGE_KEY, email);
   } catch (err) {
@@ -1045,9 +1103,66 @@ function handleSchoolEmailSubmit(event) {
     saveState();
   }
 
+  pendingVerificationUser = null;
+  pendingVerificationEmail = "";
+  setSchoolGateFeedback("", "", false);
   updateSchoolEmailBadge();
   closeSchoolGateModal();
   showToast("Correo oficial verificado: " + email);
+}
+
+async function handleSchoolEmailSubmit(event) {
+  if (event) event.preventDefault();
+  const input = document.getElementById("school-email-input");
+  const submitBtn = document.getElementById("school-gate-submit-btn");
+  const email = normalizeEmailInput(input ? input.value : "");
+  if (input) input.value = email;
+
+  if (!isValidOfficialSchoolEmail(email)) {
+    setSchoolGateFeedback("Introduce un correo válido terminado en @pm.csfa.es.", "", false);
+    if (input) input.focus();
+    return;
+  }
+
+  if (typeof window.__liga4tVerifySchoolEmail !== "function") {
+    completeVerifiedSchoolLogin(email);
+    return;
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Comprobando correo...";
+  }
+  setSchoolGateFeedback("", "Comprobando verificación del correo en Firebase...", false);
+
+  try {
+    const result = await window.__liga4tVerifySchoolEmail(email);
+    if (result && result.verified) {
+      completeVerifiedSchoolLogin(email);
+    } else if (result && result.needsVerification) {
+      pendingVerificationUser = result.user || null;
+      pendingVerificationEmail = email;
+      setSchoolGateFeedback(
+        "",
+        result.message || `El correo ${email} aún no está verificado. Revisa tu bandeja (o spam) y pulsa el enlace antes de entrar.`,
+        true
+      );
+    } else {
+      setSchoolGateFeedback(
+        (result && result.error) || "No se ha podido verificar el correo en Firebase.",
+        "",
+        false
+      );
+    }
+  } catch (err) {
+    console.error("Error comprobando correo en Firebase Auth:", err);
+    setSchoolGateFeedback("Error al conectar con Firebase Authentication para verificar el correo.", "", false);
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Verificar y entrar en Liga 4t";
+    }
+  }
 }
 
 function ensureSchoolEmailAccess() {
@@ -2479,32 +2594,32 @@ function jumpMonthlyToCurrentMonth() {
 function buildPodiumHtml(rankedList, valueGetter) {
   const top3 = [rankedList[1], rankedList[0], rankedList[2]];
   const configs = [
-    { rank: 2, placeLabel: "2º puesto", medal: "🥈", heightClass: "md:min-h-[132px]", cardClass: "bg-white/10 border-white/20" },
-    { rank: 1, placeLabel: "1er puesto", medal: "🥇", heightClass: "md:min-h-[164px]", cardClass: "bg-amber-400/20 border-amber-300/60 ring-2 ring-amber-300/40" },
-    { rank: 3, placeLabel: "3er puesto", medal: "🥉", heightClass: "md:min-h-[120px]", cardClass: "bg-white/10 border-white/20" }
+    { rank: 2, placeLabel: "2º puesto", medal: "🥈", heightClass: "md:min-h-[136px]", cardClass: "bg-slate-950/35 border-amber-200/25 shadow-sm" },
+    { rank: 1, placeLabel: "1er puesto", medal: "🥇", heightClass: "md:min-h-[168px]", cardClass: "bg-gradient-to-b from-amber-300/25 to-amber-500/15 border-amber-200/70 ring-2 ring-amber-200/45 shadow-md" },
+    { rank: 3, placeLabel: "3er puesto", medal: "🥉", heightClass: "md:min-h-[124px]", cardClass: "bg-slate-950/35 border-amber-200/25 shadow-sm" }
   ];
 
   return configs.map((cfg, idx) => {
     const item = top3[idx];
     if (!item) {
-      return `<div class="rounded-2xl border p-3.5 flex flex-col justify-center items-center text-center ${cfg.heightClass} ${cfg.cardClass}">
-        <span class="text-3xl sm:text-4xl mb-1 leading-none">${cfg.medal}</span>
-        <span class="text-[11px] font-display font-bold uppercase tracking-wide opacity-85">${cfg.placeLabel}</span>
-        <span class="text-xs font-bold opacity-75 mt-1">Sin datos</span>
+      return `<div class="rounded-2xl border p-4 flex flex-col justify-center items-center text-center ${cfg.heightClass} ${cfg.cardClass}">
+        <span class="text-4xl sm:text-5xl mb-1.5 leading-none">${cfg.medal}</span>
+        <span class="text-xs font-display font-bold uppercase tracking-wide text-amber-100/90">${cfg.placeLabel}</span>
+        <span class="text-xs font-bold text-amber-100/70 mt-1">Sin datos</span>
       </div>`;
     }
     const pts = valueGetter(item);
     return `
-      <div class="rounded-2xl border p-3.5 flex flex-col justify-between ${cfg.heightClass} ${cfg.cardClass}">
+      <div class="rounded-2xl border p-4 flex flex-col justify-between ${cfg.heightClass} ${cfg.cardClass}">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="text-3xl sm:text-4xl leading-none">${cfg.medal}</span>
+          <div class="flex items-center gap-2.5">
+            <span class="text-4xl sm:text-5xl leading-none">${cfg.medal}</span>
             <span class="text-xs sm:text-sm font-display font-bold uppercase tracking-wide text-amber-100">${cfg.placeLabel}</span>
           </div>
-          <span class="px-2 py-0.5 rounded-full bg-black/25 text-[11px] font-display font-bold">#${cfg.rank}</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-slate-950/45 border border-white/15 text-[11px] font-display font-bold">#${cfg.rank}</span>
         </div>
-        <div class="mt-2">
-          <div class="font-display text-sm sm:text-base font-bold truncate">${escapeHtml(formatDisplayName(item.name))}</div>
+        <div class="mt-3">
+          <div class="font-display text-sm sm:text-base font-bold truncate text-white">${escapeHtml(formatDisplayName(item.name))}</div>
           <div class="text-xs sm:text-sm font-extrabold text-amber-200 mt-0.5">${formatSignedPoints(pts)}</div>
         </div>
       </div>
@@ -3213,7 +3328,15 @@ ensureSchoolEmailAccess();
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  getAuth,
+  signInAnonymously,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const cfg = window.FIREBASE_CONFIG || FIREBASE_CONFIG;
@@ -3225,6 +3348,112 @@ const auth = getAuth(firebaseApp);
 cloudDb = getFirestore(firebaseApp);
 cloudDocRef = doc(cloudDb, colName, docId);
 window.__liga4tSetDoc = setDoc;
+
+window.__liga4tSendSchoolVerification = async function (email, existingUser = null) {
+  const cleanEmail = normalizeEmailInput(email);
+  const password = buildDeterministicSchoolPassword(cleanEmail);
+  try {
+    let targetUser = existingUser;
+    if (!targetUser) {
+      try {
+        const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+        targetUser = cred.user;
+      } catch (signInErr) {
+        if (signInErr && signInErr.code === "auth/user-not-found") {
+          const created = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+          targetUser = created.user;
+        } else {
+          throw signInErr;
+        }
+      }
+    }
+    if (targetUser) {
+      await sendEmailVerification(targetUser);
+      await signOut(auth).catch(() => {});
+      await signInAnonymously(auth).catch(() => {});
+      return { ok: true };
+    }
+    return { ok: false, error: "No se ha podido preparar la cuenta para verificar el correo." };
+  } catch (err) {
+    console.error("Error enviando verificación de correo:", err);
+    if (err && err.code === "auth/operation-not-allowed") {
+      return {
+        ok: false,
+        error: "Activa el proveedor «Correo electrónico/contraseña» en Firebase Console → Authentication → Sign-in method."
+      };
+    }
+    return { ok: false, error: "No se pudo enviar el correo de verificación." };
+  }
+};
+
+window.__liga4tVerifySchoolEmail = async function (email) {
+  const cleanEmail = normalizeEmailInput(email);
+  const password = buildDeterministicSchoolPassword(cleanEmail);
+  try {
+    let cred;
+    try {
+      cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+    } catch (err) {
+      if (err && err.code === "auth/user-not-found") {
+        const created = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+        try {
+          await sendEmailVerification(created.user);
+        } catch (verErr) {
+          console.error("Error enviando correo inicial de verificación:", verErr);
+        }
+        await signOut(auth).catch(() => {});
+        await signInAnonymously(auth).catch(() => {});
+        return {
+          verified: false,
+          needsVerification: true,
+          user: null,
+          message: `Hemos enviado un enlace de verificación a ${cleanEmail}. Confírmalo en tu correo y vuelve a pulsar «Verificar y entrar en Liga 4t».`
+        };
+      }
+      if (err && err.code === "auth/operation-not-allowed") {
+        return {
+          verified: false,
+          error: "Activa «Correo electrónico/contraseña» en Firebase Authentication para verificar correos."
+        };
+      }
+      throw err;
+    }
+
+    const user = cred && cred.user;
+    if (user && typeof user.reload === "function") {
+      await user.reload();
+    }
+
+    if (user && user.emailVerified) {
+      cloudUser = user;
+      return { verified: true, user };
+    }
+
+    if (user && !user.emailVerified) {
+      try {
+        await sendEmailVerification(user);
+      } catch (e) {
+        // Ignorar límite de reenvío si ya se acaba de enviar
+      }
+      await signOut(auth).catch(() => {});
+      await signInAnonymously(auth).catch(() => {});
+      return {
+        verified: false,
+        needsVerification: true,
+        user: null,
+        message: `El correo ${cleanEmail} todavía no está verificado. Abre el enlace enviado a tu bandeja y luego pulsa «Verificar y entrar en Liga 4t».`
+      };
+    }
+
+    return { verified: false, error: "No se ha podido comprobar el estado del correo." };
+  } catch (err) {
+    console.error("Error en verificación de correo escolar:", err);
+    return {
+      verified: false,
+      error: "No se ha podido verificar el correo. Revisa que esté habilitado Correo/Contraseña en Firebase Auth."
+    };
+  }
+};
 
 let authResolvedOnce = false;
 cloudAuthReadyPromise = new Promise((resolve) => {
