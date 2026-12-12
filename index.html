@@ -1130,6 +1130,55 @@ function getMonthKeyFromDate(dateObj) {
   return `${y}-${m}`;
 }
 
+function getCurrentSystemWeekInfo(referenceDate = new Date()) {
+  const safeDate = referenceDate instanceof Date && !Number.isNaN(referenceDate.getTime())
+    ? referenceDate
+    : new Date();
+  const monthKey = getMonthKeyFromDate(safeDate);
+  const weeks = getWeeksOfMonth(monthKey);
+  if (!Array.isArray(weeks) || weeks.length === 0) {
+    return {
+      slotId: DEFAULT_WEEK_SLOT_ID,
+      monthKey: DEFAULT_WEEK_MONTH_KEY,
+      dates: [...DEFAULT_WEEK_DATES],
+      shortTitle: DEFAULT_WEEK_LABEL
+    };
+  }
+
+  const dayOfMonth = safeDate.getDate();
+  const weekday = safeDate.getDay();
+
+  // Si es fin de semana (sábado o domingo), apuntar a la semana siguiente si existe en el mes
+  const targetDay = weekday === 0
+    ? dayOfMonth + 1
+    : (weekday === 6 ? dayOfMonth + 2 : dayOfMonth);
+
+  const exactWeek = weeks.find((w) => Array.isArray(w.dates) && w.dates.includes(targetDay))
+    || weeks.find((w) => Array.isArray(w.dates) && w.dates.includes(dayOfMonth));
+
+  if (exactWeek) {
+    return {
+      slotId: exactWeek.slotId,
+      monthKey: exactWeek.monthKey,
+      dates: [...exactWeek.dates],
+      shortTitle: exactWeek.shortTitle
+    };
+  }
+
+  const nextWeek = weeks.find((w) => {
+    const validDays = (w.dates || []).filter((d) => d !== null && d !== undefined);
+    return validDays.length > 0 && validDays[0] > dayOfMonth;
+  });
+
+  const chosen = nextWeek || weeks[weeks.length - 1];
+  return {
+    slotId: chosen.slotId,
+    monthKey: chosen.monthKey,
+    dates: [...chosen.dates],
+    shortTitle: chosen.shortTitle
+  };
+}
+
 function formatMonthTitle(monthKey) {
   const [yStr, mStr] = (monthKey || DEFAULT_WEEK_MONTH_KEY).split("-");
   const y = parseInt(yStr, 10) || 2026;
@@ -1513,18 +1562,19 @@ function loadStudentsForWeek(slotId, monthKey, weekLabel) {
 
 function getInitialState() {
   weeksDataStore = {};
+  const currentWeekInfo = getCurrentSystemWeekInfo(new Date());
   const initialStudents = createFreshStudents();
-  weeksDataStore[DEFAULT_WEEK_SLOT_ID] = createWeekBucket(
-    DEFAULT_WEEK_SLOT_ID,
-    DEFAULT_WEEK_MONTH_KEY,
-    DEFAULT_WEEK_LABEL,
+  weeksDataStore[currentWeekInfo.slotId] = createWeekBucket(
+    currentWeekInfo.slotId,
+    currentWeekInfo.monthKey,
+    currentWeekInfo.shortTitle,
     initialStudents
   );
-  activeWeekSlotId = DEFAULT_WEEK_SLOT_ID;
-  currentWeekMonthKey = DEFAULT_WEEK_MONTH_KEY;
-  activeMonthKey = DEFAULT_WEEK_MONTH_KEY;
-  currentWeekDates = [...DEFAULT_WEEK_DATES];
-  currentWeekLabel = DEFAULT_WEEK_LABEL;
+  activeWeekSlotId = currentWeekInfo.slotId;
+  currentWeekMonthKey = currentWeekInfo.monthKey;
+  activeMonthKey = currentWeekInfo.monthKey;
+  currentWeekDates = [...currentWeekInfo.dates];
+  currentWeekLabel = currentWeekInfo.shortTitle;
 
   return {
     weekLabel: currentWeekLabel,
@@ -1561,6 +1611,7 @@ function saveState() {
 
 function loadState() {
   try {
+    const currentWeekInfo = getCurrentSystemWeekInfo(new Date());
     if (localStorage.getItem(VERSION_STORAGE_KEY) !== APP_VERSION) {
       localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
       state = getInitialState();
@@ -1581,16 +1632,16 @@ function loadState() {
           });
         }
         state = {
-          weekLabel: DEFAULT_WEEK_LABEL,
-          weekDates: [...DEFAULT_WEEK_DATES],
-          weekMonthKey: DEFAULT_WEEK_MONTH_KEY,
-          activeWeekSlotId: DEFAULT_WEEK_SLOT_ID,
-          activeMonthKey: DEFAULT_WEEK_MONTH_KEY,
+          weekLabel: currentWeekInfo.shortTitle,
+          weekDates: [...currentWeekInfo.dates],
+          weekMonthKey: currentWeekInfo.monthKey,
+          activeWeekSlotId: currentWeekInfo.slotId,
+          activeMonthKey: currentWeekInfo.monthKey,
           weeksData: weeksDataStore,
           students: cloneStudentsList(parsed.students || createFreshStudents()),
           closedMonths: Array.isArray(parsed.closedMonths) ? parsed.closedMonths : []
         };
-        loadStudentsForWeek(DEFAULT_WEEK_SLOT_ID, DEFAULT_WEEK_MONTH_KEY, DEFAULT_WEEK_LABEL);
+        loadStudentsForWeek(currentWeekInfo.slotId, currentWeekInfo.monthKey, currentWeekInfo.shortTitle);
         return;
       }
     }
