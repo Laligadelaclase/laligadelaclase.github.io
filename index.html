@@ -751,6 +751,7 @@ let googleProvider = null;
 let firebaseDb = null;
 let firebaseInitError = "";
 let isApplyingRemoteSync = false;
+let lastRemoteSyncAt = 0;
 
 function setSyncBadge(statusText, tone = "ok") {
   const labelEl = document.getElementById("sync-status-label");
@@ -1634,19 +1635,28 @@ function saveState() {
     setSyncBadge("Sincronizando nube...", "sync");
     set(ref(firebaseDb, "liga_4t/shared_state"), {
       ...payload,
-      updatedAt: Date.now()
+      updatedAt: Date.now(),
+      senderDevice: navigator.userAgent || "device"
     }).then(() => {
-      setSyncBadge("Nube activa", "ok");
+      setSyncBadge("Nube al día", "ok");
     }).catch(() => {
-      setSyncBadge("Nube Firebase", "ok");
+      setSyncBadge("Revisar reglas nube", "warn");
     });
   }
 }
 
 function applyRemoteLeaguePayload(remoteData) {
   if (!remoteData || typeof remoteData !== "object") return;
+  const incomingUpdatedAt = Number(remoteData.updatedAt) || 0;
+  if (incomingUpdatedAt > 0 && incomingUpdatedAt === lastRemoteSyncAt) {
+    setSyncBadge("Nube al día", "ok");
+    return;
+  }
   isApplyingRemoteSync = true;
   try {
+    if (incomingUpdatedAt > 0) {
+      lastRemoteSyncAt = incomingUpdatedAt;
+    }
     const currentWeekInfo = getCurrentSystemWeekInfo(new Date());
     const nextWeeksStore = {};
     if (remoteData.weeksData && typeof remoteData.weeksData === "object") {
@@ -1703,13 +1713,12 @@ function applyRemoteLeaguePayload(remoteData) {
 
 function startRealtimeLeagueSync() {
   if (!firebaseDb) {
-    setSyncBadge("Nube Firebase", "ok");
+    setSyncBadge("Sin base nube", "warn");
     return;
   }
   const sharedRef = ref(firebaseDb, "liga_4t/shared_state");
   setSyncBadge("Conectando nube...", "sync");
 
-  // Lectura inmediata al iniciar/reconectar para asegurar que los móviles traen lo último
   get(sharedRef).then((snapshot) => {
     const val = snapshot.val();
     if (val && typeof val === "object") {
@@ -1718,7 +1727,7 @@ function startRealtimeLeagueSync() {
       saveState();
     }
   }).catch(() => {
-    // Continuar con el listener en tiempo real
+    setSyncBadge("Revisar reglas nube", "warn");
   });
 
   onValue(sharedRef, (snapshot) => {
@@ -1726,10 +1735,10 @@ function startRealtimeLeagueSync() {
     if (val && typeof val === "object") {
       applyRemoteLeaguePayload(val);
     } else {
-      setSyncBadge("Nube activa", "ok");
+      setSyncBadge("Nube lista", "ok");
     }
   }, () => {
-    setSyncBadge("Nube Firebase", "ok");
+    setSyncBadge("Revisar reglas nube", "warn");
   });
 }
 if (firebaseAuth) {
@@ -2829,14 +2838,23 @@ document.addEventListener("click", (event) => {
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && firebaseDb) {
+    setSyncBadge("Actualizando...", "sync");
     get(ref(firebaseDb, "liga_4t/shared_state")).then((snapshot) => {
       const val = snapshot.val();
       if (val && typeof val === "object") {
         applyRemoteLeaguePayload(val);
+      } else {
+        setSyncBadge("Nube al día", "ok");
       }
     }).catch(() => {
-      // Ignorar si no hay red temporalmente
+      setSyncBadge("Revisar reglas nube", "warn");
     });
+  }
+});
+
+window.addEventListener("online", () => {
+  if (firebaseDb) {
+    startRealtimeLeagueSync();
   }
 });
 
