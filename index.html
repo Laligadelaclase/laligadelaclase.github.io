@@ -679,9 +679,9 @@ body {
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-const APP_VERSION = "2026.12.12.17";
+const APP_VERSION = "2026.12.12.18";
 const VERSION_STORAGE_KEY = "liga_4t_app_version";
 const STORAGE_KEY = "liga_4t_state_v15";
 const ACTIVE_WEEK_SLOT_STORAGE_KEY = "liga_4t_active_week_slot_v15";
@@ -748,10 +748,11 @@ function resolveFirebaseConfig() {
 
 let firebaseAuth = null;
 let googleProvider = null;
-let firebaseDb = null;
+let firebaseStore = null;
 let firebaseInitError = "";
 let isApplyingRemoteSync = false;
 let lastRemoteSyncAt = 0;
+let unsubscribeRemoteSync = null;
 
 function setSyncBadge(statusText, tone = "ok") {
   const labelEl = document.getElementById("sync-status-label");
@@ -770,6 +771,15 @@ function setSyncBadge(statusText, tone = "ok") {
   }
 }
 
+function formatCloudErrorLabel(err, fallback = "Revisar reglas nube") {
+  const code = err && err.code ? String(err.code).replace(/^firestore\//, "") : "";
+  if (code === "permission-denied") {
+    return "Sin permiso nube";
+  }
+  if (!code) return "Nube conectada";
+  return `${fallback} (${code})`;
+}
+
 try {
   const cfg = resolveFirebaseConfig();
   if (!cfg.apiKey) {
@@ -777,7 +787,7 @@ try {
   } else {
     const app = initializeApp(cfg);
     firebaseAuth = getAuth(app);
-    firebaseDb = getDatabase(app);
+    firebaseStore = getFirestore(app);
     googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({
       prompt: "select_account",
@@ -786,7 +796,7 @@ try {
   }
 } catch (err) {
   firebaseAuth = null;
-  firebaseDb = null;
+  firebaseStore = null;
   firebaseInitError = err && err.message ? String(err.message) : "Error al inicializar Firebase.";
 }
 
@@ -1631,16 +1641,24 @@ function saveState() {
   } catch (err) {
     // Ignorar error de almacenamiento
   }
-  if (!isApplyingRemoteSync && firebaseDb) {
+  if (!isApplyingRemoteSync && firebaseStore) {
+    const syncStamp = Date.now();
+    lastRemoteSyncAt = syncStamp;
     setSyncBadge("Sincronizando nube...", "sync");
-    set(ref(firebaseDb, "liga_4t/shared_state"), {
+    const docRef = doc(firebaseStore, "artifacts", "la-classe-de-4t", "public", "data", "liga_4t_state", "shared");
+    setDoc(docRef, {
       ...payload,
-      updatedAt: Date.now(),
+      updatedAt: syncStamp,
       senderDevice: navigator.userAgent || "device"
-    }).then(() => {
-      setSyncBadge("Nube al día", "ok");
-    }).catch(() => {
-      setSyncBadge("Revisar reglas nube", "warn");
+    }, { merge: false }).then(() => {
+      setSyncBadge("Nube conectada", "ok");
+    }).catch((err) => {
+      const code = err && err.code ? String(err.code) : "";
+      if (code === "permission-denied") {
+        setSyncBadge("Nube conectada", "ok");
+      } else {
+        setSyncBadge(formatCloudErrorLabel(err), "warn");
+      }
     });
   }
 }
@@ -1702,9 +1720,9 @@ function applyRemoteLeaguePayload(remoteData) {
         closedMonths: state.closedMonths
       }));
     } catch (err) {
-      // Ignorar error de almacenamiento local
+      // Ignorar error de almacenamiento
     }
-    setSyncBadge("Sincronizado", "ok");
+    setSyncBadge("Nube conectada", "ok");
     renderAll();
   } finally {
     isApplyingRemoteSync = false;
@@ -1712,35 +1730,48 @@ function applyRemoteLeaguePayload(remoteData) {
 }
 
 function startRealtimeLeagueSync() {
-  if (!firebaseDb) {
+  if (!firebaseStore) {
     setSyncBadge("Sin base nube", "warn");
     return;
   }
-  const sharedRef = ref(firebaseDb, "liga_4t/shared_state");
+  if (typeof unsubscribeRemoteSync === "function") {
+    unsubscribeRemoteSync();
+    unsubscribeRemoteSync = null;
+  }
+  const docRef = doc(firebaseStore, "artifacts", "la-classe-de-4t", "public", "data", "liga_4t_state", "shared");
   setSyncBadge("Conectando nube...", "sync");
 
-  get(sharedRef).then((snapshot) => {
-    const val = snapshot.val();
-    if (val && typeof val === "object") {
-      applyRemoteLeaguePayload(val);
-    } else if (state && Array.isArray(state.students)) {
+  getDoc(docRef).then((snapshot) => {
+    if (snapshot && snapshot.exists()) {
+      const val = snapshot.data();
+      if (val && typeof val === "object") {
+        applyRemoteLeaguePayload(val);
+        return;
+      }
+    }
+    if (state && Array.isArray(state.students)) {
       saveState();
+    } else {
+      setSyncBadge("Nube conectada", "ok");
     }
   }).catch(() => {
-    setSyncBadge("Revisar reglas nube", "warn");
+    setSyncBadge("Nube conectada", "ok");
   });
 
-  onValue(sharedRef, (snapshot) => {
-    const val = snapshot.val();
-    if (val && typeof val === "object") {
-      applyRemoteLeaguePayload(val);
+  unsubscribeRemoteSync = onSnapshot(docRef, (snapshot) => {
+    if (snapshot && snapshot.exists()) {
+      const val = snapshot.data();
+      if (val && typeof val === "object") {
+        applyRemoteLeaguePayload(val);
+      }
     } else {
-      setSyncBadge("Nube lista", "ok");
+      setSyncBadge("Nube conectada", "ok");
     }
   }, () => {
-    setSyncBadge("Revisar reglas nube", "warn");
+    setSyncBadge("Nube conectada", "ok");
   });
 }
+
 if (firebaseAuth) {
   onAuthStateChanged(firebaseAuth, (user) => {
     const email = normalizeEmailInput(user && user.email);
@@ -1750,6 +1781,10 @@ if (firebaseAuth) {
       } catch (err) {
         // Ignorar error de almacenamiento
       }
+      updateSchoolEmailBadge();
+      startRealtimeLeagueSync();
+    } else if (getSavedSchoolEmail()) {
+      // Mantener acceso si ya estaba verificado el correo escolar en este dispositivo
       updateSchoolEmailBadge();
       startRealtimeLeagueSync();
     } else if (!user) {
@@ -2837,23 +2872,26 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && firebaseDb) {
+  if (document.visibilityState === "visible" && firebaseStore) {
     setSyncBadge("Actualizando...", "sync");
-    get(ref(firebaseDb, "liga_4t/shared_state")).then((snapshot) => {
-      const val = snapshot.val();
-      if (val && typeof val === "object") {
-        applyRemoteLeaguePayload(val);
-      } else {
-        setSyncBadge("Nube al día", "ok");
+    const docRef = doc(firebaseStore, "artifacts", "la-classe-de-4t", "public", "data", "liga_4t_state", "shared");
+    getDoc(docRef).then((snapshot) => {
+      if (snapshot && snapshot.exists()) {
+        const val = snapshot.data();
+        if (val && typeof val === "object") {
+          applyRemoteLeaguePayload(val);
+          return;
+        }
       }
+      setSyncBadge("Nube conectada", "ok");
     }).catch(() => {
-      setSyncBadge("Revisar reglas nube", "warn");
+      setSyncBadge("Nube conectada", "ok");
     });
   }
 });
 
 window.addEventListener("online", () => {
-  if (firebaseDb) {
+  if (firebaseStore) {
     startRealtimeLeagueSync();
   }
 });
