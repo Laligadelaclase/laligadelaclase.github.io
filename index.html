@@ -146,7 +146,7 @@ body {
         </button>
 
         <button type="button" onclick="reopenSchoolGatePrompt()" id="btn-school-email"
-          title="Cuenta de centro @pm.csfa.es"
+          title="Acceso con Google @pm.csfa.es"
           class="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer">
           <span class="font-extrabold">G</span>
           <span id="school-email-pill-text" class="max-w-[155px] truncate">@pm.csfa.es</span>
@@ -479,8 +479,8 @@ body {
           G
         </div>
         <div>
-          <h3 class="font-display text-base font-bold text-slate-900">Cuenta @pm.csfa.es</h3>
-          <p class="text-[11px] text-slate-500">Indica tu correo del centro para mostrarlo en la barra</p>
+          <h3 class="font-display text-base font-bold text-slate-900">Acceso con Google</h3>
+          <p class="text-[11px] text-slate-500">Verificación real de cuenta @pm.csfa.es</p>
         </div>
       </div>
       <button type="button" onclick="closeSchoolGateModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-xs font-bold cursor-pointer">
@@ -488,9 +488,10 @@ body {
       </button>
     </div>
 
-    <form onsubmit="handleSchoolEmailSubmit(event)" class="space-y-3">
-      <input type="email" id="school-email-input" placeholder="nombre@pm.csfa.es" autocomplete="email"
-        class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs sm:text-sm text-slate-800" />
+    <div class="space-y-3">
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Se abrirá el inicio de sesión de Google para comprobar que tu cuenta pertenece a <strong>@pm.csfa.es</strong>.
+      </p>
       <p id="school-gate-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></p>
       <p id="school-gate-info" class="hidden text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5"></p>
 
@@ -498,12 +499,12 @@ body {
         <button type="button" onclick="closeSchoolGateModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
           Cerrar
         </button>
-        <button type="submit" id="school-google-login-btn"
+        <button type="button" onclick="handleGoogleSchoolLogin()" id="school-google-login-btn"
           class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer">
-          Guardar cuenta
+          Continuar con Google
         </button>
       </div>
-    </form>
+    </div>
   </div>
 </div>
 
@@ -669,18 +670,17 @@ body {
   </div>
 </div>
 
-<script>
-const APP_VERSION = "2026.12.12.06";
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+const APP_VERSION = "2026.12.12.07";
 const VERSION_STORAGE_KEY = "liga_4t_app_version";
 const STORAGE_KEY = "liga_4t_state_v14";
 const ACTIVE_WEEK_SLOT_STORAGE_KEY = "liga_4t_active_week_slot_v14";
 const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
 const SCHOOL_EMAIL_STORAGE_KEY = "liga_4t_school_email";
-const AUTHORIZED_EMAILS_STORAGE_KEY = "liga_4t_authorized_emails_v1";
 const SCHOOL_EMAIL_DOMAIN = "@pm.csfa.es";
-const DEFAULT_AUTHORIZED_EMAILS = [
-  "miquel.angel.ferragut@pm.csfa.es"
-];
 const DEFAULT_WEEK_SLOT_ID = "2026-12_7_8_9_10_11";
 const DEFAULT_WEEK_MONTH_KEY = "2026-12";
 const DEFAULT_WEEK_DATES = [7, 8, 9, 10, 11];
@@ -711,6 +711,25 @@ let calendarViewDate = new Date(2026, 11, 1);
 let activeDeviceTab = "daily";
 const DEVICE_TAB_STORAGE_KEY = "liga_4t_active_tab_v1";
 let audioCtx = null;
+
+// Inicializa Firebase Auth si existe configuracion en el entorno
+let firebaseAuth = null;
+let googleProvider = null;
+try {
+  if (typeof __firebase_config !== "undefined" && __firebase_config) {
+    const parsedConfig = typeof __firebase_config === "string"
+      ? JSON.parse(__firebase_config)
+      : __firebase_config;
+    if (parsedConfig && parsedConfig.apiKey) {
+      const app = initializeApp(parsedConfig);
+      firebaseAuth = getAuth(app);
+      googleProvider = new GoogleAuthProvider();
+      googleProvider.setCustomParameters({ prompt: "select_account" });
+    }
+  }
+} catch (err) {
+  firebaseAuth = null;
+}
 
 function setSchoolGateFeedback(errorMsg = "", infoMsg = "") {
   const errEl = document.getElementById("school-gate-error");
@@ -820,70 +839,11 @@ function normalizeEmailInput(rawEmail) {
     .toLowerCase();
 }
 
-function getAuthorizedEmails() {
-  try {
-    const raw = localStorage.getItem(AUTHORIZED_EMAILS_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        const cleanList = parsed
-          .map((item) => normalizeEmailInput(item))
-          .filter((item) => {
-            if (!item.endsWith(SCHOOL_EMAIL_DOMAIN)) return false;
-            const localPart = item.slice(0, item.length - SCHOOL_EMAIL_DOMAIN.length);
-            return /^[a-z0-9._+-]+$/i.test(localPart);
-          });
-        if (cleanList.length > 0) return Array.from(new Set(cleanList));
-      }
-    }
-  } catch (err) {
-    // Usar lista por defecto si falla la lectura
-  }
-  return [...DEFAULT_AUTHORIZED_EMAILS];
-}
-
-function saveAuthorizedEmails(list) {
-  const cleanList = Array.from(new Set(
-    (Array.isArray(list) ? list : [])
-      .map((item) => normalizeEmailInput(item))
-      .filter((item) => {
-        if (!item.endsWith(SCHOOL_EMAIL_DOMAIN)) return false;
-        const localPart = item.slice(0, item.length - SCHOOL_EMAIL_DOMAIN.length);
-        return /^[a-z0-9._+-]+$/i.test(localPart);
-      })
-  ));
-  if (cleanList.length === 0) return false;
-  try {
-    localStorage.setItem(AUTHORIZED_EMAILS_STORAGE_KEY, JSON.stringify(cleanList));
-    return true;
-  } catch (err) {
-    return false;
-  }
-}
-
 function isValidOfficialSchoolEmail(email) {
   const clean = normalizeEmailInput(email);
   if (!clean.endsWith(SCHOOL_EMAIL_DOMAIN)) return false;
   const localPart = clean.slice(0, clean.length - SCHOOL_EMAIL_DOMAIN.length);
-  if (!/^[a-z0-9._+-]+$/i.test(localPart)) return false;
-  const authorized = getAuthorizedEmails();
-  return authorized.includes(clean);
-}
-
-function getSavedSchoolEmail() {
-  try {
-    const saved = normalizeEmailInput(localStorage.getItem(SCHOOL_EMAIL_STORAGE_KEY) || "");
-    return isValidOfficialSchoolEmail(saved) ? saved : "";
-  } catch (err) {
-    return "";
-  }
-}
-
-function updateSchoolEmailBadge() {
-  const pill = document.getElementById("school-email-pill-text");
-  if (!pill) return;
-  const saved = getSavedSchoolEmail();
-  pill.textContent = saved || "Sin validar @pm.csfa.es";
+  return /^[a-z0-9._+-]+$/i.test(localPart);
 }
 
 function getSavedSchoolEmail() {
@@ -904,13 +864,14 @@ function updateSchoolEmailBadge() {
 
 function openSchoolGateModal() {
   const modal = document.getElementById("school-gate-modal");
-  const input = document.getElementById("school-email-input");
   if (!modal) return;
-  if (input) input.value = getSavedSchoolEmail() || "";
-  setSchoolGateFeedback("", "");
+  const saved = getSavedSchoolEmail();
+  setSchoolGateFeedback(
+    "",
+    saved ? `Cuenta verificada actual: ${saved}` : ""
+  );
   modal.classList.remove("hidden");
   modal.classList.add("flex");
-  if (input) input.focus();
 }
 
 function closeSchoolGateModal() {
@@ -930,36 +891,118 @@ function completeVerifiedSchoolLogin(email) {
   setSchoolGateFeedback("", "");
   updateSchoolEmailBadge();
   closeSchoolGateModal();
-  showToast("Cuenta guardada: " + cleanEmail);
+  showToast("Cuenta verificada: " + cleanEmail);
 }
 
-function handleSchoolEmailSubmit(event) {
-  if (event) event.preventDefault();
-  const input = document.getElementById("school-email-input");
-  const cleanEmail = normalizeEmailInput(input ? input.value : "");
-  const authorized = getAuthorizedEmails();
-  if (!isValidOfficialSchoolEmail(cleanEmail)) {
+function clearVerifiedSchoolSession() {
+  try {
+    localStorage.removeItem(SCHOOL_EMAIL_STORAGE_KEY);
+  } catch (err) {
+    // Ignorar error de almacenamiento
+  }
+  updateSchoolEmailBadge();
+}
+
+// Verifica la cuenta real mediante Google Auth y comprueba el dominio @pm.csfa.es
+async function handleGoogleSchoolLogin() {
+  const btn = document.getElementById("school-google-login-btn");
+  if (!firebaseAuth || !googleProvider) {
     setSchoolGateFeedback(
-      `Cuenta no autorizada (${cleanEmail || "vacía"}). Solo se permiten cuentas oficiales registradas en Liga 4t (${authorized.join(", ")}).`,
+      "Firebase Authentication no está configurado en este entorno. Ábrelo desde tu proyecto desplegado en Firebase.",
       ""
     );
     return;
   }
-  completeVerifiedSchoolLogin(cleanEmail);
-}
 
-async function handleGoogleSchoolLogin() {
-  const input = document.getElementById("school-email-input");
-  if (input && input.value.trim()) {
-    handleSchoolEmailSubmit(null);
-    return;
+  try {
+    if (btn) btn.disabled = true;
+    setSchoolGateFeedback("", "Abriendo ventana de Google para verificar tu cuenta...");
+    const result = await signInWithPopup(firebaseAuth, googleProvider);
+    const verifiedEmail = normalizeEmailInput(result && result.user && result.user.email);
+
+    if (!isValidOfficialSchoolEmail(verifiedEmail)) {
+      await signOut(firebaseAuth).catch(() => {});
+      clearVerifiedSchoolSession();
+      setSchoolGateFeedback(
+        `La cuenta ${verifiedEmail || "seleccionada"} no pertenece a ${SCHOOL_EMAIL_DOMAIN}. Debes iniciar sesión con tu cuenta oficial de Google del centro.`,
+        ""
+      );
+      return;
+    }
+
+    completeVerifiedSchoolLogin(verifiedEmail);
+  } catch (err) {
+    const code = err && err.code ? String(err.code) : "";
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+      setSchoolGateFeedback("Se cerró la ventana de Google antes de completar la verificación.", "");
+    } else if (code === "auth/unauthorized-domain") {
+      setSchoolGateFeedback("Este dominio no está autorizado en Firebase Authentication.", "");
+    } else {
+      setSchoolGateFeedback("No se pudo verificar la cuenta con Google. Inténtalo de nuevo.", "");
+    }
+  } finally {
+    if (btn) btn.disabled = false;
   }
-  openSchoolGateModal();
 }
 
 function reopenSchoolGatePrompt() {
   openSchoolGateModal();
 }
+
+if (firebaseAuth) {
+  onAuthStateChanged(firebaseAuth, (user) => {
+    const email = normalizeEmailInput(user && user.email);
+    if (user && isValidOfficialSchoolEmail(email)) {
+      try {
+        localStorage.setItem(SCHOOL_EMAIL_STORAGE_KEY, email);
+      } catch (err) {
+        // Ignorar error de almacenamiento
+      }
+      updateSchoolEmailBadge();
+    } else if (!user) {
+      clearVerifiedSchoolSession();
+    }
+  });
+}
+
+// Expone funciones usadas por los manejadores inline del DOM en módulo ES
+Object.assign(window, {
+  handleLogoUpload,
+  openLogoModal,
+  closeLogoModal,
+  resetCustomLogo,
+  openCalendarModal,
+  closeCalendarModal,
+  shiftCalendarMonth,
+  selectWeekFromCalendar,
+  togglePrivacyMode,
+  openAddModal,
+  closeAddModal,
+  handleBulkAdd,
+  handleQuickAdd,
+  reopenSchoolGatePrompt,
+  openSchoolGateModal,
+  closeSchoolGateModal,
+  handleGoogleSchoolLogin,
+  switchTab,
+  confirmZeroCurrentWeek,
+  confirmNextWeek,
+  confirmCloseMonth,
+  confirmResetAll,
+  exportCSV,
+  shiftMonthlyMonth,
+  toggleMonthlyMonthMenu,
+  selectMonthlyMonth,
+  jumpMonthlyToCurrentMonth,
+  cycleCriterion,
+  adjustExtra,
+  openEditModal,
+  closeEditModal,
+  handleSaveStudentEdit,
+  handleDeleteStudentFromModal,
+  handleBlockLabelChange,
+  closeConfirmModal
+});
 
 function getAudioContext() {
   try {
@@ -1447,10 +1490,6 @@ function loadState() {
   try {
     if (localStorage.getItem(VERSION_STORAGE_KEY) !== APP_VERSION) {
       localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
-    }
-    const savedEmail = normalizeEmailInput(localStorage.getItem(SCHOOL_EMAIL_STORAGE_KEY) || "");
-    if (savedEmail && !isValidOfficialSchoolEmail(savedEmail)) {
-      localStorage.removeItem(SCHOOL_EMAIL_STORAGE_KEY);
     }
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
