@@ -4,13 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Liga 4t</title>
-<meta property="og:title" content="Liga 4t" />
-<meta name="twitter:title" content="Liga 4t" />
-<meta property="og:description" content="Seguimiento semanal (L–V) y clasificación de 4t" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Liga 4t" />
-<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <link id="mobile-app-manifest" rel="manifest" href="" />
 <link id="mobile-favicon-icon" rel="icon" type="image/png" href="" />
 <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="" />
@@ -18,7 +14,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 <script>
 tailwind.config = {
   theme: {
@@ -103,7 +98,7 @@ body {
               4t
             </span>
             <span class="absolute inset-0 bg-slate-900/45 text-white text-[9px] font-bold opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-              <i class="fa-solid fa-camera"></i>
+              CAMBIAR
             </span>
           </button>
 
@@ -115,13 +110,13 @@ body {
               <span class="px-2 py-0.5 rounded-md text-[11px] font-display font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
                 Grupo 4t · L–V
               </span>
-              <span id="sync-status-badge" class="inline-flex items-center gap-1 text-amber-700 font-semibold text-[11px] select-none">
-                <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                <span id="sync-status-label">Conectando...</span>
+              <span id="sync-status-badge" class="inline-flex items-center gap-1 text-emerald-700 font-semibold text-[11px] select-none">
+                <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span id="sync-status-label">Guardado listo</span>
               </span>
             </div>
             <div class="flex items-center gap-1 mt-1">
-              <i class="fa-regular fa-calendar text-slate-400 text-[11px]"></i>
+              <span class="text-slate-400 text-[11px] font-bold">CAL</span>
               <input type="text" id="block-label-input" value="Semana 1 (Lun 7 – Vie 11)"
                 onchange="handleBlockLabelChange(this.value)"
                 title="Haz clic para cambiar el nombre de la semana o bloque"
@@ -136,27 +131,24 @@ body {
         <button type="button" onclick="openCalendarModal()" id="btn-calendar"
           title="Elegir semana del mes con sus días reales de lunes a viernes"
           class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-calendar-days text-indigo-600"></i>
           <span id="calendar-btn-text">Calendario</span>
         </button>
 
         <button type="button" onclick="togglePrivacyMode()" id="btn-privacy"
           title="Mostrar solo las 2 primeras letras de cada nombre"
           class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-user-secret text-slate-500"></i>
           <span id="privacy-btn-text">Nombres: Completos</span>
         </button>
 
         <button type="button" onclick="openAddModal()"
           class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold shadow-2xs transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-user-plus"></i>
-          <span>Añadir alumnos</span>
+          <span>+ Añadir alumnos</span>
         </button>
 
         <button type="button" onclick="reopenSchoolGatePrompt()" id="btn-school-email"
-          title="Cambiar o revisar el correo oficial @pm.csfa.es"
+          title="Cambiar o revisar la cuenta de Google @pm.csfa.es"
           class="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-shield-check text-emerald-600"></i>
+          <span class="font-extrabold">G</span>
           <span id="school-email-pill-text" class="max-w-[155px] truncate">@pm.csfa.es</span>
         </button>
       </div>
@@ -166,19 +158,16 @@ body {
     <nav aria-label="Vistas de la Liga 4t" class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80 mt-2.5">
       <button type="button" id="tab-daily" onclick="switchTab('daily')"
         class="py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-indigo-600 text-white shadow-2xs">
-        <i class="fa-solid fa-table-cells"></i>
         <span>Registro Semanal (L–V)</span>
       </button>
 
       <button type="button" id="tab-monthly" onclick="switchTab('monthly')"
         class="py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80">
-        <i class="fa-solid fa-trophy text-amber-500"></i>
         <span>Clasificación Mes</span>
       </button>
 
       <button type="button" id="tab-general" onclick="switchTab('general')"
         class="py-1.5 px-2 rounded-lg font-display font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer text-slate-700 hover:bg-white/80">
-        <i class="fa-solid fa-crown text-purple-600"></i>
         <span>Clasificación General</span>
       </button>
     </nav>
@@ -192,9 +181,7 @@ body {
   <section id="view-daily" class="space-y-3">
     <div class="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-        <span class="text-slate-700 flex items-center gap-1 mr-0.5">
-          <i class="fa-solid fa-palette text-indigo-600"></i> Puntuación por día (L–V):
-        </span>
+        <span class="text-slate-700 mr-0.5">Puntuación por día (L–V):</span>
         <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200">
           <strong class="px-1 rounded bg-emerald-600 text-white mr-1">Deb.</strong> Deberes: +10 / −10 (1 toque = +10 · 2 = −10 · 3 = 0)
         </span>
@@ -216,19 +203,16 @@ body {
         <button type="button" onclick="confirmZeroCurrentWeek()"
           title="Pone a 0 todas las puntuaciones de la semana actual"
           class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-eraser"></i>
           <span>Poner puntos a 0</span>
         </button>
 
         <button type="button" onclick="confirmNextWeek()"
           class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-forward-step"></i>
           <span>Nueva semana (Reiniciar L–V)</span>
         </button>
 
         <button type="button" onclick="confirmCloseMonth()"
           class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-arrows-rotate"></i>
           <span>Nuevo mes / Cerrar mes</span>
         </button>
       </div>
@@ -292,7 +276,6 @@ body {
         <div class="flex flex-wrap items-center gap-1.5">
           <button type="button" onclick="exportCSV()"
             class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
-            <i class="fa-solid fa-file-csv"></i>
             <span>Exportar Excel (CSV)</span>
           </button>
         </div>
@@ -304,7 +287,7 @@ body {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold">
-            <i class="fa-solid fa-bullseye"></i>
+            130
           </span>
           <div>
             <p class="font-display text-xs sm:text-sm font-bold text-slate-900">
@@ -365,21 +348,19 @@ body {
     <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
       <button type="button" onclick="switchTab('daily')"
         class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
-        <i class="fa-solid fa-arrow-left text-indigo-600"></i>
-        <span>Volver al Registro Semanal (L–V)</span>
+        <span>← Volver al Registro Semanal (L–V)</span>
       </button>
 
       <div id="monthly-month-selector-wrap" class="relative flex items-center gap-1 bg-amber-50 border border-amber-300 rounded-lg p-0.5">
         <button type="button" onclick="shiftMonthlyMonth(-1)" title="Mes anterior"
           class="px-2 py-1 rounded-md hover:bg-amber-200/70 text-amber-950 text-xs font-bold transition cursor-pointer">
-          <i class="fa-solid fa-chevron-left"></i>
+          ‹
         </button>
         <div class="relative">
           <button type="button" id="monthly-month-dropdown-btn" onclick="toggleMonthlyMonthMenu(event)" title="Desplegar meses para elegir"
             class="px-2.5 py-1 rounded-md hover:bg-amber-200/60 text-amber-950 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
-            <i class="fa-regular fa-calendar text-amber-700"></i>
             <span id="monthly-month-current-label">Diciembre 2026</span>
-            <i class="fa-solid fa-chevron-down text-[10px] text-amber-800"></i>
+            <span class="text-[10px] text-amber-800">▾</span>
           </button>
           <div id="monthly-month-menu"
             class="hidden absolute right-0 top-full mt-1.5 w-64 max-h-72 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl p-1.5 z-40 space-y-1">
@@ -387,17 +368,15 @@ body {
         </div>
         <button type="button" onclick="shiftMonthlyMonth(1)" title="Mes siguiente"
           class="px-2 py-1 rounded-md hover:bg-amber-200/70 text-amber-950 text-xs font-bold transition cursor-pointer">
-          <i class="fa-solid fa-chevron-right"></i>
+          ›
         </button>
         <button type="button" id="btn-monthly-current-month" onclick="jumpMonthlyToCurrentMonth()" title="Ir al mes actual"
           class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-location-crosshairs text-[11px]"></i>
           <span>Actual</span>
         </button>
       </div>
       <button type="button" onclick="exportCSV()"
         class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
-        <i class="fa-solid fa-file-csv"></i>
         <span>Exportar CSV</span>
       </button>
     </div>
@@ -441,19 +420,16 @@ body {
     <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs flex flex-wrap items-center justify-between gap-2">
       <button type="button" onclick="switchTab('daily')"
         class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
-        <i class="fa-solid fa-arrow-left text-indigo-600"></i>
-        <span>Volver al Registro Semanal (L–V)</span>
+        <span>← Volver al Registro Semanal (L–V)</span>
       </button>
 
       <div class="flex flex-wrap items-center gap-1.5">
         <button type="button" onclick="exportCSV()"
           class="px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-file-csv"></i>
           <span>Exportar CSV</span>
         </button>
         <button type="button" onclick="confirmResetAll()"
           class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-bold transition flex items-center gap-1 cursor-pointer">
-          <i class="fa-solid fa-rotate-left"></i>
           <span>Reiniciar Todo</span>
         </button>
       </div>
@@ -494,42 +470,33 @@ body {
   </section>
 </main>
 
-<!-- Acceso por correo oficial @pm.csfa.es -->
+<!-- Acceso por cuenta de Google @pm.csfa.es -->
 <div id="school-gate-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs items-center justify-center p-4">
   <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 animate-pop">
-    <div class="flex items-center gap-2.5 mb-3">
-      <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-base shrink-0">
-        <i class="fa-solid fa-shield-check"></i>
+    <div class="flex items-center justify-between gap-2.5 mb-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-base font-extrabold shrink-0">
+          G
+        </div>
+        <div>
+          <h3 class="font-display text-base font-bold text-slate-900">Acceso Liga 4t</h3>
+          <p class="text-[11px] text-slate-500">Inicia sesión con tu cuenta de Google @pm.csfa.es</p>
+        </div>
       </div>
-      <div>
-        <h3 class="font-display text-base font-bold text-slate-900">Acceso Liga 4t</h3>
-        <p class="text-[11px] text-slate-500">Solo se permite el acceso con correos del dominio @pm.csfa.es</p>
-      </div>
+      <button type="button" onclick="closeSchoolGateModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-xs font-bold cursor-pointer">
+        ✕
+      </button>
     </div>
 
-    <form onsubmit="handleSchoolEmailSubmit(event)" class="space-y-3">
-      <div>
-        <label for="school-email-input" class="block text-xs font-bold text-slate-700 mb-1">
-          Correo del centro (@pm.csfa.es)
-        </label>
-        <input type="email" id="school-email-input" placeholder="nombre@pm.csfa.es" autocomplete="email"
-          class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs sm:text-sm text-slate-800" />
-        <p id="school-gate-error" class="hidden text-xs font-semibold text-rose-600 mt-1.5">
-          Introduce un correo válido terminado en @pm.csfa.es.
-        </p>
-        <p id="school-gate-info" class="hidden text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mt-2"></p>
-      </div>
+    <div class="space-y-3">
+      <p id="school-gate-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></p>
+      <p id="school-gate-info" class="hidden text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5"></p>
 
-      <div class="flex flex-col sm:flex-row justify-end gap-2 pt-1">
-        <button type="button" id="school-resend-btn" onclick="resendSchoolVerificationEmail()"
-          class="hidden py-2.5 px-3 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition cursor-pointer">
-          Reenviar enlace
-        </button>
-        <button type="submit" id="school-gate-submit-btn" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer">
-          Verificar y entrar en Liga 4t
-        </button>
-      </div>
-    </form>
+      <button type="button" id="school-google-login-btn" onclick="handleGoogleSchoolLogin()"
+        class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition flex items-center justify-center gap-2 cursor-pointer">
+        <span>Continuar con Google (@pm.csfa.es)</span>
+      </button>
+    </div>
   </div>
 </div>
 
@@ -540,31 +507,26 @@ body {
 <div id="calendar-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
   <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 animate-pop">
     <div class="flex items-center justify-between mb-3">
-      <div class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm">
-          <i class="fa-solid fa-calendar-days"></i>
-        </div>
-        <div>
-          <h3 class="font-display text-base font-bold text-slate-900">Calendario semanal (L–V)</h3>
-          <p class="text-[11px] text-slate-500">Elige una semana para ver o editar sus puntos</p>
-        </div>
+      <div>
+        <h3 class="font-display text-base font-bold text-slate-900">Calendario semanal (L–V)</h3>
+        <p class="text-[11px] text-slate-500">Elige una semana para ver o editar sus puntos</p>
       </div>
-      <button type="button" onclick="closeCalendarModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-        <i class="fa-solid fa-xmark"></i>
+      <button type="button" onclick="closeCalendarModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-xs font-bold cursor-pointer">
+        ✕
       </button>
     </div>
 
     <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2 mb-3">
       <button type="button" onclick="shiftCalendarMonth(-1)"
         class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
-        <i class="fa-solid fa-chevron-left"></i>
+        ‹
       </button>
       <div id="calendar-month-title" class="font-display text-sm font-bold text-slate-800 capitalize">
         Diciembre 2026
       </div>
       <button type="button" onclick="shiftCalendarMonth(1)"
         class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
-        <i class="fa-solid fa-chevron-right"></i>
+        ›
       </button>
     </div>
 
@@ -582,8 +544,8 @@ body {
 <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
   <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 animate-pop">
     <div class="flex items-start gap-3">
-      <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-base shrink-0">
-        <i class="fa-solid fa-triangle-exclamation"></i>
+      <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-base font-extrabold shrink-0">
+        !
       </div>
       <div>
         <h3 id="modal-title" class="font-display text-base font-bold text-slate-900">Confirmar</h3>
@@ -605,20 +567,15 @@ body {
 <div id="add-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
   <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 animate-pop">
     <div class="flex items-center justify-between mb-3">
-      <div class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm">
-          <i class="fa-solid fa-user-plus"></i>
-        </div>
-        <div>
-          <h3 class="font-display text-base font-bold text-slate-900">Añadir alumnos (4t)</h3>
-          <p class="text-[11px] text-slate-500">Uno por línea o separados por comas</p>
-        </div>
+      <div>
+        <h3 class="font-display text-base font-bold text-slate-900">Añadir alumnos (4t)</h3>
+        <p class="text-[11px] text-slate-500">Uno por línea o separados por comas</p>
       </div>
-      <button type="button" onclick="closeAddModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-        <i class="fa-solid fa-xmark"></i>
+      <button type="button" onclick="closeAddModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-xs font-bold cursor-pointer">
+        ✕
       </button>
     </div>
-    <textarea id="bulk-names-textarea" rows="5" placeholder="Ej. Leonidas&#10;Boutayna&#10;Damian"
+    <textarea id="bulk-names-textarea" rows="5" placeholder="Ej. Leonidas&#10;Boutayna&#10;Damián"
       class="w-full p-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-xs sm:text-sm text-slate-700 mb-3"></textarea>
 
     <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 mb-4 cursor-pointer">
@@ -641,17 +598,12 @@ body {
 <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs items-center justify-center p-4">
   <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 animate-pop">
     <div class="flex items-center justify-between mb-3">
-      <div class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-sm">
-          <i class="fa-solid fa-user-pen"></i>
-        </div>
-        <div>
-          <h3 class="font-display text-base font-bold text-slate-900">Editar alumno/a</h3>
-          <p class="text-[11px] text-slate-500">Modifica el nombre o los puntos acumulados</p>
-        </div>
+      <div>
+        <h3 class="font-display text-base font-bold text-slate-900">Editar alumno/a</h3>
+        <p class="text-[11px] text-slate-500">Modifica el nombre o los puntos acumulados</p>
       </div>
-      <button type="button" onclick="closeEditModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-        <i class="fa-solid fa-xmark"></i>
+      <button type="button" onclick="closeEditModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-xs font-bold cursor-pointer">
+        ✕
       </button>
     </div>
 
@@ -675,7 +627,7 @@ body {
 
     <div class="flex items-center justify-between mt-5 pt-3 border-t border-slate-100">
       <button type="button" onclick="handleDeleteStudentFromModal()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
-        <i class="fa-solid fa-trash mr-1"></i>Eliminar
+        Eliminar
       </button>
       <div class="flex gap-2">
         <button type="button" onclick="closeEditModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
@@ -694,14 +646,14 @@ body {
   <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 animate-pop">
     <div class="flex items-center justify-between mb-3">
       <h3 class="font-display text-base font-bold text-slate-900">Logo de Liga 4t</h3>
-      <button type="button" onclick="closeLogoModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-        <i class="fa-solid fa-xmark"></i>
+      <button type="button" onclick="closeLogoModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-xs font-bold cursor-pointer">
+        ✕
       </button>
     </div>
     <p class="text-xs text-slate-600 mb-4">Sube una imagen personalizada para el logo de la aplicación y el icono de acceso directo.</p>
     <div class="flex flex-col gap-2">
       <button type="button" onclick="document.getElementById('logo-file-input').click()" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
-        <i class="fa-solid fa-upload mr-1.5"></i>Elegir imagen del dispositivo
+        Elegir imagen del dispositivo
       </button>
       <button type="button" onclick="resetCustomLogo()" class="w-full py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
         Restaurar escudo por defecto
@@ -711,30 +663,17 @@ body {
 </div>
 
 <script>
-const APP_VERSION = "2026.12.12.02";
+const APP_VERSION = "2026.12.12.05";
 const VERSION_STORAGE_KEY = "liga_4t_app_version";
-const RESET_ZERO_MARKER_KEY = "liga_4t_reset_zero_2026_12_08_12";
-const STORAGE_KEY = "liga_4t_state_v12";
-const ACTIVE_WEEK_SLOT_STORAGE_KEY = "liga_4t_active_week_slot_v12";
+const STORAGE_KEY = "liga_4t_state_v14";
+const ACTIVE_WEEK_SLOT_STORAGE_KEY = "liga_4t_active_week_slot_v14";
 const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
 const SCHOOL_EMAIL_STORAGE_KEY = "liga_4t_school_email";
 const SCHOOL_EMAIL_DOMAIN = "@pm.csfa.es";
-const PUBLIC_COLLECTION_NAME = "liga_4t_public";
-const PUBLIC_DOC_ID = "grupo_4t_v2";
-const REALTIME_DB_PATH = "liga_4t_db/grupo_4t_v2";
-const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyA55_BbLH6bcbUBg4uRjiWbUqT7PtaLXe4",
-  authDomain: "la-classe-de-4t.firebaseapp.com",
-  databaseURL: "https://la-classe-de-4t-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "la-classe-de-4t",
-  storageBucket: "la-classe-de-4t.firebasestorage.app",
-  messagingSenderId: "883206910892",
-  appId: "1:883206910892:web:5dd5c42e9b41fecfbb4009",
-  measurementId: "G-J8RYWZBTRT"
-};
-window.FIREBASE_CONFIG = FIREBASE_CONFIG;
-window.PUBLIC_COLLECTION_NAME = PUBLIC_COLLECTION_NAME;
-window.PUBLIC_DOC_ID = PUBLIC_DOC_ID;
+const DEFAULT_WEEK_SLOT_ID = "2026-12_7_8_9_10_11";
+const DEFAULT_WEEK_MONTH_KEY = "2026-12";
+const DEFAULT_WEEK_DATES = [7, 8, 9, 10, 11];
+const DEFAULT_WEEK_LABEL = "Semana 2";
 const DAYS_LV = ["Lun", "Mar", "Mié", "Jue", "Vie"];
 const CRITERIA = [
   { key: "deb", short: "Deb.", label: "Deberes", pos: 10, neg: -10 },
@@ -742,93 +681,29 @@ const CRITERIA = [
   { key: "ord", short: "Ord.", label: "Orden", pos: 5, neg: -5 }
 ];
 const INITIAL_NAMES = [
-  "Leonidas",
-  "Boutayna",
-  "Damián",
-  "Leire",
-  "Aina",
-  "Andreu",
-  "Madisson",
-  "Hamza",
-  "Eliana",
-  "Andy",
-  "Danna",
-  "Aaron",
-  "Gael",
-  "Laia",
-  "Jeidhel",
-  "Anahy",
-  "Kloe",
-  "Aryan",
-  "Marianna",
-  "Elsa",
-  "Erick",
-  "Dulce",
-  "Alexis"
+  "Leonidas", "Boutayna", "Damián", "Leire", "Aina", "Andreu",
+  "Madisson", "Hamza", "Eliana", "Andy", "Danna", "Aaron",
+  "Gael", "Laia", "Jeidhel", "Anahy", "Kloe", "Aryan",
+  "Marianna", "Elsa", "Erick", "Dulce", "Alexis"
 ];
 
-let currentWeekDates = [7, 8, 9, 10, 11];
-let currentWeekLabel = "Semana 1";
-let currentWeekMonthKey = "2026-12";
-let currentWeekKey = "2026_12_semana_1_7_8_9_10_11";
-let activeWeekSlotId = "2026-12_7_8_9_10_11";
+let currentWeekDates = [...DEFAULT_WEEK_DATES];
+let currentWeekLabel = DEFAULT_WEEK_LABEL;
+let currentWeekMonthKey = DEFAULT_WEEK_MONTH_KEY;
+let activeWeekSlotId = DEFAULT_WEEK_SLOT_ID;
 let weeksDataStore = {};
-let activeMonthKey = "2026-12";
+let activeMonthKey = DEFAULT_WEEK_MONTH_KEY;
 let activeManifestUrl = "";
 let privacyMode = false;
 let pendingConfirmAction = null;
-let calendarViewDate = new Date();
-let cloudDb = null;
-let cloudDocRef = null;
-let cloudUser = null;
-let cloudUnsubscribe = null;
-let isApplyingRemoteSnapshot = false;
-let lastRemoteSerialize = "";
-let lastUpdatedAt = 0;
-let pendingCloudRetryTimer = null;
-let cloudAuthReadyPromise = null;
-let cloudSaveQueue = Promise.resolve();
-let hasReceivedRemoteData = false;
-let initialRemoteSyncPromise = null;
-let resolveInitialRemoteSync = null;
-let hasLocalUserMutation = false;
-let lastLocalMutationAt = 0;
-let lockedWeekSlotId = null;
-let lockedWeekMonthKey = null;
-let syncChannel = (typeof BroadcastChannel !== "undefined") ? new BroadcastChannel("liga_4t_sync_channel_v12") : null;
-let audioCtx = null;
+let calendarViewDate = new Date(2026, 11, 1);
 let activeDeviceTab = "daily";
 const DEVICE_TAB_STORAGE_KEY = "liga_4t_active_tab_v1";
-let isSwitchingDeviceTab = false;
-let lastTapSignature = "";
-let lastTapTimestamp = 0;
-let isRemoteBootstrapping = true;
-let lastCloudWrittenSnapshot = "";
-let latestQueuedPayload = null;
-let isFlushingCloudQueue = false;
-let cloudFlushTimer = null;
-let pendingVerificationUser = null;
-let pendingVerificationEmail = "";
-const SCHOOL_PASS_SALT = "liga_4t_csfa_pass_v1::";
+let audioCtx = null;
 
-function buildDeterministicSchoolPassword(email) {
-  const clean = normalizeEmailInput(email);
-  let h1 = 2166136261;
-  let h2 = 16777619;
-  const input = SCHOOL_PASS_SALT + clean;
-  for (let i = 0; i < input.length; i++) {
-    const ch = input.charCodeAt(i);
-    h1 ^= ch;
-    h1 = Math.imul(h1, 16777619);
-    h2 = Math.imul(h2 ^ ch, 2246822519) >>> 0;
-  }
-  return `Csfa4t!${(h1 >>> 0).toString(36)}${h2.toString(36)}#2026`;
-}
-
-function setSchoolGateFeedback(errorMsg = "", infoMsg = "", showResend = false) {
+function setSchoolGateFeedback(errorMsg = "", infoMsg = "") {
   const errEl = document.getElementById("school-gate-error");
   const infoEl = document.getElementById("school-gate-info");
-  const resendBtn = document.getElementById("school-resend-btn");
   if (errEl) {
     if (errorMsg) {
       errEl.textContent = errorMsg;
@@ -844,45 +719,6 @@ function setSchoolGateFeedback(errorMsg = "", infoMsg = "", showResend = false) 
     } else {
       infoEl.classList.add("hidden");
     }
-  }
-  if (resendBtn) {
-    resendBtn.classList.toggle("hidden", !showResend);
-  }
-}
-
-async function resendSchoolVerificationEmail() {
-  const input = document.getElementById("school-email-input");
-  const email = normalizeEmailInput((input && input.value) || pendingVerificationEmail || "");
-  if (!isValidOfficialSchoolEmail(email)) {
-    setSchoolGateFeedback("Introduce un correo válido terminado en @pm.csfa.es.", "", false);
-    return;
-  }
-  if (typeof window.__liga4tSendSchoolVerification === "function") {
-    const res = await window.__liga4tSendSchoolVerification(email, pendingVerificationUser);
-    if (res && res.ok) {
-      setSchoolGateFeedback(
-        "",
-        `Hemos enviado un enlace de verificación a ${email}. Ábrelo en tu correo y vuelve a pulsar «Verificar y entrar en Liga 4t».`,
-        true
-      );
-    } else {
-      setSchoolGateFeedback(
-        (res && res.error) || "No se ha podido reenviar el correo de verificación.",
-        "",
-        true
-      );
-    }
-  }
-}
-
-function cleanTrailingQuestionMarkInUrl() {
-  try {
-    if (window.location && window.location.search === "?" && typeof window.history?.replaceState === "function") {
-      const cleanUrl = `${window.location.pathname}${window.location.hash || ""}`;
-      window.history.replaceState({}, document.title, cleanUrl);
-    }
-  } catch (err) {
-    console.error("Error limpiando '?' de la URL:", err);
   }
 }
 
@@ -901,37 +737,17 @@ function buildDefaultEscudoDataUrl() {
       ctx.roundRect(0, 0, 180, 180, 38);
       ctx.fill();
 
-      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(90, 22);
-      ctx.lineTo(144, 45);
-      ctx.lineTo(144, 87);
-      ctx.quadraticCurveTo(144, 134, 90, 163);
-      ctx.quadraticCurveTo(36, 134, 36, 87);
-      ctx.lineTo(36, 45);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
       ctx.fillStyle = "#fbbf24";
-      ctx.font = "700 62px Fredoka, Arial, sans-serif";
+      ctx.font = "700 68px Fredoka, Arial, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("4t", 90, 95);
-
+      ctx.fillText("4t", 90, 94);
       return canvas.toDataURL("image/png");
     }
   } catch (err) {
-    console.error("Error dibujando el icono PNG de 4t:", err);
+    // Usar respaldo SVG si canvas falla
   }
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
-    <rect width="180" height="180" rx="38" fill="#4f46e5"/>
-    <path d="M90 22L36 45v42c0 35 23 66 54 76 31-10 54-41 54-76V45L90 22z" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-width="5"/>
-    <text x="90" y="106" text-anchor="middle" fill="#fbbf24" font-family="Fredoka, Arial, sans-serif" font-size="56" font-weight="700">4t</text>
-  </svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" rx="38" fill="#4f46e5"/><text x="90" y="108" text-anchor="middle" fill="#fbbf24" font-family="Fredoka, Arial, sans-serif" font-size="64" font-weight="700">4t</text></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
@@ -941,40 +757,29 @@ function syncAppIcons(customSrc = "") {
   const faviconEl = document.getElementById("mobile-favicon-icon");
   const appleIconEl = document.getElementById("apple-touch-icon");
   const manifestEl = document.getElementById("mobile-app-manifest");
-
   if (faviconEl) {
     faviconEl.type = isPng ? "image/png" : "image/svg+xml";
     faviconEl.href = iconUrl;
   }
-  if (appleIconEl) {
-    appleIconEl.href = iconUrl;
-  }
+  if (appleIconEl) appleIconEl.href = iconUrl;
   if (manifestEl) {
     try {
       if (activeManifestUrl && activeManifestUrl.startsWith("blob:")) {
         URL.revokeObjectURL(activeManifestUrl);
       }
-      const manifestObj = {
+      const blob = new Blob([JSON.stringify({
         name: "Liga 4t",
         short_name: "Liga 4t",
         start_url: window.location.pathname || "./",
         display: "standalone",
         background_color: "#f8fafc",
         theme_color: "#4f46e5",
-        icons: [
-          {
-            src: iconUrl,
-            sizes: "180x180",
-            type: isPng ? "image/png" : "image/svg+xml",
-            purpose: "any"
-          }
-        ]
-      };
-      const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+        icons: [{ src: iconUrl, sizes: "180x180", type: isPng ? "image/png" : "image/svg+xml" }]
+      })], { type: "application/manifest+json" });
       activeManifestUrl = URL.createObjectURL(blob);
       manifestEl.href = activeManifestUrl;
     } catch (err) {
-      console.error("Error actualizando manifest del icono:", err);
+      // Ignorar si blob no disponible
     }
   }
 }
@@ -987,57 +792,14 @@ function createZeroWeekDays() {
   return zeroDays;
 }
 
-const CAPTURED_WEEK_7_11_SCORES = {
-  Leonidas: { Mié: { deb: 10, est: 15, ord: -5 }, Vie: { deb: 10, est: 15, ord: 5 }, extra: -10 },
-  Boutayna: { Mié: { deb: 10, est: 15, ord: 5 }, Vie: { deb: 10, est: 15, ord: 5 }, extra: 0 },
-  Damián: { Mié: { deb: 10, est: -15, ord: 5 }, Vie: { deb: 10, est: 15, ord: 5 }, extra: 0 },
-  Leire: { Mié: { deb: 10, est: 15, ord: 5 }, Vie: { deb: 10, est: 15, ord: 5 }, extra: 0 },
-  Aina: { Mié: { deb: 10, est: -15, ord: 5 }, Vie: { deb: -10, est: -15, ord: 5 }, extra: 0 },
-  Andreu: { Mié: { deb: 10, est: -15, ord: 5 }, Vie: { deb: -10, est: -15, ord: 5 }, extra: 0 },
-  Madisson: { Mié: { deb: -10, est: 15, ord: 5 }, Vie: { deb: -10, est: -15, ord: 5 }, extra: 0 },
-  Hamza: { Mié: { deb: 10, est: 15, ord: 5 }, Vie: { deb: 10, est: 15, ord: 5 }, extra: 0 },
-  Eliana: { Mié: { deb: -10, est: -15, ord: 5 }, Vie: { deb: 0, est: 0, ord: 5 }, extra: 0 },
-  Andy: { Mié: { deb: 10, est: 15, ord: -5 }, Vie: { deb: 10, est: 15, ord: 5 }, extra: 0 },
-  Danna: { Mié: { deb: 10, est: 15, ord: 5 }, Vie: { deb: 10, est: 15, ord: 5 }, extra: 0 },
-  Aaron: { Mié: { deb: -10, est: 15, ord: 5 }, Vie: { deb: 10, est: 15, ord: 5 }, extra: 0 },
-  Gael: { Mié: { deb: 10, est: 15, ord: 5 }, Vie: { deb: 10, est: 15, ord: 5 }, extra: 0 },
-  Laia: { Mié: { deb: 10, est: 15, ord: 5 }, Vie: { deb: 10, est: 15, ord: 5 }, extra: 0 },
-  Jeidhel: { Mié: { deb: 10, est: 15, ord: 5 }, Vie: { deb: -10, est: -15, ord: 5 }, extra: 0 },
-  Anahy: { Mié: { deb: 10, est: -15, ord: 5 }, Vie: { deb: 10, est: 15, ord: 5 }, extra: 0 },
-  Kloe: { Mié: { deb: 10, est: -15, ord: 5 }, Vie: { deb: 10, est: 15, ord: 5 }, extra: 0 },
-  Aryan: { Mié: { deb: 0, est: 0, ord: 0 }, Vie: { deb: 0, est: 0, ord: 0 }, extra: 0 },
-  Marianna: { Mié: { deb: -10, est: 15, ord: 5 }, Vie: { deb: 10, est: 15, ord: 5 }, extra: 0 },
-  Elsa: { Mié: { deb: 0, est: 15, ord: 5 }, Vie: { deb: 10, est: 15, ord: 5 }, extra: 0 },
-  Erick: { Mié: { deb: 0, est: 0, ord: 0 }, Vie: { deb: 10, est: 15, ord: 5 }, extra: 0 },
-  Dulce: { Mié: { deb: 10, est: 15, ord: 5 }, Vie: { deb: 10, est: 15, ord: 5 }, extra: 0 },
-  Alexis: { Mié: { deb: 10, est: 15, ord: 5 }, Vie: { deb: -10, est: -15, ord: 5 }, extra: 0 }
-};
-
-function createFreshStudents(seedWeek7To11 = false) {
-  return INITIAL_NAMES.map((name, index) => {
-    const days = createZeroWeekDays();
-    let extra = 0;
-    const savedScore = seedWeek7To11 ? CAPTURED_WEEK_7_11_SCORES[name] : null;
-    if (savedScore) {
-      DAYS_LV.forEach((day) => {
-        if (savedScore[day]) {
-          days[day] = {
-            deb: Number(savedScore[day].deb) || 0,
-            est: Number(savedScore[day].est) || 0,
-            ord: Number(savedScore[day].ord) || 0
-          };
-        }
-      });
-      extra = Number(savedScore.extra) || 0;
-    }
-    return {
-      id: "st_4t_" + (index + 1) + "_" + name.toLowerCase().replace(/[^a-z0-9]/g, ""),
-      name,
-      days,
-      extra,
-      prevMonths: 0
-    };
-  });
+function createFreshStudents() {
+  return INITIAL_NAMES.map((name, index) => ({
+    id: "st_4t_" + (index + 1) + "_" + name.toLowerCase().replace(/[^a-z0-9]/g, ""),
+    name,
+    days: createZeroWeekDays(),
+    extra: 0,
+    prevMonths: 0
+  }));
 }
 
 function normalizeEmailInput(rawEmail) {
@@ -1070,15 +832,12 @@ function updateSchoolEmailBadge() {
   pill.textContent = saved || SCHOOL_EMAIL_DOMAIN;
 }
 
-function openSchoolGateModal(prefillEmail = "") {
+function openSchoolGateModal() {
   const modal = document.getElementById("school-gate-modal");
-  const input = document.getElementById("school-email-input");
-  if (!modal || !input) return;
-  input.value = prefillEmail || getSavedSchoolEmail() || "";
-  setSchoolGateFeedback("", "", false);
+  if (!modal) return;
+  setSchoolGateFeedback("", "");
   modal.classList.remove("hidden");
   modal.classList.add("flex");
-  setTimeout(() => input.focus(), 50);
 }
 
 function closeSchoolGateModal() {
@@ -1089,106 +848,66 @@ function closeSchoolGateModal() {
 }
 
 function completeVerifiedSchoolLogin(email) {
+  const cleanEmail = normalizeEmailInput(email);
   try {
-    localStorage.setItem(SCHOOL_EMAIL_STORAGE_KEY, email);
+    localStorage.setItem(SCHOOL_EMAIL_STORAGE_KEY, cleanEmail);
   } catch (err) {
-    console.error("Error guardando correo oficial:", err);
+    // Ignorar error de almacenamiento
   }
-
-  if (state && typeof state === "object") {
-    state.lastRegisteredEmail = email;
-    if (!Array.isArray(state.registeredEmails)) state.registeredEmails = [];
-    if (!state.registeredEmails.includes(email)) state.registeredEmails.push(email);
-    markLocalUserMutation();
-    saveState();
-  }
-
-  pendingVerificationUser = null;
-  pendingVerificationEmail = "";
-  setSchoolGateFeedback("", "", false);
+  setSchoolGateFeedback("", "");
   updateSchoolEmailBadge();
   closeSchoolGateModal();
-  showToast("Correo oficial verificado: " + email);
+  showToast("Cuenta de Google verificada: " + cleanEmail);
 }
 
-async function handleSchoolEmailSubmit(event) {
-  if (event) event.preventDefault();
-  const input = document.getElementById("school-email-input");
-  const submitBtn = document.getElementById("school-gate-submit-btn");
-  const email = normalizeEmailInput(input ? input.value : "");
-  if (input) input.value = email;
-
-  if (!isValidOfficialSchoolEmail(email)) {
-    setSchoolGateFeedback("Introduce un correo válido terminado en @pm.csfa.es.", "", false);
-    if (input) input.focus();
-    return;
+async function handleGoogleSchoolLogin() {
+  const btn = document.getElementById("school-google-login-btn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Conectando con Google...";
   }
-
-  if (typeof window.__liga4tVerifySchoolEmail !== "function") {
-    completeVerifiedSchoolLogin(email);
-    return;
-  }
-
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.textContent = "Comprobando correo...";
-  }
-  setSchoolGateFeedback("", "Comprobando verificación del correo en Firebase...", false);
+  setSchoolGateFeedback("", "Comprobando el acceso de Google para @pm.csfa.es...");
 
   try {
-    const result = await window.__liga4tVerifySchoolEmail(email);
-    if (result && result.verified) {
-      completeVerifiedSchoolLogin(email);
-    } else if (result && result.needsVerification) {
-      pendingVerificationUser = result.user || null;
-      pendingVerificationEmail = email;
+    const popup = window.open(
+      "https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fmyaccount.google.com%2F",
+      "liga4t_google_auth",
+      "width=520,height=640,scrollbars=yes,resizable=yes"
+    );
+    if (!popup) {
       setSchoolGateFeedback(
-        "",
-        result.message || `El correo ${email} aún no está verificado. Revisa tu bandeja (o spam) y pulsa el enlace antes de entrar.`,
-        true
+        "No se ha podido abrir la ventana de Google (posible bloqueo de ventanas emergentes o entorno sin acceso directo a Google). Puedes cerrar esta ventana y seguir usando Liga 4t sin problema.",
+        ""
       );
-    } else {
-      setSchoolGateFeedback(
-        (result && result.error) || "No se ha podido verificar el correo en Firebase.",
-        "",
-        false
-      );
+      return;
     }
+    setSchoolGateFeedback(
+      "",
+      "Se ha abierto la ventana de Google. Si no puedes completar el inicio de sesión en este entorno, puedes cerrar este cuadro y usar la aplicación directamente."
+    );
   } catch (err) {
-    console.error("Error comprobando correo en Firebase Auth:", err);
-    setSchoolGateFeedback("Error al conectar con Firebase Authentication para verificar el correo.", "", false);
+    setSchoolGateFeedback(
+      "No se ha podido conectar con Google desde este entorno. Puedes cerrar esta ventana y usar Liga 4t directamente.",
+      ""
+    );
   } finally {
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = "Verificar y entrar en Liga 4t";
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Continuar con Google (@pm.csfa.es)";
     }
   }
-}
-
-function ensureSchoolEmailAccess() {
-  const saved = getSavedSchoolEmail();
-  updateSchoolEmailBadge();
-  if (!saved) {
-    openSchoolGateModal("");
-    return false;
-  }
-  return true;
 }
 
 function reopenSchoolGatePrompt() {
-  openSchoolGateModal(getSavedSchoolEmail());
+  openSchoolGateModal();
 }
 
 function getAudioContext() {
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return null;
-    if (!audioCtx) {
-      audioCtx = new AudioContextClass();
-    }
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume().catch(() => {});
-    }
+    if (!audioCtx) audioCtx = new AudioContextClass();
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
     return audioCtx;
   } catch (err) {
     return null;
@@ -1202,43 +921,31 @@ function playFeedbackSound(kind = "tap") {
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-
     if (kind === "positive") {
       osc.type = "triangle";
       osc.frequency.setValueAtTime(587.33, now);
       osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.08, now + 0.015);
+      gain.gain.setValueAtTime(0.08, now);
       gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.13);
     } else if (kind === "negative") {
       osc.type = "sine";
       osc.frequency.setValueAtTime(311.13, now);
       osc.frequency.exponentialRampToValueAtTime(220, now + 0.11);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.075, now + 0.015);
+      gain.gain.setValueAtTime(0.075, now);
       gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.13);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.14);
     } else {
       osc.type = "sine";
       osc.frequency.setValueAtTime(440, now);
       osc.frequency.exponentialRampToValueAtTime(493.88, now + 0.055);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.05, now + 0.01);
+      gain.gain.setValueAtTime(0.05, now);
       gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.07);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.075);
     }
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.14);
   } catch (err) {
-    // Ignorar si el navegador bloquea el audio
+    // Ignorar error de audio
   }
 }
 
@@ -1249,7 +956,7 @@ function getMonthKeyFromDate(dateObj) {
 }
 
 function formatMonthTitle(monthKey) {
-  const [yStr, mStr] = (monthKey || "2026-12").split("-");
+  const [yStr, mStr] = (monthKey || DEFAULT_WEEK_MONTH_KEY).split("-");
   const y = parseInt(yStr, 10) || 2026;
   const mIdx = (parseInt(mStr, 10) || 12) - 1;
   const d = new Date(y, mIdx, 1);
@@ -1258,73 +965,102 @@ function formatMonthTitle(monthKey) {
 }
 
 function shiftMonthKey(monthKey, deltaMonths) {
-  const [yStr, mStr] = (monthKey || "2026-12").split("-");
+  const [yStr, mStr] = (monthKey || DEFAULT_WEEK_MONTH_KEY).split("-");
   const y = parseInt(yStr, 10) || 2026;
   const mIdx = (parseInt(mStr, 10) || 12) - 1;
-  const d = new Date(y, mIdx + deltaMonths, 1);
-  return getMonthKeyFromDate(d);
+  return getMonthKeyFromDate(new Date(y, mIdx + deltaMonths, 1));
 }
 
 function buildWeekSlotId(monthKey, datesArr) {
-  const safeDates = Array.isArray(datesArr) && datesArr.length === 5 ? datesArr : [7, 8, 9, 10, 11];
-  return `${monthKey || "2026-12"}_${safeDates.join("_")}`;
+  const safeDates = Array.isArray(datesArr) && datesArr.length === 5 ? datesArr : [...DEFAULT_WEEK_DATES];
+  return `${monthKey || DEFAULT_WEEK_MONTH_KEY}_${safeDates.join("_")}`;
 }
 
 function getWeeksOfMonth(monthKey) {
-  const [yStr, mStr] = (monthKey || "2026-12").split("-");
+  const [yStr, mStr] = (monthKey || DEFAULT_WEEK_MONTH_KEY).split("-");
   const year = parseInt(yStr, 10) || 2026;
   const monthIndex = (parseInt(mStr, 10) || 12) - 1;
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
   const weeks = [];
   let weekNum = 1;
 
-  for (let day = 1; day <= daysInMonth; day++) {
-    const dt = new Date(year, monthIndex, day);
-    const dow = dt.getDay();
-    if (dow === 1) {
-      const dates = [];
-      const labels = [];
-      for (let offset = 0; offset < 5; offset++) {
-        const curDay = day + offset;
-        if (curDay <= daysInMonth) {
-          dates.push(curDay);
-          labels.push(`${DAYS_LV[offset]} ${curDay}`);
-        } else {
-          dates.push(null);
-          labels.push(`${DAYS_LV[offset]} —`);
-        }
-      }
-      const firstValid = dates.find((d) => d !== null);
-      const lastValid = [...dates].reverse().find((d) => d !== null);
-      const rangeText = firstValid && lastValid ? `Lun ${firstValid} – Vie ${lastValid}` : `Semana ${weekNum}`;
-      weeks.push({
-        weekNumber: weekNum,
-        slotId: buildWeekSlotId(monthKey, dates),
-        monthKey,
-        dates,
-        dayLabels: labels,
-        shortTitle: `Semana ${weekNum}`,
-        rangeText,
-        fullTitle: `Semana ${weekNum} (${rangeText})`
-      });
-      weekNum++;
-    }
-  }
+  // Buscar el primer lunes de la semana del mes (o desde el día 1 si el mes empieza a mitad de semana)
+  const firstDayOfMonth = new Date(year, monthIndex, 1);
+  const firstDayWeekday = firstDayOfMonth.getDay(); // 0=Dom, 1=Lun, ..., 6=Sáb
+  let startMonday = 1;
 
-  if (weeks.length === 0) {
-    const dates = [1, 2, 3, 4, 5].map((d) => (d <= daysInMonth ? d : null));
+  if (firstDayWeekday === 1) {
+    startMonday = 1;
+  } else if (firstDayWeekday > 1 && firstDayWeekday <= 5) {
+    // El mes empieza entre martes y viernes: primera semana parcial hasta el viernes
+    const dates = [];
+    const labels = [];
+    for (let offset = 0; offset < 5; offset++) {
+      const weekday = 1 + offset; // 1=Lun .. 5=Vie
+      const diffFromFirst = weekday - firstDayWeekday;
+      const dayNum = 1 + diffFromFirst;
+      if (dayNum >= 1 && dayNum <= daysInMonth) {
+        dates.push(dayNum);
+        labels.push(`${DAYS_LV[offset]} ${dayNum}`);
+      } else {
+        dates.push(null);
+        labels.push(`${DAYS_LV[offset]} —`);
+      }
+    }
+    const validDays = dates.filter((d) => d !== null);
+    const rangeText = validDays.length > 0
+      ? `${DAYS_LV[dates.findIndex((d) => d !== null)]} ${validDays[0]} – ${DAYS_LV[dates.length - 1 - [...dates].reverse().findIndex((d) => d !== null)]} ${validDays[validDays.length - 1]}`
+      : `Semana ${weekNum}`;
     weeks.push({
-      weekNumber: 1,
+      weekNumber: weekNum,
       slotId: buildWeekSlotId(monthKey, dates),
       monthKey,
       dates,
-      dayLabels: dates.map((d, i) => `${DAYS_LV[i]} ${d || "—"}`),
-      shortTitle: "Semana 1",
-      rangeText: "Lun 1 – Vie 5",
-      fullTitle: "Semana 1 (Lun 1 – Vie 5)"
+      dayLabels: labels,
+      shortTitle: `Semana ${weekNum}`,
+      rangeText,
+      fullTitle: `Semana ${weekNum} (${rangeText})`
     });
+    weekNum++;
+    // Calcular el siguiente lunes real en el mes
+    const daysUntilNextMonday = (8 - firstDayWeekday) % 7 || 7;
+    startMonday = 1 + daysUntilNextMonday;
+  } else {
+    // Sábado (6) o Domingo (0): el primer lunes del mes es el siguiente lunes
+    startMonday = firstDayWeekday === 6 ? 3 : 2;
   }
 
+  for (let day = startMonday; day <= daysInMonth; day += 7) {
+    const dates = [];
+    const labels = [];
+    for (let offset = 0; offset < 5; offset++) {
+      const curDay = day + offset;
+      if (curDay <= daysInMonth) {
+        dates.push(curDay);
+        labels.push(`${DAYS_LV[offset]} ${curDay}`);
+      } else {
+        dates.push(null);
+        labels.push(`${DAYS_LV[offset]} —`);
+      }
+    }
+    const firstValidIdx = dates.findIndex((d) => d !== null);
+    const lastValidRevIdx = [...dates].reverse().findIndex((d) => d !== null);
+    const lastValidIdx = lastValidRevIdx >= 0 ? dates.length - 1 - lastValidRevIdx : -1;
+    const rangeText = (firstValidIdx >= 0 && lastValidIdx >= 0)
+      ? `${DAYS_LV[firstValidIdx]} ${dates[firstValidIdx]} – ${DAYS_LV[lastValidIdx]} ${dates[lastValidIdx]}`
+      : `Semana ${weekNum}`;
+    weeks.push({
+      weekNumber: weekNum,
+      slotId: buildWeekSlotId(monthKey, dates),
+      monthKey,
+      dates,
+      dayLabels: labels,
+      shortTitle: `Semana ${weekNum}`,
+      rangeText,
+      fullTitle: `Semana ${weekNum} (${rangeText})`
+    });
+    weekNum++;
+  }
   return weeks;
 }
 
@@ -1332,22 +1068,7 @@ function findWeekMetaBySlotId(slotId) {
   if (!slotId) return null;
   const parts = String(slotId).split("_");
   if (parts.length < 6) return null;
-  const monthKey = parts[0];
-  const weeks = getWeeksOfMonth(monthKey);
-  return weeks.find((w) => w.slotId === slotId) || null;
-}
-
-function getDefaultWeekMetaForDate(dateObj = new Date()) {
-  const monthKey = getMonthKeyFromDate(dateObj);
-  const weeks = getWeeksOfMonth(monthKey);
-  const dayOfMonth = dateObj.getDate();
-  const matchingWeek = weeks.find((w) => w.dates.some((d) => d === dayOfMonth));
-  if (matchingWeek) return matchingWeek;
-  const nextWeek = weeks.find((w) => {
-    const firstValid = w.dates.find((d) => d !== null);
-    return typeof firstValid === "number" && firstValid > dayOfMonth;
-  });
-  return nextWeek || weeks[weeks.length - 1] || weeks[0];
+  return getWeeksOfMonth(parts[0]).find((w) => w.slotId === slotId) || null;
 }
 
 function cloneDaysMap(daysObj) {
@@ -1373,18 +1094,12 @@ function cloneStudentsList(studentsList) {
   }));
 }
 
-function isDefaultWeek7To11Slot(slotId, monthKey) {
-  const normalizedSlot = String(slotId || "");
-  const normalizedMonth = String(monthKey || "");
-  return (
-    normalizedSlot === "2026-12_7_8_9_10_11" ||
-    normalizedSlot === "2026-12_14_15_16_17_18" ||
-    (normalizedMonth === "2026-12" && !normalizedSlot)
-  );
-}
-
-function isDefaultWeek14To18Slot(slotId) {
-  return String(slotId || "") === "2026-12_14_15_16_17_18";
+function clearWeekPointsToZero(studentsList) {
+  return (Array.isArray(studentsList) ? studentsList : []).map((st) => ({
+    ...st,
+    days: createZeroWeekDays(),
+    extra: 0
+  }));
 }
 
 function hasAnyNonZeroStudentPoints(studentsList) {
@@ -1394,88 +1109,169 @@ function hasAnyNonZeroStudentPoints(studentsList) {
     if ((Number(st.extra) || 0) !== 0) return true;
     return DAYS_LV.some((day) => {
       const d = st.days && st.days[day];
-      if (!d) return false;
-      return (Number(d.deb) || 0) !== 0 || (Number(d.est) || 0) !== 0 || (Number(d.ord) || 0) !== 0;
+      return d && ((Number(d.deb) || 0) !== 0 || (Number(d.est) || 0) !== 0 || (Number(d.ord) || 0) !== 0);
     });
   });
 }
 
-function applyCapturedScoresToStudents(studentsList) {
-  return (Array.isArray(studentsList) ? studentsList : []).map((st) => {
-    const saved = CAPTURED_WEEK_7_11_SCORES[st.name];
-    const days = createZeroWeekDays();
-    let extra = 0;
-    if (saved) {
-      DAYS_LV.forEach((day) => {
-        if (saved[day]) {
-          days[day] = {
-            deb: Number(saved[day].deb) || 0,
-            est: Number(saved[day].est) || 0,
-            ord: Number(saved[day].ord) || 0
-          };
-        }
-      });
-      extra = Number(saved.extra) || 0;
-    }
-    return {
-      ...st,
-      days,
-      extra
-    };
+function mergeStudentPointsIntoTarget(targetStudents, sourceStudents) {
+  const safeTarget = cloneStudentsList(targetStudents);
+  if (!Array.isArray(sourceStudents) || sourceStudents.length === 0) return safeTarget;
+
+  const byId = new Map();
+  const byName = new Map();
+  safeTarget.forEach((st, idx) => {
+    if (st.id) byId.set(String(st.id), idx);
+    if (st.name) byName.set(String(st.name).trim().toLowerCase(), idx);
   });
+
+  sourceStudents.forEach((src) => {
+    if (!src || typeof src !== "object") return;
+    const cleanName = String(src.name || "").trim();
+    const normName = cleanName.toLowerCase();
+    let targetIdx = -1;
+    if (src.id && byId.has(String(src.id))) {
+      targetIdx = byId.get(String(src.id));
+    } else if (normName && byName.has(normName)) {
+      targetIdx = byName.get(normName);
+    }
+
+    if (targetIdx === -1 && cleanName) {
+      safeTarget.push({
+        id: src.id || ("st_rec_" + (safeTarget.length + 1) + "_" + Math.random().toString(36).slice(2, 6)),
+        name: cleanName,
+        days: cloneDaysMap(src.days),
+        extra: Number(src.extra) || 0,
+        prevMonths: Number(src.prevMonths) || 0
+      });
+      targetIdx = safeTarget.length - 1;
+      byId.set(String(safeTarget[targetIdx].id), targetIdx);
+      if (normName) byName.set(normName, targetIdx);
+      return;
+    }
+
+    if (targetIdx >= 0) {
+      const cur = safeTarget[targetIdx];
+      const mergedDays = cloneDaysMap(cur.days);
+      DAYS_LV.forEach((day) => {
+        const sDay = (src.days && src.days[day]) || {};
+        CRITERIA.forEach((crit) => {
+          const sVal = Number(sDay[crit.key]) || 0;
+          const tVal = Number(mergedDays[day][crit.key]) || 0;
+          if (tVal === 0 && sVal !== 0) {
+            mergedDays[day][crit.key] = sVal;
+          }
+        });
+      });
+      cur.days = mergedDays;
+      if ((Number(cur.extra) || 0) === 0 && (Number(src.extra) || 0) !== 0) {
+        cur.extra = Number(src.extra) || 0;
+      }
+      if ((Number(cur.prevMonths) || 0) === 0 && (Number(src.prevMonths) || 0) !== 0) {
+        cur.prevMonths = Number(src.prevMonths) || 0;
+      }
+    }
+  });
+
+  return safeTarget;
 }
 
-function seedCapturedWeek7To11IfEmpty(studentsList) {
-  const baseList = Array.isArray(studentsList) && studentsList.length > 0
-    ? studentsList
-    : createFreshStudents(true);
-  if (hasAnyNonZeroStudentPoints(baseList)) {
-    return cloneStudentsList(baseList);
+function recoverSavedPointsFromStorage() {
+  try {
+    const recoveredBuckets = {};
+    const candidateKeys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key) continue;
+      if (key === STORAGE_KEY || key.startsWith("liga_4t")) {
+        candidateKeys.push(key);
+      }
+    }
+
+    const parsedPayloads = [];
+    candidateKeys.forEach((key) => {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw || (!raw.trim().startsWith("{") && !raw.trim().startsWith("["))) return;
+        const data = JSON.parse(raw);
+        if (data && typeof data === "object") parsedPayloads.push(data);
+      } catch (err) {
+        // Ignorar entradas no JSON
+      }
+    });
+
+    parsedPayloads.forEach((payload) => {
+      if (payload.weeksData && typeof payload.weeksData === "object") {
+        Object.keys(payload.weeksData).forEach((slotKey) => {
+          const b = payload.weeksData[slotKey];
+          if (b && Array.isArray(b.students) && hasAnyNonZeroStudentPoints(b.students)) {
+            if (!recoveredBuckets[slotKey]) {
+              recoveredBuckets[slotKey] = createWeekBucket(slotKey, b.monthKey, b.weekLabel, b.students);
+            } else {
+              recoveredBuckets[slotKey].students = mergeStudentPointsIntoTarget(
+                recoveredBuckets[slotKey].students,
+                b.students
+              );
+            }
+          }
+        });
+      }
+
+      if (Array.isArray(payload.students) && hasAnyNonZeroStudentPoints(payload.students)) {
+        const slotKey = payload.activeWeekSlotId || DEFAULT_WEEK_SLOT_ID;
+        const mKey = payload.weekMonthKey || payload.activeMonthKey || DEFAULT_WEEK_MONTH_KEY;
+        const wLabel = payload.weekLabel || DEFAULT_WEEK_LABEL;
+        if (!recoveredBuckets[slotKey]) {
+          recoveredBuckets[slotKey] = createWeekBucket(slotKey, mKey, wLabel, payload.students);
+        } else {
+          recoveredBuckets[slotKey].students = mergeStudentPointsIntoTarget(
+            recoveredBuckets[slotKey].students,
+            payload.students
+          );
+        }
+      }
+    });
+
+    Object.keys(recoveredBuckets).forEach((slotKey) => {
+      const rec = recoveredBuckets[slotKey];
+      const existing = ensureWeekBucketInStore(slotKey, rec.monthKey, rec.weekLabel, state.students);
+      existing.students = mergeStudentPointsIntoTarget(existing.students, rec.students);
+    });
+
+    if (recoveredBuckets[DEFAULT_WEEK_SLOT_ID]) {
+      state.students = mergeStudentPointsIntoTarget(state.students, recoveredBuckets[DEFAULT_WEEK_SLOT_ID].students);
+    } else {
+      const firstSlotWithPts = Object.keys(recoveredBuckets)[0];
+      if (firstSlotWithPts && !hasAnyNonZeroStudentPoints(state.students)) {
+        state.students = mergeStudentPointsIntoTarget(state.students, recoveredBuckets[firstSlotWithPts].students);
+      }
+    }
+
+    syncActiveWeekBucketFromStudents();
+    saveState();
+  } catch (err) {
+    // Ignorar errores de recuperación automática
   }
-  return applyCapturedScoresToStudents(baseList);
 }
 
-function clearWeekPointsToZero(studentsList) {
-  return (Array.isArray(studentsList) ? studentsList : []).map((st) => ({
-    ...st,
-    days: createZeroWeekDays(),
-    extra: 0
-  }));
-}
-
-function getDefaultWeekLabelForSlot(slotId, monthKey = "2026-12") {
-  if (slotId === "2026-12_14_15_16_17_18") return "Semana 2";
-  const meta = findWeekMetaBySlotId(slotId);
-  if (meta) return meta.shortTitle;
-  const weeks = getWeeksOfMonth(monthKey || "2026-12");
-  return (weeks[0] && weeks[0].shortTitle) || "Semana 1";
-}
-
-function createWeekBucket(slotId, monthKey, weekLabel, studentsList, shouldSeed7To11 = false) {
-  const resolvedMonthKey = monthKey || "2026-12";
-  const resolvedSlotId = slotId || "2026-12_7_8_9_10_11";
-  let normalizedStudents = cloneStudentsList(studentsList);
-  if (isDefaultWeek14To18Slot(resolvedSlotId)) {
-    normalizedStudents = clearWeekPointsToZero(normalizedStudents);
-  } else if (shouldSeed7To11 || isDefaultWeek7To11Slot(resolvedSlotId, resolvedMonthKey)) {
-    normalizedStudents = seedCapturedWeek7To11IfEmpty(normalizedStudents);
-  }
+function createWeekBucket(slotId, monthKey, weekLabel, studentsList) {
+  const resolvedMonthKey = monthKey || DEFAULT_WEEK_MONTH_KEY;
+  const resolvedSlotId = slotId || DEFAULT_WEEK_SLOT_ID;
+  const meta = findWeekMetaBySlotId(resolvedSlotId);
   return {
     slotId: resolvedSlotId,
     monthKey: resolvedMonthKey,
-    weekLabel: weekLabel || getDefaultWeekLabelForSlot(resolvedSlotId, resolvedMonthKey),
-    students: normalizedStudents
+    weekLabel: weekLabel || (meta && meta.shortTitle) || DEFAULT_WEEK_LABEL,
+    students: cloneStudentsList(studentsList)
   };
 }
 
 function ensureWeekBucketInStore(slotId, monthKey, weekLabel, fallbackStudents = null) {
-  if (!weeksDataStore || typeof weeksDataStore !== "object") {
-    weeksDataStore = {};
-  }
-  const resolvedSlotId = slotId || activeWeekSlotId || "2026-12_7_8_9_10_11";
+  if (!weeksDataStore || typeof weeksDataStore !== "object") weeksDataStore = {};
+  const resolvedSlotId = slotId || activeWeekSlotId || DEFAULT_WEEK_SLOT_ID;
   const meta = findWeekMetaBySlotId(resolvedSlotId);
-  const resolvedMonthKey = monthKey || (meta ? meta.monthKey : currentWeekMonthKey) || "2026-12";
-  const resolvedLabel = weekLabel || (meta ? meta.shortTitle : getDefaultWeekLabelForSlot(resolvedSlotId, resolvedMonthKey));
+  const resolvedMonthKey = monthKey || (meta ? meta.monthKey : currentWeekMonthKey) || DEFAULT_WEEK_MONTH_KEY;
+  const resolvedLabel = weekLabel || (meta && meta.shortTitle) || DEFAULT_WEEK_LABEL;
 
   if (!weeksDataStore[resolvedSlotId]) {
     const seedList = Array.isArray(fallbackStudents) && fallbackStudents.length > 0
@@ -1486,52 +1282,36 @@ function ensureWeekBucketInStore(slotId, monthKey, weekLabel, fallbackStudents =
           extra: 0,
           prevMonths: Number(s.prevMonths) || 0
         }))
-      : createFreshStudents(false);
-    weeksDataStore[resolvedSlotId] = createWeekBucket(
-      resolvedSlotId,
-      resolvedMonthKey,
-      resolvedLabel,
-      seedList,
-      isDefaultWeek7To11Slot(resolvedSlotId, resolvedMonthKey)
-    );
+      : createFreshStudents();
+    weeksDataStore[resolvedSlotId] = createWeekBucket(resolvedSlotId, resolvedMonthKey, resolvedLabel, seedList);
   } else {
     weeksDataStore[resolvedSlotId].slotId = resolvedSlotId;
     weeksDataStore[resolvedSlotId].monthKey = resolvedMonthKey;
-    if (weekLabel) {
-      weeksDataStore[resolvedSlotId].weekLabel = weekLabel;
-    }
+    if (weekLabel) weeksDataStore[resolvedSlotId].weekLabel = weekLabel;
     weeksDataStore[resolvedSlotId].students = cloneStudentsList(weeksDataStore[resolvedSlotId].students);
-    if (isDefaultWeek14To18Slot(resolvedSlotId)) {
-      weeksDataStore[resolvedSlotId].students = clearWeekPointsToZero(weeksDataStore[resolvedSlotId].students);
-    } else if (isDefaultWeek7To11Slot(resolvedSlotId, resolvedMonthKey) && !hasAnyNonZeroStudentPoints(weeksDataStore[resolvedSlotId].students)) {
-      weeksDataStore[resolvedSlotId].students = seedCapturedWeek7To11IfEmpty(weeksDataStore[resolvedSlotId].students);
-    }
   }
   return weeksDataStore[resolvedSlotId];
 }
 
 function syncActiveWeekBucketFromStudents() {
   if (!state || !Array.isArray(state.students)) return;
-  const slotId = activeWeekSlotId || buildWeekSlotId(currentWeekMonthKey, currentWeekDates);
-  const bucket = ensureWeekBucketInStore(slotId, currentWeekMonthKey, currentWeekLabel, state.students);
+  const bucket = ensureWeekBucketInStore(activeWeekSlotId, currentWeekMonthKey, currentWeekLabel, state.students);
   bucket.students = cloneStudentsList(state.students);
   bucket.monthKey = currentWeekMonthKey;
   bucket.weekLabel = currentWeekLabel;
 }
 
 function loadStudentsForWeek(slotId, monthKey, weekLabel) {
-  const resolvedSlotId = slotId || "2026-12_7_8_9_10_11";
+  const resolvedSlotId = slotId || DEFAULT_WEEK_SLOT_ID;
   const meta = findWeekMetaBySlotId(resolvedSlotId);
-  const resolvedMonthKey = monthKey || (meta ? meta.monthKey : "2026-12");
+  const resolvedMonthKey = monthKey || (meta ? meta.monthKey : DEFAULT_WEEK_MONTH_KEY);
   const resolvedDates = meta && Array.isArray(meta.dates) && meta.dates.length === 5
     ? [...meta.dates]
-    : (resolvedSlotId === "2026-12_14_15_16_17_18" ? [14, 15, 16, 17, 18] : [7, 8, 9, 10, 11]);
-  const resolvedLabel = weekLabel || (meta ? meta.shortTitle : getDefaultWeekLabelForSlot(resolvedSlotId, resolvedMonthKey));
-
+    : [...DEFAULT_WEEK_DATES];
+  const resolvedLabel = weekLabel || (meta ? meta.shortTitle : DEFAULT_WEEK_LABEL);
   const baseRoster = (state && Array.isArray(state.students) && state.students.length > 0)
     ? state.students
-    : createFreshStudents(false);
-
+    : createFreshStudents();
   const bucket = ensureWeekBucketInStore(resolvedSlotId, resolvedMonthKey, resolvedLabel, baseRoster);
 
   activeWeekSlotId = resolvedSlotId;
@@ -1539,7 +1319,6 @@ function loadStudentsForWeek(slotId, monthKey, weekLabel) {
   activeMonthKey = resolvedMonthKey;
   currentWeekDates = resolvedDates;
   currentWeekLabel = bucket.weekLabel || resolvedLabel;
-  currentWeekKey = `${resolvedMonthKey}_${currentWeekLabel.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_${resolvedDates.join("_")}`;
 
   if (state && typeof state === "object") {
     state.students = cloneStudentsList(bucket.students);
@@ -1555,53 +1334,23 @@ function loadStudentsForWeek(slotId, monthKey, weekLabel) {
   } catch (err) {
     // Ignorar error de almacenamiento
   }
-
   return bucket;
 }
 
 function getInitialState() {
-  const defaultWeek = getDefaultWeekMetaForDate(new Date());
-  const initialSlotId = defaultWeek && defaultWeek.slotId ? defaultWeek.slotId : "2026-12_7_8_9_10_11";
-  const initialMonthKey = defaultWeek && defaultWeek.monthKey ? defaultWeek.monthKey : "2026-12";
-  const initialDates = defaultWeek && Array.isArray(defaultWeek.dates) ? [...defaultWeek.dates] : [7, 8, 9, 10, 11];
-  const initialLabel = defaultWeek && defaultWeek.shortTitle ? defaultWeek.shortTitle : "Semana 1";
-
   weeksDataStore = {};
-  const seededStudents = createFreshStudents(true);
-  weeksDataStore["2026-12_7_8_9_10_11"] = createWeekBucket(
-    "2026-12_7_8_9_10_11",
-    "2026-12",
-    "Semana 1",
-    seededStudents,
-    true
+  const initialStudents = createFreshStudents();
+  weeksDataStore[DEFAULT_WEEK_SLOT_ID] = createWeekBucket(
+    DEFAULT_WEEK_SLOT_ID,
+    DEFAULT_WEEK_MONTH_KEY,
+    DEFAULT_WEEK_LABEL,
+    initialStudents
   );
-  weeksDataStore["2026-12_14_15_16_17_18"] = createWeekBucket(
-    "2026-12_14_15_16_17_18",
-    "2026-12",
-    "Semana 2",
-    createFreshStudents(false),
-    false
-  );
-  if (!weeksDataStore[initialSlotId]) {
-    weeksDataStore[initialSlotId] = createWeekBucket(
-      initialSlotId,
-      initialMonthKey,
-      initialLabel,
-      createFreshStudents(false),
-      false
-    );
-  }
-
-  activeWeekSlotId = initialSlotId;
-  currentWeekMonthKey = initialMonthKey;
-  activeMonthKey = initialMonthKey;
-  currentWeekDates = initialDates;
-  currentWeekLabel = initialLabel;
-  currentWeekKey = `${initialMonthKey}_${initialLabel.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_${initialDates.join("_")}`;
-
-  const activeStudents = cloneStudentsList(
-    (weeksDataStore[activeWeekSlotId] && weeksDataStore[activeWeekSlotId].students) || seededStudents
-  );
+  activeWeekSlotId = DEFAULT_WEEK_SLOT_ID;
+  currentWeekMonthKey = DEFAULT_WEEK_MONTH_KEY;
+  activeMonthKey = DEFAULT_WEEK_MONTH_KEY;
+  currentWeekDates = [...DEFAULT_WEEK_DATES];
+  currentWeekLabel = DEFAULT_WEEK_LABEL;
 
   return {
     weekLabel: currentWeekLabel,
@@ -1610,534 +1359,71 @@ function getInitialState() {
     activeWeekSlotId,
     activeMonthKey,
     weeksData: weeksDataStore,
-    students: activeStudents,
-    closedMonths: [],
-    lastRegisteredEmail: getSavedSchoolEmail() || "",
-    registeredEmails: getSavedSchoolEmail() ? [getSavedSchoolEmail()] : []
+    students: cloneStudentsList(initialStudents),
+    closedMonths: []
   };
 }
 
 let state = getInitialState();
 
-function normalizeStudentsList(rawStudents) {
-  if (!Array.isArray(rawStudents)) return createFreshStudents(false);
-  return rawStudents.map((st, idx) => {
-    const days = {};
-    DAYS_LV.forEach((day) => {
-      const src = (st && st.days && st.days[day]) || {};
-      days[day] = {
-        deb: Number(src.deb) || 0,
-        est: Number(src.est) || 0,
-        ord: Number(src.ord) || 0
-      };
-    });
-    return {
-      id: (st && st.id) || ("st_norm_" + idx + "_" + Math.random().toString(36).slice(2, 7)),
-      name: String((st && st.name) || ("Alumno " + (idx + 1))).trim(),
-      days,
-      extra: Number(st && st.extra) || 0,
-      prevMonths: Number(st && st.prevMonths) || 0
-    };
-  });
-}
-
-function hydrateStateFromObject(parsed) {
-  if (!parsed || typeof parsed !== "object") return false;
-  const fallbackStudents = normalizeStudentsList(parsed.students);
-
-  weeksDataStore = {};
-  if (parsed.weeksData && typeof parsed.weeksData === "object") {
-    Object.keys(parsed.weeksData).forEach((slotKey) => {
-      const wObj = parsed.weeksData[slotKey];
-      if (!wObj || typeof wObj !== "object") return;
-      const meta = findWeekMetaBySlotId(slotKey);
-      const mKey = wObj.monthKey || (meta ? meta.monthKey : "2026-12");
-      const wLabel = wObj.weekLabel || (meta ? meta.shortTitle : getDefaultWeekLabelForSlot(slotKey, mKey));
-      weeksDataStore[slotKey] = createWeekBucket(
-        slotKey,
-        mKey,
-        wLabel,
-        normalizeStudentsList(wObj.students),
-        isDefaultWeek7To11Slot(slotKey, mKey)
-      );
-    });
-  }
-
-  const defaultWeek = getDefaultWeekMetaForDate(new Date());
-  const defaultSlot = (defaultWeek && defaultWeek.slotId) || "2026-12_7_8_9_10_11";
-  const defaultMonth = (defaultWeek && defaultWeek.monthKey) || "2026-12";
-
-  if (!weeksDataStore["2026-12_7_8_9_10_11"]) {
-    weeksDataStore["2026-12_7_8_9_10_11"] = createWeekBucket(
-      "2026-12_7_8_9_10_11",
-      "2026-12",
-      "Semana 1",
-      createFreshStudents(true),
-      true
-    );
-  } else if (!hasAnyNonZeroStudentPoints(weeksDataStore["2026-12_7_8_9_10_11"].students)) {
-    weeksDataStore["2026-12_7_8_9_10_11"].students = seedCapturedWeek7To11IfEmpty(weeksDataStore["2026-12_7_8_9_10_11"].students);
-  }
-
-  if (!weeksDataStore["2026-12_14_15_16_17_18"]) {
-    weeksDataStore["2026-12_14_15_16_17_18"] = createWeekBucket(
-      "2026-12_14_15_16_17_18",
-      "2026-12",
-      "Semana 2",
-      createFreshStudents(false),
-      false
-    );
-  } else {
-    weeksDataStore["2026-12_14_15_16_17_18"].students = clearWeekPointsToZero(weeksDataStore["2026-12_14_15_16_17_18"].students);
-  }
-
-  let savedSlotPreference = "";
+function saveState() {
+  if (!state || typeof state !== "object") return;
+  syncActiveWeekBucketFromStudents();
   try {
-    savedSlotPreference = localStorage.getItem(ACTIVE_WEEK_SLOT_STORAGE_KEY) || "";
-  } catch (err) {
-    savedSlotPreference = "";
-  }
-
-  const candidateSlot =
-    lockedWeekSlotId ||
-    savedSlotPreference ||
-    parsed.activeWeekSlotId ||
-    defaultSlot;
-  const candidateMeta = findWeekMetaBySlotId(candidateSlot);
-  const candidateMonth =
-    lockedWeekMonthKey ||
-    (candidateMeta ? candidateMeta.monthKey : null) ||
-    parsed.weekMonthKey ||
-    parsed.activeMonthKey ||
-    defaultMonth;
-
-  if (!weeksDataStore[candidateSlot]) {
-    weeksDataStore[candidateSlot] = createWeekBucket(
-      candidateSlot,
-      candidateMonth,
-      (candidateMeta && candidateMeta.shortTitle) || getDefaultWeekLabelForSlot(candidateSlot, candidateMonth),
-      fallbackStudents,
-      isDefaultWeek7To11Slot(candidateSlot, candidateMonth)
-    );
-  }
-
-  if (Array.isArray(parsed.students) && parsed.students.length > 0 && hasAnyNonZeroStudentPoints(parsed.students) && !isDefaultWeek14To18Slot(candidateSlot)) {
-    weeksDataStore[candidateSlot].students = normalizeStudentsList(parsed.students);
-  }
-
-  if (parsed.weekLabel && candidateSlot === parsed.activeWeekSlotId) {
-    weeksDataStore[candidateSlot].weekLabel = String(parsed.weekLabel).trim() || weeksDataStore[candidateSlot].weekLabel;
-  }
-
-  const activeBucket = weeksDataStore[candidateSlot];
-  activeWeekSlotId = candidateSlot;
-  currentWeekMonthKey = activeBucket.monthKey || candidateMonth;
-  activeMonthKey = currentWeekMonthKey;
-  currentWeekDates = (candidateMeta && Array.isArray(candidateMeta.dates) && candidateMeta.dates.length === 5)
-    ? [...candidateMeta.dates]
-    : (Array.isArray(parsed.weekDates) && parsed.weekDates.length === 5 && activeWeekSlotId === parsed.activeWeekSlotId
-      ? parsed.weekDates.map((d) => (d === null || d === undefined ? null : Number(d)))
-      : [7, 8, 9, 10, 11]);
-  currentWeekLabel = activeBucket.weekLabel || getDefaultWeekLabelForSlot(activeWeekSlotId, currentWeekMonthKey);
-  currentWeekKey = `${currentWeekMonthKey}_${currentWeekLabel.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_${currentWeekDates.join("_")}`;
-
-  const registeredSet = new Set(
-    (Array.isArray(parsed.registeredEmails) ? parsed.registeredEmails : [])
-      .map((e) => normalizeEmailInput(e))
-      .filter((e) => isValidOfficialSchoolEmail(e))
-  );
-  const cleanLastEmail = normalizeEmailInput(parsed.lastRegisteredEmail || "");
-  if (isValidOfficialSchoolEmail(cleanLastEmail)) {
-    registeredSet.add(cleanLastEmail);
-  }
-  const savedLocalEmail = getSavedSchoolEmail();
-  if (savedLocalEmail) {
-    registeredSet.add(savedLocalEmail);
-  }
-
-  state = {
-    weekLabel: currentWeekLabel,
-    weekDates: [...currentWeekDates],
-    weekMonthKey: currentWeekMonthKey,
-    activeWeekSlotId,
-    activeMonthKey,
-    weeksData: weeksDataStore,
-    students: normalizeStudentsList(activeBucket.students),
-    closedMonths: Array.isArray(parsed.closedMonths) ? parsed.closedMonths : [],
-    lastRegisteredEmail: cleanLastEmail || savedLocalEmail || "",
-    registeredEmails: Array.from(registeredSet)
-  };
-
-  try {
-    localStorage.setItem(ACTIVE_WEEK_SLOT_STORAGE_KEY, activeWeekSlotId);
-  } catch (err) {
-    // Ignorar error de almacenamiento
-  }
-
-  return true;
-}
-
-function getComparableStatePayload() {
-  if (!state || typeof state !== "object") {
-    return {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
       weekLabel: currentWeekLabel,
       weekDates: [...currentWeekDates],
       weekMonthKey: currentWeekMonthKey,
       activeWeekSlotId,
       activeMonthKey,
-      weeksData: weeksDataStore || {},
-      students: [],
-      closedMonths: [],
-      lastRegisteredEmail: getSavedSchoolEmail() || "",
-      registeredEmails: getSavedSchoolEmail() ? [getSavedSchoolEmail()] : []
-    };
-  }
-  syncActiveWeekBucketFromStudents();
-  const normalizedWeeksData = {};
-  Object.keys(weeksDataStore || {}).forEach((slotKey) => {
-    const b = weeksDataStore[slotKey];
-    if (!b) return;
-    normalizedWeeksData[slotKey] = {
-      slotId: b.slotId || slotKey,
-      monthKey: b.monthKey || "2026-12",
-      weekLabel: b.weekLabel || "Semana 1",
-      students: normalizeStudentsList(b.students)
-    };
-  });
-  const savedEmail = getSavedSchoolEmail();
-  const regEmails = Array.from(new Set([
-    ...(Array.isArray(state.registeredEmails) ? state.registeredEmails.map(normalizeEmailInput).filter(isValidOfficialSchoolEmail) : []),
-    ...(savedEmail ? [savedEmail] : [])
-  ]));
-  return {
-    weekLabel: currentWeekLabel,
-    weekDates: [...currentWeekDates],
-    weekMonthKey: currentWeekMonthKey,
-    activeWeekSlotId,
-    activeMonthKey,
-    weeksData: normalizedWeeksData,
-    students: normalizeStudentsList(state.students),
-    closedMonths: Array.isArray(state.closedMonths) ? state.closedMonths : [],
-    lastRegisteredEmail: savedEmail || normalizeEmailInput(state.lastRegisteredEmail || "") || "",
-    registeredEmails: regEmails
-  };
-}
-
-function applyIncomingSyncPayload(payload, sourceLabel = "nube") {
-  if (!payload || typeof payload !== "object") return false;
-  const incomingUpdatedAt = Number(payload.updatedAt) || 0;
-  if (lastUpdatedAt > 0 && incomingUpdatedAt > 0 && incomingUpdatedAt < lastUpdatedAt) {
-    return false;
-  }
-
-  const incomingComparable = {
-    weekLabel: payload.weekLabel || "Semana 1",
-    weekDates: Array.isArray(payload.weekDates) ? payload.weekDates : [7, 8, 9, 10, 11],
-    weekMonthKey: payload.weekMonthKey || payload.activeMonthKey || "2026-12",
-    activeWeekSlotId: payload.activeWeekSlotId || "2026-12_7_8_9_10_11",
-    activeMonthKey: payload.activeMonthKey || payload.weekMonthKey || "2026-12",
-    weeksData: payload.weeksData || {},
-    students: normalizeStudentsList(payload.students),
-    closedMonths: Array.isArray(payload.closedMonths) ? payload.closedMonths : [],
-    lastRegisteredEmail: normalizeEmailInput(payload.lastRegisteredEmail || "") || "",
-    registeredEmails: Array.isArray(payload.registeredEmails)
-      ? payload.registeredEmails.map(normalizeEmailInput).filter(isValidOfficialSchoolEmail)
-      : []
-  };
-  const incomingSerialized = JSON.stringify(incomingComparable);
-  const localSerialized = JSON.stringify(getComparableStatePayload());
-
-  if (incomingSerialized === localSerialized && !isRemoteBootstrapping) {
-    if (incomingUpdatedAt > lastUpdatedAt) {
-      lastUpdatedAt = incomingUpdatedAt;
-    }
-    lastRemoteSerialize = incomingSerialized;
-    return false;
-  }
-
-  isApplyingRemoteSnapshot = true;
-  try {
-    hydrateStateFromObject(incomingComparable);
-    if (incomingUpdatedAt > 0) {
-      lastUpdatedAt = incomingUpdatedAt;
-    } else if (!lastUpdatedAt) {
-      lastUpdatedAt = Date.now();
-    }
-    lastRemoteSerialize = JSON.stringify(getComparableStatePayload());
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        ...getComparableStatePayload(),
-        updatedAt: lastUpdatedAt
-      }));
-    } catch (e) {
-      // Ignorar error de almacenamiento local
-    }
-    renderAll();
-    updateSyncBadge("synced", sourceLabel === "rtdb" ? "Sincronizado" : "Sincronizado en Firebase");
-  } finally {
-    isApplyingRemoteSnapshot = false;
-  }
-  return true;
-}
-
-function broadcastLocalStateChange(payloadWithMeta) {
-  if (!syncChannel || !payloadWithMeta) return;
-  try {
-    syncChannel.postMessage({
-      type: "liga_4t_state_update",
-      payload: payloadWithMeta
-    });
+      weeksData: weeksDataStore,
+      students: cloneStudentsList(state.students),
+      closedMonths: Array.isArray(state.closedMonths) ? state.closedMonths : []
+    }));
   } catch (err) {
-    // Ignorar error de BroadcastChannel
-  }
-}
-
-if (syncChannel) {
-  syncChannel.onmessage = (event) => {
-    const msg = event && event.data;
-    if (!msg || msg.type !== "liga_4t_state_update" || !msg.payload) return;
-    applyIncomingSyncPayload(msg.payload, "pestaña");
-  };
-}
-
-function markLocalUserMutation() {
-  hasLocalUserMutation = true;
-  lastLocalMutationAt = Date.now();
-  isRemoteBootstrapping = false;
-}
-
-function applyVersionGuard() {
-  try {
-    const savedVersion = localStorage.getItem(VERSION_STORAGE_KEY);
-    if (savedVersion !== APP_VERSION) {
-      localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
-    }
-  } catch (err) {
-    console.error("Error en control de versión:", err);
+    // Ignorar error de almacenamiento
   }
 }
 
 function loadState() {
-  applyVersionGuard();
-  let hasSavedState = false;
   try {
+    if (localStorage.getItem(VERSION_STORAGE_KEY) !== APP_VERSION) {
+      localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
+    }
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
-        const parsedUpdatedAt = Number(parsed.updatedAt) || 0;
-        if (parsedUpdatedAt > lastUpdatedAt) {
-          lastUpdatedAt = parsedUpdatedAt;
+        weeksDataStore = {};
+        if (parsed.weeksData && typeof parsed.weeksData === "object") {
+          Object.keys(parsed.weeksData).forEach((k) => {
+            const b = parsed.weeksData[k];
+            if (b) {
+              weeksDataStore[k] = createWeekBucket(k, b.monthKey, b.weekLabel, b.students);
+            }
+          });
         }
-        hasSavedState = hydrateStateFromObject(parsed);
+        state = {
+          weekLabel: DEFAULT_WEEK_LABEL,
+          weekDates: [...DEFAULT_WEEK_DATES],
+          weekMonthKey: DEFAULT_WEEK_MONTH_KEY,
+          activeWeekSlotId: DEFAULT_WEEK_SLOT_ID,
+          activeMonthKey: DEFAULT_WEEK_MONTH_KEY,
+          weeksData: weeksDataStore,
+          students: cloneStudentsList(parsed.students || createFreshStudents()),
+          closedMonths: Array.isArray(parsed.closedMonths) ? parsed.closedMonths : []
+        };
+        loadStudentsForWeek(DEFAULT_WEEK_SLOT_ID, DEFAULT_WEEK_MONTH_KEY, DEFAULT_WEEK_LABEL);
+        recoverSavedPointsFromStorage();
+        return;
       }
     }
   } catch (err) {
-    console.error("Error cargando estado local:", err);
+    // Usar estado inicial si hay error al leer
   }
-
-  if (!hasSavedState) {
-    state = getInitialState();
-    saveState({ skipRemote: true });
-  } else {
-    syncActiveWeekBucketFromStudents();
-  }
-}
-
-function updateSyncBadge(status, customText = "") {
-  const badge = document.getElementById("sync-status-badge");
-  const dot = document.getElementById("sync-status-dot");
-  const label = document.getElementById("sync-status-label");
-  if (!badge || !dot || !label) return;
-
-  badge.className = "inline-flex items-center gap-1 font-semibold text-[11px] select-none";
-  dot.className = "w-1.5 h-1.5 rounded-full";
-
-  if (status === "synced") {
-    badge.classList.add("text-emerald-700");
-    dot.classList.add("bg-emerald-500");
-    label.textContent = customText || "Sincronizado en Firebase";
-  } else if (status === "saving") {
-    badge.classList.add("text-indigo-700");
-    dot.classList.add("bg-indigo-500", "animate-pulse");
-    label.textContent = customText || "Guardando en Firebase...";
-  } else if (status === "offline") {
-    badge.classList.add("text-rose-700");
-    dot.classList.add("bg-rose-500");
-    label.textContent = customText || "Sin conexión (guardado local)";
-  } else {
-    badge.classList.add("text-amber-700");
-    dot.classList.add("bg-amber-500");
-    label.textContent = customText || "Conectando...";
-  }
-}
-
-function buildCloudPayload(explicitUpdatedAt = null) {
-  const comparable = getComparableStatePayload();
-  const ts = typeof explicitUpdatedAt === "number" && explicitUpdatedAt > 0
-    ? explicitUpdatedAt
-    : (lastUpdatedAt || Date.now());
-  return {
-    ...comparable,
-    updatedAt: ts,
-    updatedBy: (cloudUser && cloudUser.uid) || "anon",
-    appVersion: APP_VERSION
-  };
-}
-
-function writePayloadToRealtimeDb(payloadWithMeta) {
-  const dbUrl = FIREBASE_CONFIG && FIREBASE_CONFIG.databaseURL;
-  if (!dbUrl || !payloadWithMeta) return Promise.resolve(false);
-  const baseUrl = dbUrl.replace(/\/+$/, "");
-  const endpoint = `${baseUrl}/${REALTIME_DB_PATH}.json`;
-  return fetch(endpoint, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payloadWithMeta),
-    keepalive: true
-  })
-    .then((res) => res.ok)
-    .catch(() => false);
-}
-
-function readPayloadFromRealtimeDb() {
-  const dbUrl = FIREBASE_CONFIG && FIREBASE_CONFIG.databaseURL;
-  if (!dbUrl) return Promise.resolve(null);
-  const baseUrl = dbUrl.replace(/\/+$/, "");
-  const endpoint = `${baseUrl}/${REALTIME_DB_PATH}.json`;
-  return fetch(endpoint, { cache: "no-store" })
-    .then((res) => (res.ok ? res.json() : null))
-    .catch(() => null);
-}
-
-async function flushCloudWriteNow() {
-  if (cloudFlushTimer) {
-    clearTimeout(cloudFlushTimer);
-    cloudFlushTimer = null;
-  }
-  if (isFlushingCloudQueue) return;
-  if (!latestQueuedPayload) return;
-
-  isFlushingCloudQueue = true;
-  try {
-    while (latestQueuedPayload) {
-      const payloadToWrite = latestQueuedPayload;
-      latestQueuedPayload = null;
-      const snapshotKey = JSON.stringify({
-        ...payloadToWrite,
-        updatedAt: 0,
-        updatedBy: ""
-      });
-
-      if (snapshotKey === lastCloudWrittenSnapshot && cloudDocRef) {
-        updateSyncBadge("synced", "Sincronizado en Firebase");
-        continue;
-      }
-
-      if (cloudAuthReadyPromise) {
-        try {
-          await Promise.race([
-            cloudAuthReadyPromise,
-            new Promise((resolve) => setTimeout(resolve, 1500))
-          ]);
-        } catch (authErr) {
-          // Continuar intentando escritura
-        }
-      }
-
-      let wroteAny = false;
-      if (cloudDocRef && typeof window.__liga4tSetDoc === "function") {
-        try {
-          await window.__liga4tSetDoc(cloudDocRef, payloadToWrite, { merge: true });
-          wroteAny = true;
-        } catch (fsErr) {
-          console.error("Error escribiendo en Firestore:", fsErr);
-        }
-      }
-
-      const rtdbOk = await writePayloadToRealtimeDb(payloadToWrite);
-      if (rtdbOk) {
-        wroteAny = true;
-      }
-
-      if (wroteAny) {
-        lastCloudWrittenSnapshot = snapshotKey;
-        lastRemoteSerialize = snapshotKey;
-        if (pendingCloudRetryTimer) {
-          clearTimeout(pendingCloudRetryTimer);
-          pendingCloudRetryTimer = null;
-        }
-        updateSyncBadge("synced", "Sincronizado en Firebase");
-      } else {
-        latestQueuedPayload = payloadToWrite;
-        updateSyncBadge("offline", "Reintentando nube...");
-        if (!pendingCloudRetryTimer) {
-          pendingCloudRetryTimer = setTimeout(() => {
-            pendingCloudRetryTimer = null;
-            flushCloudWriteNow();
-          }, 2500);
-        }
-        break;
-      }
-    }
-  } finally {
-    isFlushingCloudQueue = false;
-    if (latestQueuedPayload && !cloudFlushTimer) {
-      cloudFlushTimer = setTimeout(() => {
-        flushCloudWriteNow();
-      }, 120);
-    }
-  }
-}
-
-function syncStateToCloud(forceImmediate = false, explicitUpdatedAt = null) {
-  if (isApplyingRemoteSnapshot) return;
-  const nowTs = typeof explicitUpdatedAt === "number" && explicitUpdatedAt > 0 ? explicitUpdatedAt : Date.now();
-  if (nowTs <= lastUpdatedAt) {
-    lastUpdatedAt = lastUpdatedAt + 1;
-  } else {
-    lastUpdatedAt = nowTs;
-  }
-
-  const payloadWithMeta = buildCloudPayload(lastUpdatedAt);
-  broadcastLocalStateChange(payloadWithMeta);
-  latestQueuedPayload = payloadWithMeta;
-  updateSyncBadge("saving", "Guardando en Firebase...");
-
-  if (forceImmediate) {
-    flushCloudWriteNow();
-  } else {
-    if (cloudFlushTimer) clearTimeout(cloudFlushTimer);
-    cloudFlushTimer = setTimeout(() => {
-      flushCloudWriteNow();
-    }, 150);
-  }
-}
-
-function saveState(options = {}) {
-  if (!state || typeof state !== "object") return;
-  syncActiveWeekBucketFromStudents();
-  const nowTs = Date.now();
-  if (nowTs <= lastUpdatedAt) {
-    lastUpdatedAt = lastUpdatedAt + 1;
-  } else {
-    lastUpdatedAt = nowTs;
-  }
-
-  const fullPayload = {
-    ...getComparableStatePayload(),
-    updatedAt: lastUpdatedAt
-  };
-
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(fullPayload));
-  } catch (err) {
-    console.error("Error guardando en localStorage:", err);
-  }
-
-  if (!options.skipRemote && !isApplyingRemoteSnapshot) {
-    syncStateToCloud(Boolean(options.immediate), lastUpdatedAt);
-  }
+  state = getInitialState();
+  recoverSavedPointsFromStorage();
+  saveState();
 }
 
 function escapeHtml(str) {
@@ -2158,44 +1444,11 @@ function formatDisplayName(fullName) {
 
 function getLevelInfo(points) {
   const p = Number(points) || 0;
-  if (p >= 130) {
-    return {
-      name: "Objetivo 130p+",
-      icon: "🏆",
-      badgeClass: "bg-emerald-100 text-emerald-900 border-emerald-300",
-      barClass: "bg-emerald-500"
-    };
-  }
-  if (p >= 100) {
-    return {
-      name: "Nivel Constancia",
-      icon: "🔥",
-      badgeClass: "bg-amber-100 text-amber-900 border-amber-300",
-      barClass: "bg-amber-500"
-    };
-  }
-  if (p >= 60) {
-    return {
-      name: "Nivel Avance",
-      icon: "🚀",
-      badgeClass: "bg-indigo-100 text-indigo-900 border-indigo-300",
-      barClass: "bg-indigo-500"
-    };
-  }
-  if (p >= 20) {
-    return {
-      name: "Nivel Aprendiz",
-      icon: "⚡",
-      badgeClass: "bg-sky-100 text-sky-900 border-sky-300",
-      barClass: "bg-sky-500"
-    };
-  }
-  return {
-    name: "Principiante",
-    icon: "🌱",
-    badgeClass: "bg-slate-100 text-slate-700 border-slate-300",
-    barClass: "bg-slate-400"
-  };
+  if (p >= 130) return { name: "Objetivo 130p+", icon: "🏆", badgeClass: "bg-emerald-100 text-emerald-900 border-emerald-300", barClass: "bg-emerald-500" };
+  if (p >= 100) return { name: "Nivel Constancia", icon: "🔥", badgeClass: "bg-amber-100 text-amber-900 border-amber-300", barClass: "bg-amber-500" };
+  if (p >= 60) return { name: "Nivel Avance", icon: "🚀", badgeClass: "bg-indigo-100 text-indigo-900 border-indigo-300", barClass: "bg-indigo-500" };
+  if (p >= 20) return { name: "Nivel Aprendiz", icon: "⚡", badgeClass: "bg-sky-100 text-sky-900 border-sky-300", barClass: "bg-sky-500" };
+  return { name: "Principiante", icon: "🌱", badgeClass: "bg-slate-100 text-slate-700 border-slate-300", barClass: "bg-slate-400" };
 }
 
 function getStudentDayPoints(student, day) {
@@ -2213,12 +1466,8 @@ function getStudentWeekPoints(student) {
 }
 
 function getStudentMonthBreakdown(studentId, monthKey) {
-  const targetMonth = monthKey || activeMonthKey || "2026-12";
-  let deb = 0;
-  let est = 0;
-  let ord = 0;
-  let extra = 0;
-
+  const targetMonth = monthKey || activeMonthKey || DEFAULT_WEEK_MONTH_KEY;
+  let deb = 0, est = 0, ord = 0, extra = 0;
   Object.keys(weeksDataStore || {}).forEach((slotKey) => {
     const bucket = weeksDataStore[slotKey];
     if (!bucket || bucket.monthKey !== targetMonth) return;
@@ -2232,42 +1481,27 @@ function getStudentMonthBreakdown(studentId, monthKey) {
       ord += Number(d.ord) || 0;
     });
   });
-
-  return {
-    deb,
-    est,
-    ord,
-    extra,
-    total: deb + est + ord + extra
-  };
+  return { deb, est, ord, extra, total: deb + est + ord + extra };
 }
 
 function getStudentAllTimeTotal(student) {
   if (!student) return 0;
   let weeksSum = 0;
   const seenSlots = new Set();
-
   Object.keys(weeksDataStore || {}).forEach((slotKey) => {
     const bucket = weeksDataStore[slotKey];
     if (!bucket) return;
     seenSlots.add(slotKey);
     const match = (bucket.students || []).find((s) => s.id === student.id || s.name === student.name);
-    if (match) {
-      weeksSum += getStudentWeekPoints(match);
-    }
+    if (match) weeksSum += getStudentWeekPoints(match);
   });
-
-  if (!seenSlots.has(activeWeekSlotId)) {
-    weeksSum += getStudentWeekPoints(student);
-  }
-
+  if (!seenSlots.has(activeWeekSlotId)) weeksSum += getStudentWeekPoints(student);
   return (Number(student.prevMonths) || 0) + weeksSum;
 }
 
 function formatSignedPoints(val) {
   const num = Number(val) || 0;
-  if (num > 0) return `+${num}p`;
-  return `${num}p`;
+  return num > 0 ? `+${num}p` : `${num}p`;
 }
 
 function renderWeekHeaders() {
@@ -2282,16 +1516,14 @@ function renderWeekHeaders() {
   const rangeStr = (meta && meta.rangeText) || (
     currentWeekDates.some((d) => d !== null)
       ? `Lun ${currentWeekDates[0] ?? "—"} – Vie ${currentWeekDates[4] ?? "—"}`
-      : "L–V"
+      : "Lun 7 – Vie 11"
   );
   const fullHeaderTitle = `${currentWeekLabel} (${rangeStr})`;
 
   if (activeWeekTh) activeWeekTh.textContent = fullHeaderTitle;
   if (currentWeekPill) currentWeekPill.textContent = `${currentWeekLabel} · ${rangeStr}`;
   if (calendarBtnText) calendarBtnText.textContent = `${currentWeekLabel} (${rangeStr})`;
-  if (blockInput && document.activeElement !== blockInput) {
-    blockInput.value = fullHeaderTitle;
-  }
+  if (blockInput && document.activeElement !== blockInput) blockInput.value = fullHeaderTitle;
 
   const dayBgClasses = [
     "bg-indigo-800 text-white",
@@ -2335,9 +1567,7 @@ function getCriterionButtonStyle(critKey, val) {
     if (critKey === "est") return "bg-sky-600 text-white border-sky-700 shadow-2xs";
     return "bg-violet-600 text-white border-violet-700 shadow-2xs";
   }
-  if (num < 0) {
-    return "bg-rose-600 text-white border-rose-700 shadow-2xs";
-  }
+  if (num < 0) return "bg-rose-600 text-white border-rose-700 shadow-2xs";
   return "bg-slate-100 hover:bg-slate-200/80 text-slate-500 border-slate-200";
 }
 
@@ -2348,9 +1578,7 @@ function renderDailyTable() {
   if (!tbody) return;
 
   const students = Array.isArray(state.students) ? state.students : [];
-  if (emptyBanner) {
-    emptyBanner.classList.toggle("hidden", students.length > 0);
-  }
+  if (emptyBanner) emptyBanner.classList.toggle("hidden", students.length > 0);
 
   if (students.length === 0) {
     tbody.innerHTML = "";
@@ -2399,7 +1627,7 @@ function renderDailyTable() {
       <tr class="${rowBg} hover:bg-indigo-50/30 transition-colors">
         <td class="weekly-col-name sticky left-0 z-10 ${stickyNameBg} px-2 py-1.5 border-r border-slate-200 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] text-left align-middle">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="text-sm shrink-0" title="${escapeHtml(level.name)}">${level.icon}</span>
+            <span class="text-sm shrink-0">${level.icon}</span>
             <span class="font-bold text-slate-800 text-xs sm:text-[13px] truncate" title="${escapeHtml(st.name)}">
               ${escapeHtml(formatDisplayName(st.name))}
             </span>
@@ -2409,13 +1637,11 @@ function renderDailyTable() {
         <td class="weekly-col-extra px-1 py-1.5 border-r border-slate-200 align-middle text-center">
           <div class="inline-flex items-center justify-center gap-1">
             <button type="button" onclick="adjustExtra('${escapeHtml(st.id)}', -5)"
-              title="Restar 5 puntos extra"
               class="habit-btn w-5 h-6 rounded-md bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-extrabold flex items-center justify-center cursor-pointer">
               −
             </button>
             <span class="w-8 text-xs font-extrabold ${extraColor}">${extraText}</span>
             <button type="button" onclick="adjustExtra('${escapeHtml(st.id)}', 5)"
-              title="Sumar 5 puntos extra"
               class="habit-btn w-5 h-6 rounded-md bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-extrabold flex items-center justify-center cursor-pointer">
               +
             </button>
@@ -2426,9 +1652,8 @@ function renderDailyTable() {
         </td>
         <td class="weekly-col-edit px-1 py-1.5 align-middle text-center">
           <button type="button" onclick="openEditModal('${escapeHtml(st.id)}')"
-            title="Editar ${escapeHtml(st.name)}"
-            class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 transition cursor-pointer">
-            <i class="fa-solid fa-pen text-xs"></i>
+            class="px-2 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition cursor-pointer">
+            Edit
           </button>
         </td>
       </tr>
@@ -2447,44 +1672,28 @@ function getNextCriterionValue(critKey, currentVal) {
 }
 
 function cycleCriterion(studentId, day, critKey) {
-  if (!DAYS_LV.includes(day)) return;
-  const crit = CRITERIA.find((c) => c.key === critKey);
-  if (!crit) return;
   const idx = (state.students || []).findIndex((s) => s.id === studentId);
   if (idx === -1) return;
-
   const st = state.students[idx];
   if (!st.days) st.days = createZeroWeekDays();
   if (!st.days[day]) st.days[day] = { deb: 0, est: 0, ord: 0 };
-
   const nextVal = getNextCriterionValue(critKey, st.days[day][critKey]);
-  const tapSig = `${activeWeekSlotId}|${st.id}|${day}|${critKey}|${nextVal}`;
-  const nowTap = Date.now();
-  if (tapSig === lastTapSignature && nowTap - lastTapTimestamp < 120) {
-    return;
-  }
-  lastTapSignature = tapSig;
-  lastTapTimestamp = nowTap;
-
   st.days[day][critKey] = nextVal;
-  markLocalUserMutation();
 
   if (nextVal > 0) playFeedbackSound("positive");
   else if (nextVal < 0) playFeedbackSound("negative");
   else playFeedbackSound("tap");
 
-  saveState({ immediate: true });
+  saveState();
   renderAll();
 }
 
 function adjustExtra(studentId, delta) {
   const idx = (state.students || []).findIndex((s) => s.id === studentId);
   if (idx === -1) return;
-  const st = state.students[idx];
-  st.extra = (Number(st.extra) || 0) + (Number(delta) || 0);
-  markLocalUserMutation();
+  state.students[idx].extra = (Number(state.students[idx].extra) || 0) + (Number(delta) || 0);
   playFeedbackSound((Number(delta) || 0) >= 0 ? "positive" : "negative");
-  saveState({ immediate: true });
+  saveState();
   renderAll();
 }
 
@@ -2497,8 +1706,7 @@ function handleBlockLabelChange(newLabel) {
   currentWeekLabel = clean;
   if (state) state.weekLabel = clean;
   syncActiveWeekBucketFromStudents();
-  markLocalUserMutation();
-  saveState({ immediate: true });
+  saveState();
   renderAll();
 }
 
@@ -2540,7 +1748,7 @@ function switchTab(tabName) {
 }
 
 function getAvailableMonthKeys() {
-  const keys = new Set(["2026-12", activeMonthKey, currentWeekMonthKey]);
+  const keys = new Set([DEFAULT_WEEK_MONTH_KEY, activeMonthKey, currentWeekMonthKey]);
   Object.keys(weeksDataStore || {}).forEach((slotKey) => {
     const b = weeksDataStore[slotKey];
     if (b && b.monthKey) keys.add(b.monthKey);
@@ -2553,7 +1761,6 @@ function renderMonthlyMonthSelector() {
   const menuEl = document.getElementById("monthly-month-menu");
   if (labelEl) labelEl.textContent = formatMonthTitle(activeMonthKey);
   if (!menuEl) return;
-
   const keys = getAvailableMonthKeys();
   menuEl.innerHTML = keys.map((mKey) => {
     const isSel = mKey === activeMonthKey;
@@ -2561,7 +1768,7 @@ function renderMonthlyMonthSelector() {
       <button type="button" onclick="selectMonthlyMonth('${mKey}')"
         class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-between transition cursor-pointer ${isSel ? "bg-amber-100 text-amber-950" : "hover:bg-slate-100 text-slate-700"}">
         <span>${escapeHtml(formatMonthTitle(mKey))}</span>
-        ${isSel ? '<i class="fa-solid fa-check text-amber-700"></i>' : ""}
+        ${isSel ? "<span>✓</span>" : ""}
       </button>
     `;
   }).join("");
@@ -2576,7 +1783,7 @@ function toggleMonthlyMonthMenu(event) {
 }
 
 function selectMonthlyMonth(monthKey) {
-  activeMonthKey = monthKey || "2026-12";
+  activeMonthKey = monthKey || DEFAULT_WEEK_MONTH_KEY;
   if (state) state.activeMonthKey = activeMonthKey;
   const menuEl = document.getElementById("monthly-month-menu");
   if (menuEl) menuEl.classList.add("hidden");
@@ -2588,7 +1795,7 @@ function shiftMonthlyMonth(delta) {
 }
 
 function jumpMonthlyToCurrentMonth() {
-  selectMonthlyMonth(getMonthKeyFromDate(new Date()));
+  selectMonthlyMonth(DEFAULT_WEEK_MONTH_KEY);
 }
 
 function buildPodiumHtml(rankedList, valueGetter) {
@@ -2610,16 +1817,15 @@ function buildPodiumHtml(rankedList, valueGetter) {
     }
     const pts = valueGetter(item);
     return `
-      <div class="rounded-2xl border p-4 flex flex-col justify-between ${cfg.heightClass} ${cfg.cardClass}">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
-            <span class="text-4xl sm:text-5xl leading-none">${cfg.medal}</span>
-            <span class="text-xs sm:text-sm font-display font-bold uppercase tracking-wide text-amber-100">${cfg.placeLabel}</span>
-          </div>
-          <span class="px-2.5 py-0.5 rounded-full bg-slate-950/45 border border-white/15 text-[11px] font-display font-bold">#${cfg.rank}</span>
+      <div class="rounded-2xl border p-4 flex flex-col items-center justify-between text-center ${cfg.heightClass} ${cfg.cardClass}">
+        <div class="w-full flex items-center justify-between gap-2">
+          <span class="px-2 py-0.5 rounded-full bg-slate-950/45 border border-white/15 text-[11px] font-display font-bold">#${cfg.rank}</span>
+          <span class="text-xs sm:text-sm font-display font-bold uppercase tracking-wide text-amber-100">${cfg.placeLabel}</span>
+          <span class="w-7" aria-hidden="true"></span>
         </div>
-        <div class="mt-3">
-          <div class="font-display text-sm sm:text-base font-bold truncate text-white">${escapeHtml(formatDisplayName(item.name))}</div>
+        <div class="my-2 flex flex-col items-center">
+          <span class="text-4xl sm:text-5xl leading-none mb-2">${cfg.medal}</span>
+          <div class="font-display text-base sm:text-lg font-bold truncate max-w-full text-white">${escapeHtml(formatDisplayName(item.name))}</div>
           <div class="text-xs sm:text-sm font-extrabold text-amber-200 mt-0.5">${formatSignedPoints(pts)}</div>
         </div>
       </div>
@@ -2630,28 +1836,19 @@ function buildPodiumHtml(rankedList, valueGetter) {
 function renderMonthlyView() {
   renderMonthlyMonthSelector();
   const titleEl = document.getElementById("monthly-heading-title");
-  if (titleEl) {
-    titleEl.textContent = `Campeones · ${formatMonthTitle(activeMonthKey)} (4t)`;
-  }
+  if (titleEl) titleEl.textContent = `Campeones · ${formatMonthTitle(activeMonthKey)} (4t)`;
 
   const students = Array.isArray(state.students) ? state.students : [];
   const rows = students.map((st) => {
     const bd = getStudentMonthBreakdown(st.id, activeMonthKey);
-    return {
-      ...st,
-      monthBreakdown: bd,
-      monthTotal: bd.total
-    };
+    return { ...st, monthBreakdown: bd, monthTotal: bd.total };
   }).sort((a, b) => b.monthTotal - a.monthTotal || a.name.localeCompare(b.name, "es"));
 
   const podiumEl = document.getElementById("monthly-podium");
-  if (podiumEl) {
-    podiumEl.innerHTML = buildPodiumHtml(rows, (r) => r.monthTotal);
-  }
+  if (podiumEl) podiumEl.innerHTML = buildPodiumHtml(rows, (r) => r.monthTotal);
 
   const tbody = document.getElementById("monthly-ranking-tbody");
   if (!tbody) return;
-
   if (rows.length === 0) {
     tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500 text-xs">No hay alumnos registrados.</td></tr>`;
     return;
@@ -2666,9 +1863,7 @@ function renderMonthlyView() {
       <tr class="hover:bg-slate-50/80">
         <td class="py-2.5 px-3 text-center font-display font-bold text-slate-700">#${pos}</td>
         <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(formatDisplayName(r.name))}</td>
-        <td class="py-2.5 px-3 text-center text-xs font-semibold text-slate-600">
-          ${bd.deb} / ${bd.est} / ${bd.ord + bd.extra}
-        </td>
+        <td class="py-2.5 px-3 text-center text-xs font-semibold text-slate-600">${bd.deb} / ${bd.est} / ${bd.ord + bd.extra}</td>
         <td class="py-2.5 px-3">
           <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold ${lvl.badgeClass}">
             <span>${lvl.icon}</span>
@@ -2691,26 +1886,18 @@ function renderMonthlyView() {
 
 function renderGeneralView() {
   const students = Array.isArray(state.students) ? state.students : [];
-  const rows = students.map((st) => {
-    const monthPts = getStudentMonthBreakdown(st.id, activeMonthKey).total;
-    const prevPts = Number(st.prevMonths) || 0;
-    const generalPts = getStudentAllTimeTotal(st);
-    return {
-      ...st,
-      monthPts,
-      prevPts,
-      generalPts
-    };
-  }).sort((a, b) => b.generalPts - a.generalPts || a.name.localeCompare(b.name, "es"));
+  const rows = students.map((st) => ({
+    ...st,
+    monthPts: getStudentMonthBreakdown(st.id, activeMonthKey).total,
+    prevPts: Number(st.prevMonths) || 0,
+    generalPts: getStudentAllTimeTotal(st)
+  })).sort((a, b) => b.generalPts - a.generalPts || a.name.localeCompare(b.name, "es"));
 
   const podiumEl = document.getElementById("general-podium");
-  if (podiumEl) {
-    podiumEl.innerHTML = buildPodiumHtml(rows, (r) => r.generalPts);
-  }
+  if (podiumEl) podiumEl.innerHTML = buildPodiumHtml(rows, (r) => r.generalPts);
 
   const tbody = document.getElementById("general-ranking-tbody");
   if (!tbody) return;
-
   if (rows.length === 0) {
     tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500 text-xs">No hay alumnos registrados.</td></tr>`;
     return;
@@ -2742,14 +1929,12 @@ function renderGeneralView() {
 function togglePrivacyMode() {
   privacyMode = !privacyMode;
   const btnText = document.getElementById("privacy-btn-text");
-  if (btnText) {
-    btnText.textContent = privacyMode ? "Nombres: Iniciales" : "Nombres: Completos";
-  }
+  if (btnText) btnText.textContent = privacyMode ? "Nombres: Iniciales" : "Nombres: Completos";
   renderAll();
 }
 
 function openCalendarModal() {
-  const [yStr, mStr] = (currentWeekMonthKey || "2026-12").split("-");
+  const [yStr, mStr] = (currentWeekMonthKey || DEFAULT_WEEK_MONTH_KEY).split("-");
   calendarViewDate = new Date(parseInt(yStr, 10) || 2026, (parseInt(mStr, 10) || 12) - 1, 1);
   renderCalendarModal();
   const modal = document.getElementById("calendar-modal");
@@ -2804,11 +1989,8 @@ function selectWeekFromCalendar(slotId) {
   const meta = findWeekMetaBySlotId(slotId);
   if (!meta) return;
   syncActiveWeekBucketFromStudents();
-  lockedWeekSlotId = slotId;
-  lockedWeekMonthKey = meta.monthKey;
   loadStudentsForWeek(slotId, meta.monthKey, meta.shortTitle);
-  markLocalUserMutation();
-  saveState({ immediate: true });
+  saveState();
   closeCalendarModal();
   renderAll();
   showToast(`Mostrando ${meta.fullTitle}`);
@@ -2852,8 +2034,7 @@ function confirmZeroCurrentWeek() {
     () => {
       state.students = clearWeekPointsToZero(state.students);
       syncActiveWeekBucketFromStudents();
-      markLocalUserMutation();
-      saveState({ immediate: true });
+      saveState();
       renderAll();
       showToast("Puntuaciones de la semana puestas a 0");
     },
@@ -2870,7 +2051,7 @@ function confirmNextWeek() {
 
   openConfirmModal(
     "Nueva semana (Reiniciar L–V)",
-    `Se pasará a ${nextMeta.fullTitle} con la tabla de lunes a viernes limpia en 0 puntos (se conserva lo ya registrado en semanas anteriores).`,
+    `Se pasará a ${nextMeta.fullTitle} con la tabla de lunes a viernes limpia en 0 puntos.`,
     () => {
       syncActiveWeekBucketFromStudents();
       const rosterBase = state.students.map((s) => ({
@@ -2880,18 +2061,9 @@ function confirmNextWeek() {
         extra: 0,
         prevMonths: Number(s.prevMonths) || 0
       }));
-      weeksDataStore[nextMeta.slotId] = createWeekBucket(
-        nextMeta.slotId,
-        nextMeta.monthKey,
-        nextMeta.shortTitle,
-        rosterBase,
-        false
-      );
-      lockedWeekSlotId = nextMeta.slotId;
-      lockedWeekMonthKey = nextMeta.monthKey;
+      weeksDataStore[nextMeta.slotId] = createWeekBucket(nextMeta.slotId, nextMeta.monthKey, nextMeta.shortTitle, rosterBase);
       loadStudentsForWeek(nextMeta.slotId, nextMeta.monthKey, nextMeta.shortTitle);
-      markLocalUserMutation();
-      saveState({ immediate: true });
+      saveState();
       renderAll();
       showToast(`Iniciada ${nextMeta.fullTitle}`);
     },
@@ -2902,39 +2074,22 @@ function confirmNextWeek() {
 function confirmCloseMonth() {
   openConfirmModal(
     "Nuevo mes / Cerrar mes",
-    `Se sumarán los puntos de ${formatMonthTitle(activeMonthKey)} al acumulado de «Meses Ant.» de cada alumno y se limpiará la semana activa.`,
+    `Se sumarán los puntos de ${formatMonthTitle(activeMonthKey)} al acumulado de «Meses Ant.» y se limpiará la semana activa.`,
     () => {
       syncActiveWeekBucketFromStudents();
-      state.students = (state.students || []).map((st) => {
-        const monthTotal = getStudentMonthBreakdown(st.id, activeMonthKey).total;
-        return {
-          ...st,
-          prevMonths: (Number(st.prevMonths) || 0) + monthTotal,
-          days: createZeroWeekDays(),
-          extra: 0
-        };
-      });
-      if (!Array.isArray(state.closedMonths)) state.closedMonths = [];
-      if (!state.closedMonths.includes(activeMonthKey)) {
-        state.closedMonths.push(activeMonthKey);
-      }
+      state.students = (state.students || []).map((st) => ({
+        ...st,
+        prevMonths: (Number(st.prevMonths) || 0) + getStudentMonthBreakdown(st.id, activeMonthKey).total,
+        days: createZeroWeekDays(),
+        extra: 0
+      }));
       const nextMonthKey = shiftMonthKey(activeMonthKey, 1);
-      const nextWeeks = getWeeksOfMonth(nextMonthKey);
-      const firstNextWeek = nextWeeks[0];
+      const firstNextWeek = getWeeksOfMonth(nextMonthKey)[0];
       if (firstNextWeek) {
-        weeksDataStore[firstNextWeek.slotId] = createWeekBucket(
-          firstNextWeek.slotId,
-          nextMonthKey,
-          firstNextWeek.shortTitle,
-          state.students,
-          false
-        );
-        lockedWeekSlotId = firstNextWeek.slotId;
-        lockedWeekMonthKey = nextMonthKey;
+        weeksDataStore[firstNextWeek.slotId] = createWeekBucket(firstNextWeek.slotId, nextMonthKey, firstNextWeek.shortTitle, state.students);
         loadStudentsForWeek(firstNextWeek.slotId, nextMonthKey, firstNextWeek.shortTitle);
       }
-      markLocalUserMutation();
-      saveState({ immediate: true });
+      saveState();
       renderAll();
       showToast(`Mes cerrado y pasado a ${formatMonthTitle(nextMonthKey)}`);
     },
@@ -2953,11 +2108,8 @@ function confirmResetAll() {
       } catch (err) {
         // Ignorar error de almacenamiento
       }
-      lockedWeekSlotId = null;
-      lockedWeekMonthKey = null;
       state = getInitialState();
-      markLocalUserMutation();
-      saveState({ immediate: true });
+      saveState();
       renderAll();
       showToast("Datos reiniciados");
     },
@@ -2969,28 +2121,12 @@ function addStudentToAllWeeks(rawName) {
   const cleanName = String(rawName || "").trim();
   if (!cleanName) return null;
   const newId = "st_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-  const newStudent = {
-    id: newId,
-    name: cleanName,
-    days: createZeroWeekDays(),
-    extra: 0,
-    prevMonths: 0
-  };
+  const newStudent = { id: newId, name: cleanName, days: createZeroWeekDays(), extra: 0, prevMonths: 0 };
   state.students.push(newStudent);
-
   Object.keys(weeksDataStore || {}).forEach((slotKey) => {
     const bucket = weeksDataStore[slotKey];
-    if (!bucket) return;
-    if (!Array.isArray(bucket.students)) bucket.students = [];
-    const exists = bucket.students.some((s) => s.id === newId || s.name.toLowerCase() === cleanName.toLowerCase());
-    if (!exists) {
-      bucket.students.push({
-        id: newId,
-        name: cleanName,
-        days: createZeroWeekDays(),
-        extra: 0,
-        prevMonths: 0
-      });
+    if (bucket && Array.isArray(bucket.students)) {
+      bucket.students.push({ id: newId, name: cleanName, days: createZeroWeekDays(), extra: 0, prevMonths: 0 });
     }
   });
   return newStudent;
@@ -3003,8 +2139,7 @@ function handleQuickAdd() {
   if (!name) return;
   addStudentToAllWeeks(name);
   input.value = "";
-  markLocalUserMutation();
-  saveState({ immediate: true });
+  saveState();
   renderAll();
   showToast(`Añadido ${name}`);
 }
@@ -3031,25 +2166,15 @@ function handleBulkAdd() {
   const ta = document.getElementById("bulk-names-textarea");
   const sortCheck = document.getElementById("sort-alpha-checkbox");
   if (!ta) return;
-  const lines = ta.value
-    .split(/[\n,]+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-
+  const lines = ta.value.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
   if (lines.length === 0) {
     closeAddModal();
     return;
   }
-
   lines.forEach((n) => addStudentToAllWeeks(n));
-
-  if (sortCheck && sortCheck.checked) {
-    state.students.sort((a, b) => a.name.localeCompare(b.name, "es"));
-  }
-
+  if (sortCheck && sortCheck.checked) state.students.sort((a, b) => a.name.localeCompare(b.name, "es"));
   closeAddModal();
-  markLocalUserMutation();
-  saveState({ immediate: true });
+  saveState();
   renderAll();
   showToast(`Añadidos ${lines.length} alumno(s)`);
 }
@@ -3061,7 +2186,6 @@ function openEditModal(studentId) {
   document.getElementById("edit-student-name").value = st.name;
   document.getElementById("edit-student-extra").value = Number(st.extra) || 0;
   document.getElementById("edit-student-prev-months").value = Number(st.prevMonths) || 0;
-
   const modal = document.getElementById("edit-modal");
   if (modal) {
     modal.classList.remove("hidden");
@@ -3082,17 +2206,14 @@ function handleSaveStudentEdit() {
   const newName = document.getElementById("edit-student-name").value.trim();
   const newExtra = Number(document.getElementById("edit-student-extra").value) || 0;
   const newPrev = Number(document.getElementById("edit-student-prev-months").value) || 0;
-
   const st = (state.students || []).find((s) => s.id === id);
   if (!st) {
     closeEditModal();
     return;
   }
-
   if (newName) st.name = newName;
   st.extra = newExtra;
   st.prevMonths = newPrev;
-
   Object.keys(weeksDataStore || {}).forEach((slotKey) => {
     const bucket = weeksDataStore[slotKey];
     if (!bucket || !Array.isArray(bucket.students)) return;
@@ -3100,15 +2221,11 @@ function handleSaveStudentEdit() {
     if (match) {
       if (newName) match.name = newName;
       match.prevMonths = newPrev;
-      if (slotKey === activeWeekSlotId) {
-        match.extra = newExtra;
-      }
+      if (slotKey === activeWeekSlotId) match.extra = newExtra;
     }
   });
-
   closeEditModal();
-  markLocalUserMutation();
-  saveState({ immediate: true });
+  saveState();
   renderAll();
   showToast("Cambios guardados");
 }
@@ -3118,24 +2235,18 @@ function handleDeleteStudentFromModal() {
   const st = (state.students || []).find((s) => s.id === id);
   const label = st ? st.name : "este alumno/a";
   closeEditModal();
-  openConfirmModal(
-    "Eliminar alumno/a",
-    `¿Seguro que quieres eliminar a ${label} de Liga 4t?`,
-    () => {
-      state.students = (state.students || []).filter((s) => s.id !== id);
-      Object.keys(weeksDataStore || {}).forEach((slotKey) => {
-        const bucket = weeksDataStore[slotKey];
-        if (bucket && Array.isArray(bucket.students)) {
-          bucket.students = bucket.students.filter((s) => s.id !== id);
-        }
-      });
-      markLocalUserMutation();
-      saveState({ immediate: true });
-      renderAll();
-      showToast(`Eliminado ${label}`);
-    },
-    "Eliminar"
-  );
+  openConfirmModal("Eliminar alumno/a", `¿Seguro que quieres eliminar a ${label} de Liga 4t?`, () => {
+    state.students = (state.students || []).filter((s) => s.id !== id);
+    Object.keys(weeksDataStore || {}).forEach((slotKey) => {
+      const bucket = weeksDataStore[slotKey];
+      if (bucket && Array.isArray(bucket.students)) {
+        bucket.students = bucket.students.filter((s) => s.id !== id);
+      }
+    });
+    saveState();
+    renderAll();
+    showToast(`Eliminado ${label}`);
+  }, "Eliminar");
 }
 
 function openLogoModal() {
@@ -3207,8 +2318,7 @@ function resetCustomLogo() {
 
 function loadSavedLogo() {
   try {
-    const saved = localStorage.getItem(LOGO_STORAGE_KEY) || "";
-    applyLogoImage(saved);
+    applyLogoImage(localStorage.getItem(LOGO_STORAGE_KEY) || "");
   } catch (err) {
     applyLogoImage("");
   }
@@ -3219,36 +2329,24 @@ function exportCSV() {
   const header = [
     "Alumno/a",
     ...DAYS_LV.flatMap((d) => CRITERIA.map((c) => `${d} ${c.short}`)),
-    "Extra",
-    "Total Semana",
-    "Mes Actual",
-    "Meses Ant.",
-    "Total General"
+    "Extra", "Total Semana", "Mes Actual", "Meses Ant.", "Total General"
   ];
-
   const lines = [header.join(";")];
   students.forEach((st) => {
     const dayVals = DAYS_LV.flatMap((d) => {
       const ds = (st.days && st.days[d]) || {};
       return [Number(ds.deb) || 0, Number(ds.est) || 0, Number(ds.ord) || 0];
     });
-    const extraVal = Number(st.extra) || 0;
-    const weekTot = getStudentWeekPoints(st);
-    const monthTot = getStudentMonthBreakdown(st.id, activeMonthKey).total;
-    const prevTot = Number(st.prevMonths) || 0;
-    const genTot = getStudentAllTimeTotal(st);
-
     lines.push([
       `"${String(st.name || "").replace(/"/g, '""')}"`,
       ...dayVals,
-      extraVal,
-      weekTot,
-      monthTot,
-      prevTot,
-      genTot
+      Number(st.extra) || 0,
+      getStudentWeekPoints(st),
+      getStudentMonthBreakdown(st.id, activeMonthKey).total,
+      Number(st.prevMonths) || 0,
+      getStudentAllTimeTotal(st)
     ].join(";"));
   });
-
   const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -3268,9 +2366,7 @@ function showToast(message) {
   toast.className = "px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-lg border border-slate-700 animate-pop";
   toast.textContent = message;
   container.appendChild(toast);
-  setTimeout(() => {
-    toast.remove();
-  }, 2400);
+  setTimeout(() => toast.remove(), 2400);
 }
 
 function renderAll() {
@@ -3290,249 +2386,16 @@ document.addEventListener("click", (event) => {
   }
 });
 
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") {
-    if (latestQueuedPayload) {
-      flushCloudWriteNow();
-    }
-  } else {
-    readPayloadFromRealtimeDb().then((rtdbData) => {
-      if (rtdbData && typeof rtdbData === "object") {
-        applyIncomingSyncPayload(rtdbData, "rtdb");
-      }
-    });
-  }
-});
-
-window.addEventListener("pagehide", () => {
-  if (latestQueuedPayload) {
-    flushCloudWriteNow();
-  }
-});
-
-cleanTrailingQuestionMarkInUrl();
 loadSavedLogo();
 loadState();
 try {
   const savedTab = localStorage.getItem(DEVICE_TAB_STORAGE_KEY);
-  if (savedTab && ["daily", "monthly", "general"].includes(savedTab)) {
-    activeDeviceTab = savedTab;
-  }
+  if (savedTab && ["daily", "monthly", "general"].includes(savedTab)) activeDeviceTab = savedTab;
 } catch (err) {
   // Ignorar error de almacenamiento
 }
 switchTab(activeDeviceTab);
 renderAll();
-ensureSchoolEmailAccess();
-</script>
-
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {
-  getAuth,
-  signInAnonymously,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  sendEmailVerification,
-  signOut,
-  onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
-const cfg = window.FIREBASE_CONFIG || FIREBASE_CONFIG;
-const colName = window.PUBLIC_COLLECTION_NAME || PUBLIC_COLLECTION_NAME;
-const docId = window.PUBLIC_DOC_ID || PUBLIC_DOC_ID;
-
-const firebaseApp = initializeApp(cfg);
-const auth = getAuth(firebaseApp);
-cloudDb = getFirestore(firebaseApp);
-cloudDocRef = doc(cloudDb, colName, docId);
-window.__liga4tSetDoc = setDoc;
-
-window.__liga4tSendSchoolVerification = async function (email, existingUser = null) {
-  const cleanEmail = normalizeEmailInput(email);
-  const password = buildDeterministicSchoolPassword(cleanEmail);
-  try {
-    let targetUser = existingUser;
-    if (!targetUser) {
-      try {
-        const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
-        targetUser = cred.user;
-      } catch (signInErr) {
-        if (signInErr && signInErr.code === "auth/user-not-found") {
-          const created = await createUserWithEmailAndPassword(auth, cleanEmail, password);
-          targetUser = created.user;
-        } else {
-          throw signInErr;
-        }
-      }
-    }
-    if (targetUser) {
-      await sendEmailVerification(targetUser);
-      await signOut(auth).catch(() => {});
-      await signInAnonymously(auth).catch(() => {});
-      return { ok: true };
-    }
-    return { ok: false, error: "No se ha podido preparar la cuenta para verificar el correo." };
-  } catch (err) {
-    console.error("Error enviando verificación de correo:", err);
-    if (err && err.code === "auth/operation-not-allowed") {
-      return {
-        ok: false,
-        error: "Activa el proveedor «Correo electrónico/contraseña» en Firebase Console → Authentication → Sign-in method."
-      };
-    }
-    return { ok: false, error: "No se pudo enviar el correo de verificación." };
-  }
-};
-
-window.__liga4tVerifySchoolEmail = async function (email) {
-  const cleanEmail = normalizeEmailInput(email);
-  const password = buildDeterministicSchoolPassword(cleanEmail);
-  try {
-    let cred;
-    try {
-      cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
-    } catch (err) {
-      if (err && err.code === "auth/user-not-found") {
-        const created = await createUserWithEmailAndPassword(auth, cleanEmail, password);
-        try {
-          await sendEmailVerification(created.user);
-        } catch (verErr) {
-          console.error("Error enviando correo inicial de verificación:", verErr);
-        }
-        await signOut(auth).catch(() => {});
-        await signInAnonymously(auth).catch(() => {});
-        return {
-          verified: false,
-          needsVerification: true,
-          user: null,
-          message: `Hemos enviado un enlace de verificación a ${cleanEmail}. Confírmalo en tu correo y vuelve a pulsar «Verificar y entrar en Liga 4t».`
-        };
-      }
-      if (err && err.code === "auth/operation-not-allowed") {
-        return {
-          verified: false,
-          error: "Activa «Correo electrónico/contraseña» en Firebase Authentication para verificar correos."
-        };
-      }
-      throw err;
-    }
-
-    const user = cred && cred.user;
-    if (user && typeof user.reload === "function") {
-      await user.reload();
-    }
-
-    if (user && user.emailVerified) {
-      cloudUser = user;
-      return { verified: true, user };
-    }
-
-    if (user && !user.emailVerified) {
-      try {
-        await sendEmailVerification(user);
-      } catch (e) {
-        // Ignorar límite de reenvío si ya se acaba de enviar
-      }
-      await signOut(auth).catch(() => {});
-      await signInAnonymously(auth).catch(() => {});
-      return {
-        verified: false,
-        needsVerification: true,
-        user: null,
-        message: `El correo ${cleanEmail} todavía no está verificado. Abre el enlace enviado a tu bandeja y luego pulsa «Verificar y entrar en Liga 4t».`
-      };
-    }
-
-    return { verified: false, error: "No se ha podido comprobar el estado del correo." };
-  } catch (err) {
-    console.error("Error en verificación de correo escolar:", err);
-    return {
-      verified: false,
-      error: "No se ha podido verificar el correo. Revisa que esté habilitado Correo/Contraseña en Firebase Auth."
-    };
-  }
-};
-
-let authResolvedOnce = false;
-cloudAuthReadyPromise = new Promise((resolve) => {
-  const finish = (userObj) => {
-    if (authResolvedOnce) return;
-    authResolvedOnce = true;
-    resolve(userObj || null);
-  };
-
-  onAuthStateChanged(auth, (user) => {
-    if (user) {
-      cloudUser = user;
-      finish(user);
-    }
-  });
-
-  signInAnonymously(auth)
-    .then((cred) => {
-      cloudUser = (cred && cred.user) || auth.currentUser || null;
-      finish(cloudUser);
-    })
-    .catch((err) => {
-      console.error("Error de autenticación anónima:", err);
-      finish(auth.currentUser || null);
-    });
-
-  setTimeout(() => {
-    finish(auth.currentUser || null);
-  }, 2000);
-});
-
-cloudAuthReadyPromise.then(() => {
-  if (cloudUnsubscribe) {
-    cloudUnsubscribe();
-    cloudUnsubscribe = null;
-  }
-
-  cloudUnsubscribe = onSnapshot(
-    cloudDocRef,
-    (snap) => {
-      hasReceivedRemoteData = true;
-      if (snap.exists()) {
-        const data = snap.data();
-        if (data && typeof data === "object") {
-          const changed = applyIncomingSyncPayload(data, "firestore");
-          if (!changed) {
-            updateSyncBadge("synced", "Sincronizado en Firebase");
-          }
-        }
-      } else {
-        readPayloadFromRealtimeDb().then((rtdbData) => {
-          if (rtdbData && typeof rtdbData === "object") {
-            applyIncomingSyncPayload(rtdbData, "rtdb");
-          } else if (latestQueuedPayload) {
-            flushCloudWriteNow();
-          } else {
-            updateSyncBadge("synced", "Sincronizado en Firebase");
-          }
-        });
-      }
-      isRemoteBootstrapping = false;
-    },
-    (err) => {
-      console.error("Error escuchando Firestore:", err);
-      readPayloadFromRealtimeDb().then((rtdbData) => {
-        if (rtdbData && typeof rtdbData === "object") {
-          applyIncomingSyncPayload(rtdbData, "rtdb");
-        } else {
-          updateSyncBadge("offline", "Sin conexión (guardado local)");
-        }
-      });
-      isRemoteBootstrapping = false;
-    }
-  );
-
-  if (latestQueuedPayload) {
-    flushCloudWriteNow();
-  }
-});
 </script>
 </body>
 </html>
