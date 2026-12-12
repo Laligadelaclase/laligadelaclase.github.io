@@ -671,17 +671,17 @@ body {
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-const APP_VERSION = "2026.12.12.12";
+const APP_VERSION = "2026.12.12.13";
 const VERSION_STORAGE_KEY = "liga_4t_app_version";
 const STORAGE_KEY = "liga_4t_state_v14";
 const ACTIVE_WEEK_SLOT_STORAGE_KEY = "liga_4t_active_week_slot_v14";
 const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
 const SCHOOL_EMAIL_STORAGE_KEY = "liga_4t_school_email";
 const SCHOOL_EMAIL_DOMAIN = "@pm.csfa.es";
-const DEFAULT_WEEK_SLOT_ID = "2026-12_7_8_9_10_11";
+const DEFAULT_WEEK_SLOT_ID = "2026-12_14_15_16_17_18";
 const DEFAULT_WEEK_MONTH_KEY = "2026-12";
-const DEFAULT_WEEK_DATES = [7, 8, 9, 10, 11];
-const DEFAULT_WEEK_LABEL = "Semana 2";
+const DEFAULT_WEEK_DATES = [14, 15, 16, 17, 18];
+const DEFAULT_WEEK_LABEL = "Semana 3";
 const DAYS_LV = ["Lun", "Mar", "Mié", "Jue", "Vie"];
 const CRITERIA = [
   { key: "deb", short: "Deb.", label: "Deberes", pos: 10, neg: -10 },
@@ -715,7 +715,7 @@ let activeMonthKey = DEFAULT_WEEK_MONTH_KEY;
 let activeManifestUrl = "";
 let privacyMode = false;
 let pendingConfirmAction = null;
-let calendarViewDate = new Date(2026, 11, 1);
+let calendarViewDate = new Date(2026, 11, 12);
 let activeDeviceTab = "daily";
 const DEVICE_TAB_STORAGE_KEY = "liga_4t_active_tab_v1";
 let audioCtx = null;
@@ -1576,7 +1576,20 @@ function loadState() {
           students: cloneStudentsList(parsed.students || createFreshStudents()),
           closedMonths: Array.isArray(parsed.closedMonths) ? parsed.closedMonths : []
         };
-        loadStudentsForWeek(DEFAULT_WEEK_SLOT_ID, DEFAULT_WEEK_MONTH_KEY, DEFAULT_WEEK_LABEL);
+        const savedSlot = (() => {
+          try {
+            return localStorage.getItem(ACTIVE_WEEK_SLOT_STORAGE_KEY) || "";
+          } catch (err) {
+            return "";
+          }
+        })();
+        const targetSlot = (savedSlot && weeksDataStore[savedSlot]) ? savedSlot : DEFAULT_WEEK_SLOT_ID;
+        const targetMeta = findWeekMetaBySlotId(targetSlot);
+        loadStudentsForWeek(
+          targetSlot,
+          targetMeta ? targetMeta.monthKey : DEFAULT_WEEK_MONTH_KEY,
+          targetMeta ? targetMeta.shortTitle : DEFAULT_WEEK_LABEL
+        );
         recoverSavedPointsFromStorage();
         return;
       }
@@ -1653,9 +1666,12 @@ function getStudentAllTimeTotal(student) {
   const seenSlots = new Set();
   Object.keys(weeksDataStore || {}).forEach((slotKey) => {
     const bucket = weeksDataStore[slotKey];
-    if (!bucket) return;
+    if (!bucket || seenSlots.has(slotKey)) return;
     seenSlots.add(slotKey);
-    const match = (bucket.students || []).find((s) => s.id === student.id || s.name === student.name);
+    const sourceList = slotKey === activeWeekSlotId && Array.isArray(state.students)
+      ? state.students
+      : (bucket.students || []);
+    const match = sourceList.find((s) => s.id === student.id || s.name === student.name);
     if (match) weeksSum += getStudentWeekPoints(match);
   });
   if (!seenSlots.has(activeWeekSlotId)) weeksSum += getStudentWeekPoints(student);
@@ -1982,7 +1998,7 @@ function buildPodiumHtml(rankedList, valueGetter) {
     return `
       <div class="rounded-2xl border p-4 flex flex-col items-center justify-between text-center ${cfg.heightClass} ${cfg.cardClass}">
         <div class="w-full flex items-center justify-between gap-2">
-          <span class="px-2 py-0.5 rounded-full bg-slate-950/45 border border-white/15 text-[11px] font-display font-bold">#${cfg.rank}</span>
+          <span class="px-2 py-0.5 rounded-full bg-slate-950/45 border border-white/15 text-[11px] font-display font-bold">${cfg.rank}</span>
           <span class="text-xs sm:text-sm font-display font-bold uppercase tracking-wide text-amber-100">${cfg.placeLabel}</span>
           <span class="w-7" aria-hidden="true"></span>
         </div>
@@ -2024,7 +2040,7 @@ function renderMonthlyView() {
     const bd = r.monthBreakdown;
     return `
       <tr class="hover:bg-slate-50/80">
-        <td class="py-2.5 px-3 text-center font-display font-bold text-slate-700">#${pos}</td>
+        <td class="py-2.5 px-3 text-center font-display font-bold text-slate-700">${pos}</td>
         <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(formatDisplayName(r.name))}</td>
         <td class="py-2.5 px-3 text-center text-xs font-semibold text-slate-600">${bd.deb} / ${bd.est} / ${bd.ord + bd.extra}</td>
         <td class="py-2.5 px-3">
@@ -2071,7 +2087,7 @@ function renderGeneralView() {
     const lvl = getLevelInfo(r.generalPts);
     return `
       <tr class="hover:bg-slate-50/80">
-        <td class="py-2.5 px-3 text-center font-display font-bold text-slate-700">#${pos}</td>
+        <td class="py-2.5 px-3 text-center font-display font-bold text-slate-700">${pos}</td>
         <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(formatDisplayName(r.name))}</td>
         <td class="py-2.5 px-3">
           <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold ${lvl.badgeClass}">
@@ -2224,7 +2240,7 @@ function confirmNextWeek() {
         extra: 0,
         prevMonths: Number(s.prevMonths) || 0
       }));
-      weeksDataStore[nextMeta.slotId] = createWeekBucket(nextMeta.slotId, nextMeta.monthKey, nextMeta.shortTitle, rosterBase);
+      ensureWeekBucketInStore(nextMeta.slotId, nextMeta.monthKey, nextMeta.shortTitle, rosterBase);
       loadStudentsForWeek(nextMeta.slotId, nextMeta.monthKey, nextMeta.shortTitle);
       saveState();
       renderAll();
@@ -2384,7 +2400,10 @@ function handleSaveStudentEdit() {
     if (match) {
       if (newName) match.name = newName;
       match.prevMonths = newPrev;
-      if (slotKey === activeWeekSlotId) match.extra = newExtra;
+      if (slotKey === activeWeekSlotId) {
+        match.extra = newExtra;
+        match.days = cloneDaysMap(st.days);
+      }
     }
   });
   closeEditModal();
