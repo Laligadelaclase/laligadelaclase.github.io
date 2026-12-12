@@ -671,17 +671,17 @@ body {
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-const APP_VERSION = "2026.12.12.13";
+const APP_VERSION = "2026.12.12.14";
 const VERSION_STORAGE_KEY = "liga_4t_app_version";
 const STORAGE_KEY = "liga_4t_state_v14";
 const ACTIVE_WEEK_SLOT_STORAGE_KEY = "liga_4t_active_week_slot_v14";
 const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
 const SCHOOL_EMAIL_STORAGE_KEY = "liga_4t_school_email";
 const SCHOOL_EMAIL_DOMAIN = "@pm.csfa.es";
-const DEFAULT_WEEK_SLOT_ID = "2026-12_14_15_16_17_18";
+const DEFAULT_WEEK_SLOT_ID = "2026-12_7_8_9_10_11";
 const DEFAULT_WEEK_MONTH_KEY = "2026-12";
-const DEFAULT_WEEK_DATES = [14, 15, 16, 17, 18];
-const DEFAULT_WEEK_LABEL = "Semana 3";
+const DEFAULT_WEEK_DATES = [7, 8, 9, 10, 11];
+const DEFAULT_WEEK_LABEL = "Semana 2";
 const DAYS_LV = ["Lun", "Mar", "Mié", "Jue", "Vie"];
 const CRITERIA = [
   { key: "deb", short: "Deb.", label: "Deberes", pos: 10, neg: -10 },
@@ -715,7 +715,7 @@ let activeMonthKey = DEFAULT_WEEK_MONTH_KEY;
 let activeManifestUrl = "";
 let privacyMode = false;
 let pendingConfirmAction = null;
-let calendarViewDate = new Date(2026, 11, 12);
+let calendarViewDate = new Date(2026, 11, 7);
 let activeDeviceTab = "daily";
 const DEVICE_TAB_STORAGE_KEY = "liga_4t_active_tab_v1";
 let audioCtx = null;
@@ -1576,20 +1576,7 @@ function loadState() {
           students: cloneStudentsList(parsed.students || createFreshStudents()),
           closedMonths: Array.isArray(parsed.closedMonths) ? parsed.closedMonths : []
         };
-        const savedSlot = (() => {
-          try {
-            return localStorage.getItem(ACTIVE_WEEK_SLOT_STORAGE_KEY) || "";
-          } catch (err) {
-            return "";
-          }
-        })();
-        const targetSlot = (savedSlot && weeksDataStore[savedSlot]) ? savedSlot : DEFAULT_WEEK_SLOT_ID;
-        const targetMeta = findWeekMetaBySlotId(targetSlot);
-        loadStudentsForWeek(
-          targetSlot,
-          targetMeta ? targetMeta.monthKey : DEFAULT_WEEK_MONTH_KEY,
-          targetMeta ? targetMeta.shortTitle : DEFAULT_WEEK_LABEL
-        );
+        loadStudentsForWeek(DEFAULT_WEEK_SLOT_ID, DEFAULT_WEEK_MONTH_KEY, DEFAULT_WEEK_LABEL);
         recoverSavedPointsFromStorage();
         return;
       }
@@ -1644,10 +1631,15 @@ function getStudentWeekPoints(student) {
 function getStudentMonthBreakdown(studentId, monthKey) {
   const targetMonth = monthKey || activeMonthKey || DEFAULT_WEEK_MONTH_KEY;
   let deb = 0, est = 0, ord = 0, extra = 0;
+  const seenSlots = new Set();
   Object.keys(weeksDataStore || {}).forEach((slotKey) => {
     const bucket = weeksDataStore[slotKey];
-    if (!bucket || bucket.monthKey !== targetMonth) return;
-    const match = (bucket.students || []).find((s) => s.id === studentId || s.name === studentId);
+    if (!bucket || bucket.monthKey !== targetMonth || seenSlots.has(slotKey)) return;
+    seenSlots.add(slotKey);
+    const sourceList = slotKey === activeWeekSlotId && Array.isArray(state.students)
+      ? state.students
+      : (bucket.students || []);
+    const match = sourceList.find((s) => s.id === studentId || s.name === studentId);
     if (!match) return;
     extra += Number(match.extra) || 0;
     DAYS_LV.forEach((day) => {
