@@ -676,7 +676,11 @@ const STORAGE_KEY = "liga_4t_state_v14";
 const ACTIVE_WEEK_SLOT_STORAGE_KEY = "liga_4t_active_week_slot_v14";
 const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
 const SCHOOL_EMAIL_STORAGE_KEY = "liga_4t_school_email";
+const AUTHORIZED_EMAILS_STORAGE_KEY = "liga_4t_authorized_emails_v1";
 const SCHOOL_EMAIL_DOMAIN = "@pm.csfa.es";
+const DEFAULT_AUTHORIZED_EMAILS = [
+  "miquel.angel.ferragut@pm.csfa.es"
+];
 const DEFAULT_WEEK_SLOT_ID = "2026-12_7_8_9_10_11";
 const DEFAULT_WEEK_MONTH_KEY = "2026-12";
 const DEFAULT_WEEK_DATES = [7, 8, 9, 10, 11];
@@ -816,11 +820,70 @@ function normalizeEmailInput(rawEmail) {
     .toLowerCase();
 }
 
+function getAuthorizedEmails() {
+  try {
+    const raw = localStorage.getItem(AUTHORIZED_EMAILS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const cleanList = parsed
+          .map((item) => normalizeEmailInput(item))
+          .filter((item) => {
+            if (!item.endsWith(SCHOOL_EMAIL_DOMAIN)) return false;
+            const localPart = item.slice(0, item.length - SCHOOL_EMAIL_DOMAIN.length);
+            return /^[a-z0-9._+-]+$/i.test(localPart);
+          });
+        if (cleanList.length > 0) return Array.from(new Set(cleanList));
+      }
+    }
+  } catch (err) {
+    // Usar lista por defecto si falla la lectura
+  }
+  return [...DEFAULT_AUTHORIZED_EMAILS];
+}
+
+function saveAuthorizedEmails(list) {
+  const cleanList = Array.from(new Set(
+    (Array.isArray(list) ? list : [])
+      .map((item) => normalizeEmailInput(item))
+      .filter((item) => {
+        if (!item.endsWith(SCHOOL_EMAIL_DOMAIN)) return false;
+        const localPart = item.slice(0, item.length - SCHOOL_EMAIL_DOMAIN.length);
+        return /^[a-z0-9._+-]+$/i.test(localPart);
+      })
+  ));
+  if (cleanList.length === 0) return false;
+  try {
+    localStorage.setItem(AUTHORIZED_EMAILS_STORAGE_KEY, JSON.stringify(cleanList));
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
 function isValidOfficialSchoolEmail(email) {
   const clean = normalizeEmailInput(email);
   if (!clean.endsWith(SCHOOL_EMAIL_DOMAIN)) return false;
   const localPart = clean.slice(0, clean.length - SCHOOL_EMAIL_DOMAIN.length);
-  return /^[a-z0-9._+-]+$/i.test(localPart);
+  if (!/^[a-z0-9._+-]+$/i.test(localPart)) return false;
+  const authorized = getAuthorizedEmails();
+  return authorized.includes(clean);
+}
+
+function getSavedSchoolEmail() {
+  try {
+    const saved = normalizeEmailInput(localStorage.getItem(SCHOOL_EMAIL_STORAGE_KEY) || "");
+    return isValidOfficialSchoolEmail(saved) ? saved : "";
+  } catch (err) {
+    return "";
+  }
+}
+
+function updateSchoolEmailBadge() {
+  const pill = document.getElementById("school-email-pill-text");
+  if (!pill) return;
+  const saved = getSavedSchoolEmail();
+  pill.textContent = saved || "Sin validar @pm.csfa.es";
 }
 
 function getSavedSchoolEmail() {
@@ -874,8 +937,12 @@ function handleSchoolEmailSubmit(event) {
   if (event) event.preventDefault();
   const input = document.getElementById("school-email-input");
   const cleanEmail = normalizeEmailInput(input ? input.value : "");
+  const authorized = getAuthorizedEmails();
   if (!isValidOfficialSchoolEmail(cleanEmail)) {
-    setSchoolGateFeedback("Escribe un correo válido terminado en @pm.csfa.es (por ejemplo: nombre@pm.csfa.es).", "");
+    setSchoolGateFeedback(
+      `Cuenta no autorizada (${cleanEmail || "vacía"}). Solo se permiten cuentas oficiales registradas en Liga 4t (${authorized.join(", ")}).`,
+      ""
+    );
     return;
   }
   completeVerifiedSchoolLogin(cleanEmail);
@@ -1380,6 +1447,10 @@ function loadState() {
   try {
     if (localStorage.getItem(VERSION_STORAGE_KEY) !== APP_VERSION) {
       localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
+    }
+    const savedEmail = normalizeEmailInput(localStorage.getItem(SCHOOL_EMAIL_STORAGE_KEY) || "");
+    if (savedEmail && !isValidOfficialSchoolEmail(savedEmail)) {
+      localStorage.removeItem(SCHOOL_EMAIL_STORAGE_KEY);
     }
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
