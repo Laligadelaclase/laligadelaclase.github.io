@@ -679,9 +679,9 @@ body {
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
-const APP_VERSION = "2026.12.12.16";
+const APP_VERSION = "2026.12.12.17";
 const VERSION_STORAGE_KEY = "liga_4t_app_version";
 const STORAGE_KEY = "liga_4t_state_v15";
 const ACTIVE_WEEK_SLOT_STORAGE_KEY = "liga_4t_active_week_slot_v15";
@@ -1706,8 +1706,22 @@ function startRealtimeLeagueSync() {
     setSyncBadge("Nube Firebase", "ok");
     return;
   }
+  const sharedRef = ref(firebaseDb, "liga_4t/shared_state");
   setSyncBadge("Conectando nube...", "sync");
-  onValue(ref(firebaseDb, "liga_4t/shared_state"), (snapshot) => {
+
+  // Lectura inmediata al iniciar/reconectar para asegurar que los móviles traen lo último
+  get(sharedRef).then((snapshot) => {
+    const val = snapshot.val();
+    if (val && typeof val === "object") {
+      applyRemoteLeaguePayload(val);
+    } else if (state && Array.isArray(state.students)) {
+      saveState();
+    }
+  }).catch(() => {
+    // Continuar con el listener en tiempo real
+  });
+
+  onValue(sharedRef, (snapshot) => {
     const val = snapshot.val();
     if (val && typeof val === "object") {
       applyRemoteLeaguePayload(val);
@@ -1718,16 +1732,26 @@ function startRealtimeLeagueSync() {
     setSyncBadge("Nube Firebase", "ok");
   });
 }
+if (firebaseAuth) {
+  onAuthStateChanged(firebaseAuth, (user) => {
+    const email = normalizeEmailInput(user && user.email);
+    if (user && isValidOfficialSchoolEmail(email)) {
+      try {
+        localStorage.setItem(SCHOOL_EMAIL_STORAGE_KEY, email);
+      } catch (err) {
+        // Ignorar error de almacenamiento
+      }
+      updateSchoolEmailBadge();
+      startRealtimeLeagueSync();
+    } else if (!user) {
+      clearVerifiedSchoolSession();
+    }
+  });
+}
 
 function loadState() {
+  const currentWeekInfo = getCurrentSystemWeekInfo(new Date());
   try {
-    const currentWeekInfo = getCurrentSystemWeekInfo(new Date());
-    if (localStorage.getItem(VERSION_STORAGE_KEY) !== APP_VERSION) {
-      localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
-      state = getInitialState();
-      saveState();
-      return;
-    }
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
@@ -2792,17 +2816,27 @@ function renderAll() {
 document.addEventListener("click", (event) => {
   const menuEl = document.getElementById("monthly-month-menu");
   const btnEl = document.getElementById("monthly-month-dropdown-btn");
-  if (menuEl && !menuEl.classList.contains("hidden")) {
-    if (!menuEl.contains(event.target) && !(btnEl && btnEl.contains(event.target))) {
-      menuEl.classList.add("hidden");
-    }
+  if (menuEl && !menuEl.classList.contains("hidden") && btnEl && !btnEl.contains(event.target) && !menuEl.contains(event.target)) {
+    menuEl.classList.add("hidden");
   }
+
   const calMenuEl = document.getElementById("calendar-month-menu");
   const calBtnEl = document.getElementById("calendar-month-dropdown-btn");
-  if (calMenuEl && !calMenuEl.classList.contains("hidden")) {
-    if (!calMenuEl.contains(event.target) && !(calBtnEl && calBtnEl.contains(event.target))) {
-      calMenuEl.classList.add("hidden");
-    }
+  if (calMenuEl && !calMenuEl.classList.contains("hidden") && calBtnEl && !calBtnEl.contains(event.target) && !calMenuEl.contains(event.target)) {
+    calMenuEl.classList.add("hidden");
+  }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && firebaseDb) {
+    get(ref(firebaseDb, "liga_4t/shared_state")).then((snapshot) => {
+      const val = snapshot.val();
+      if (val && typeof val === "object") {
+        applyRemoteLeaguePayload(val);
+      }
+    }).catch(() => {
+      // Ignorar si no hay red temporalmente
+    });
   }
 });
 
