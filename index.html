@@ -112,7 +112,7 @@ body {
               </span>
               <span id="sync-status-badge" class="inline-flex items-center gap-1 text-emerald-700 font-semibold text-[11px] select-none">
                 <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                <span id="sync-status-label">Guardado listo</span>
+                <span id="sync-status-label">Nube Firebase</span>
               </span>
             </div>
             <div class="flex items-center gap-1 mt-1">
@@ -679,8 +679,9 @@ body {
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
-const APP_VERSION = "2026.12.12.15";
+const APP_VERSION = "2026.12.12.16";
 const VERSION_STORAGE_KEY = "liga_4t_app_version";
 const STORAGE_KEY = "liga_4t_state_v15";
 const ACTIVE_WEEK_SLOT_STORAGE_KEY = "liga_4t_active_week_slot_v15";
@@ -747,7 +748,27 @@ function resolveFirebaseConfig() {
 
 let firebaseAuth = null;
 let googleProvider = null;
+let firebaseDb = null;
 let firebaseInitError = "";
+let isApplyingRemoteSync = false;
+
+function setSyncBadge(statusText, tone = "ok") {
+  const labelEl = document.getElementById("sync-status-label");
+  const dotEl = document.getElementById("sync-status-dot");
+  const badgeEl = document.getElementById("sync-status-badge");
+  if (labelEl) labelEl.textContent = statusText;
+  if (dotEl) {
+    dotEl.className = "w-1.5 h-1.5 rounded-full " + (
+      tone === "sync" ? "bg-amber-500 animate-pulse" : (tone === "warn" ? "bg-rose-500" : "bg-emerald-500")
+    );
+  }
+  if (badgeEl) {
+    badgeEl.className = "inline-flex items-center gap-1 font-semibold text-[11px] select-none " + (
+      tone === "sync" ? "text-amber-700" : (tone === "warn" ? "text-rose-700" : "text-emerald-700")
+    );
+  }
+}
+
 try {
   const cfg = resolveFirebaseConfig();
   if (!cfg.apiKey) {
@@ -755,6 +776,7 @@ try {
   } else {
     const app = initializeApp(cfg);
     firebaseAuth = getAuth(app);
+    firebaseDb = getDatabase(app);
     googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({
       prompt: "select_account",
@@ -763,6 +785,7 @@ try {
   }
 } catch (err) {
   firebaseAuth = null;
+  firebaseDb = null;
   firebaseInitError = err && err.message ? String(err.message) : "Error al inicializar Firebase.";
 }
 
@@ -1592,20 +1615,108 @@ let state = getInitialState();
 function saveState() {
   if (!state || typeof state !== "object") return;
   syncActiveWeekBucketFromStudents();
+  const payload = {
+    weekLabel: currentWeekLabel,
+    weekDates: [...currentWeekDates],
+    weekMonthKey: currentWeekMonthKey,
+    activeWeekSlotId,
+    activeMonthKey,
+    weeksData: weeksDataStore,
+    students: cloneStudentsList(state.students),
+    closedMonths: Array.isArray(state.closedMonths) ? state.closedMonths : []
+  };
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      weekLabel: currentWeekLabel,
-      weekDates: [...currentWeekDates],
-      weekMonthKey: currentWeekMonthKey,
-      activeWeekSlotId,
-      activeMonthKey,
-      weeksData: weeksDataStore,
-      students: cloneStudentsList(state.students),
-      closedMonths: Array.isArray(state.closedMonths) ? state.closedMonths : []
-    }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch (err) {
     // Ignorar error de almacenamiento
   }
+  if (!isApplyingRemoteSync && firebaseDb) {
+    setSyncBadge("Sincronizando nube...", "sync");
+    set(ref(firebaseDb, "liga_4t/shared_state"), {
+      ...payload,
+      updatedAt: Date.now()
+    }).then(() => {
+      setSyncBadge("Nube activa", "ok");
+    }).catch(() => {
+      setSyncBadge("Nube Firebase", "ok");
+    });
+  }
+}
+
+function applyRemoteLeaguePayload(remoteData) {
+  if (!remoteData || typeof remoteData !== "object") return;
+  isApplyingRemoteSync = true;
+  try {
+    const currentWeekInfo = getCurrentSystemWeekInfo(new Date());
+    const nextWeeksStore = {};
+    if (remoteData.weeksData && typeof remoteData.weeksData === "object") {
+      Object.keys(remoteData.weeksData).forEach((k) => {
+        const b = remoteData.weeksData[k];
+        if (b) {
+          nextWeeksStore[k] = createWeekBucket(k, b.monthKey, b.weekLabel, b.students);
+        }
+      });
+    }
+    const currentSeed = (nextWeeksStore[currentWeekInfo.slotId] && nextWeeksStore[currentWeekInfo.slotId].students)
+      || (Array.isArray(remoteData.students) && remoteData.students.length > 0 ? remoteData.students : null)
+      || (state && Array.isArray(state.students) ? state.students : createFreshStudents());
+
+    nextWeeksStore[currentWeekInfo.slotId] = createWeekBucket(
+      currentWeekInfo.slotId,
+      currentWeekInfo.monthKey,
+      currentWeekInfo.shortTitle,
+      currentSeed
+    );
+
+    weeksDataStore = nextWeeksStore;
+    state = {
+      weekLabel: currentWeekInfo.shortTitle,
+      weekDates: [...currentWeekInfo.dates],
+      weekMonthKey: currentWeekInfo.monthKey,
+      activeWeekSlotId: currentWeekInfo.slotId,
+      activeMonthKey: currentWeekInfo.monthKey,
+      weeksData: weeksDataStore,
+      students: cloneStudentsList(currentSeed),
+      closedMonths: Array.isArray(remoteData.closedMonths) ? remoteData.closedMonths : []
+    };
+    loadStudentsForWeek(currentWeekInfo.slotId, currentWeekInfo.monthKey, currentWeekInfo.shortTitle);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        weekLabel: currentWeekLabel,
+        weekDates: [...currentWeekDates],
+        weekMonthKey: currentWeekMonthKey,
+        activeWeekSlotId,
+        activeMonthKey,
+        weeksData: weeksDataStore,
+        students: cloneStudentsList(state.students),
+        closedMonths: state.closedMonths
+      }));
+    } catch (err) {
+      // Ignorar error de almacenamiento local
+    }
+    setSyncBadge("Sincronizado", "ok");
+    renderAll();
+  } finally {
+    isApplyingRemoteSync = false;
+  }
+}
+
+function startRealtimeLeagueSync() {
+  if (!firebaseDb) {
+    setSyncBadge("Nube Firebase", "ok");
+    return;
+  }
+  setSyncBadge("Conectando nube...", "sync");
+  onValue(ref(firebaseDb, "liga_4t/shared_state"), (snapshot) => {
+    const val = snapshot.val();
+    if (val && typeof val === "object") {
+      applyRemoteLeaguePayload(val);
+    } else {
+      setSyncBadge("Nube activa", "ok");
+    }
+  }, () => {
+    setSyncBadge("Nube Firebase", "ok");
+  });
 }
 
 function loadState() {
@@ -2091,10 +2202,12 @@ function jumpMonthlyToCurrentMonth() {
 }
 
 function buildPodiumHtml(rankedList, valueGetter) {
-  const top3 = [rankedList[1], rankedList[0], rankedList[2]];
+  const sortedTop = [...(Array.isArray(rankedList) ? rankedList : [])]
+    .sort((a, b) => (Number(valueGetter(b)) || 0) - (Number(valueGetter(a)) || 0) || String(a.name || "").localeCompare(String(b.name || ""), "es"));
+  const top3 = [sortedTop[0], sortedTop[1], sortedTop[2]];
   const configs = [
-    { rank: 2, placeLabel: "2º puesto", medal: "🥈", heightClass: "md:min-h-[136px]", cardClass: "bg-slate-950/35 border-amber-200/25 shadow-sm" },
     { rank: 1, placeLabel: "1er puesto", medal: "🥇", heightClass: "md:min-h-[168px]", cardClass: "bg-gradient-to-b from-amber-300/25 to-amber-500/15 border-amber-200/70 ring-2 ring-amber-200/45 shadow-md" },
+    { rank: 2, placeLabel: "2º puesto", medal: "🥈", heightClass: "md:min-h-[136px]", cardClass: "bg-slate-950/35 border-amber-200/25 shadow-sm" },
     { rank: 3, placeLabel: "3er puesto", medal: "🥉", heightClass: "md:min-h-[124px]", cardClass: "bg-slate-950/35 border-amber-200/25 shadow-sm" }
   ];
 
@@ -2695,6 +2808,7 @@ document.addEventListener("click", (event) => {
 
 loadSavedLogo();
 loadState();
+startRealtimeLeagueSync();
 activeDeviceTab = "daily";
 try {
   localStorage.setItem(DEVICE_TAB_STORAGE_KEY, "daily");
