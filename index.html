@@ -526,8 +526,17 @@ body {
         class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
         ‹
       </button>
-      <div id="calendar-month-title" class="font-display text-sm font-bold text-slate-800 capitalize">
-        Diciembre 2026
+      <div class="relative">
+        <button type="button" id="calendar-month-dropdown-btn" onclick="toggleCalendarMonthMenu(event)" title="Desplegar todos los meses"
+          class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+          <span id="calendar-month-title" class="font-display text-sm font-bold text-slate-800 capitalize">
+            Diciembre 2026
+          </span>
+          <span class="text-[10px] text-slate-600">▾</span>
+        </button>
+        <div id="calendar-month-menu"
+          class="hidden absolute left-1/2 -translate-x-1/2 top-full mt-1.5 w-64 max-h-72 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl p-1.5 z-50 space-y-1">
+        </div>
       </div>
       <button type="button" onclick="shiftCalendarMonth(1)"
         class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
@@ -1036,6 +1045,8 @@ Object.assign(window, {
   openCalendarModal,
   closeCalendarModal,
   shiftCalendarMonth,
+  toggleCalendarMonthMenu,
+  selectCalendarMonth,
   selectWeekFromCalendar,
   togglePrivacyMode,
   openAddModal,
@@ -1632,13 +1643,19 @@ function getStudentMonthBreakdown(studentId, monthKey) {
   const targetMonth = monthKey || activeMonthKey || DEFAULT_WEEK_MONTH_KEY;
   let deb = 0, est = 0, ord = 0, extra = 0;
   const seenSlots = new Set();
-  Object.keys(weeksDataStore || {}).forEach((slotKey) => {
-    const bucket = weeksDataStore[slotKey];
-    if (!bucket || bucket.monthKey !== targetMonth || seenSlots.has(slotKey)) return;
+  const slotKeys = Object.keys(weeksDataStore || {});
+  if (!slotKeys.includes(activeWeekSlotId)) {
+    slotKeys.push(activeWeekSlotId);
+  }
+  slotKeys.forEach((slotKey) => {
+    if (seenSlots.has(slotKey)) return;
     seenSlots.add(slotKey);
+    const bucket = weeksDataStore[slotKey];
+    const bucketMonth = (bucket && bucket.monthKey) || (slotKey === activeWeekSlotId ? currentWeekMonthKey : "");
+    if (bucketMonth !== targetMonth) return;
     const sourceList = slotKey === activeWeekSlotId && Array.isArray(state.students)
       ? state.students
-      : (bucket.students || []);
+      : ((bucket && bucket.students) || []);
     const match = sourceList.find((s) => s.id === studentId || s.name === studentId);
     if (!match) return;
     extra += Number(match.extra) || 0;
@@ -1656,17 +1673,20 @@ function getStudentAllTimeTotal(student) {
   if (!student) return 0;
   let weeksSum = 0;
   const seenSlots = new Set();
-  Object.keys(weeksDataStore || {}).forEach((slotKey) => {
-    const bucket = weeksDataStore[slotKey];
-    if (!bucket || seenSlots.has(slotKey)) return;
+  const slotKeys = Object.keys(weeksDataStore || {});
+  if (!slotKeys.includes(activeWeekSlotId)) {
+    slotKeys.push(activeWeekSlotId);
+  }
+  slotKeys.forEach((slotKey) => {
+    if (seenSlots.has(slotKey)) return;
     seenSlots.add(slotKey);
+    const bucket = weeksDataStore[slotKey];
     const sourceList = slotKey === activeWeekSlotId && Array.isArray(state.students)
       ? state.students
-      : (bucket.students || []);
+      : ((bucket && bucket.students) || []);
     const match = sourceList.find((s) => s.id === student.id || s.name === student.name);
     if (match) weeksSum += getStudentWeekPoints(match);
   });
-  if (!seenSlots.has(activeWeekSlotId)) weeksSum += getStudentWeekPoints(student);
   return (Number(student.prevMonths) || 0) + weeksSum;
 }
 
@@ -1920,11 +1940,49 @@ function switchTab(tabName) {
 
 function getAvailableMonthKeys() {
   const keys = new Set([DEFAULT_WEEK_MONTH_KEY, activeMonthKey, currentWeekMonthKey]);
+  for (let offset = -3; offset <= 8; offset++) {
+    keys.add(shiftMonthKey(DEFAULT_WEEK_MONTH_KEY, offset));
+  }
   Object.keys(weeksDataStore || {}).forEach((slotKey) => {
     const b = weeksDataStore[slotKey];
     if (b && b.monthKey) keys.add(b.monthKey);
   });
   return Array.from(keys).filter(Boolean).sort();
+}
+
+function renderCalendarMonthMenu() {
+  const menuEl = document.getElementById("calendar-month-menu");
+  if (!menuEl) return;
+  const currentCalKey = getMonthKeyFromDate(calendarViewDate);
+  const keys = getAvailableMonthKeys();
+  menuEl.innerHTML = keys.map((mKey) => {
+    const isSel = mKey === currentCalKey;
+    return `
+      <button type="button" onclick="selectCalendarMonth('${mKey}')"
+        class="w-full text-left px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-between transition cursor-pointer ${isSel ? "bg-indigo-100 text-indigo-950" : "hover:bg-slate-100 text-slate-700"}">
+        <span>${escapeHtml(formatMonthTitle(mKey))}</span>
+        ${isSel ? "<span>✓</span>" : ""}
+      </button>
+    `;
+  }).join("");
+}
+
+function toggleCalendarMonthMenu(event) {
+  if (event) event.stopPropagation();
+  const menuEl = document.getElementById("calendar-month-menu");
+  if (!menuEl) return;
+  renderCalendarMonthMenu();
+  menuEl.classList.toggle("hidden");
+}
+
+function selectCalendarMonth(monthKey) {
+  const [yStr, mStr] = String(monthKey || DEFAULT_WEEK_MONTH_KEY).split("-");
+  const y = parseInt(yStr, 10) || 2026;
+  const mIdx = (parseInt(mStr, 10) || 12) - 1;
+  calendarViewDate = new Date(y, mIdx, 1);
+  const menuEl = document.getElementById("calendar-month-menu");
+  if (menuEl) menuEl.classList.add("hidden");
+  renderCalendarModal();
 }
 
 function renderMonthlyMonthSelector() {
@@ -2107,6 +2165,8 @@ function togglePrivacyMode() {
 function openCalendarModal() {
   const [yStr, mStr] = (currentWeekMonthKey || DEFAULT_WEEK_MONTH_KEY).split("-");
   calendarViewDate = new Date(parseInt(yStr, 10) || 2026, (parseInt(mStr, 10) || 12) - 1, 1);
+  const menuEl = document.getElementById("calendar-month-menu");
+  if (menuEl) menuEl.classList.add("hidden");
   renderCalendarModal();
   const modal = document.getElementById("calendar-modal");
   if (modal) {
@@ -2116,6 +2176,8 @@ function openCalendarModal() {
 }
 
 function closeCalendarModal() {
+  const menuEl = document.getElementById("calendar-month-menu");
+  if (menuEl) menuEl.classList.add("hidden");
   const modal = document.getElementById("calendar-modal");
   if (modal) {
     modal.classList.add("hidden");
@@ -2133,6 +2195,7 @@ function renderCalendarModal() {
   const titleEl = document.getElementById("calendar-month-title");
   const listEl = document.getElementById("calendar-weeks-list");
   if (titleEl) titleEl.textContent = formatMonthTitle(monthKey);
+  renderCalendarMonthMenu();
   if (!listEl) return;
 
   const weeks = getWeeksOfMonth(monthKey);
@@ -2556,6 +2619,13 @@ document.addEventListener("click", (event) => {
   if (menuEl && !menuEl.classList.contains("hidden")) {
     if (!menuEl.contains(event.target) && !(btnEl && btnEl.contains(event.target))) {
       menuEl.classList.add("hidden");
+    }
+  }
+  const calMenuEl = document.getElementById("calendar-month-menu");
+  const calBtnEl = document.getElementById("calendar-month-dropdown-btn");
+  if (calMenuEl && !calMenuEl.classList.contains("hidden")) {
+    if (!calMenuEl.contains(event.target) && !(calBtnEl && calBtnEl.contains(event.target))) {
+      calMenuEl.classList.add("hidden");
     }
   }
 });
