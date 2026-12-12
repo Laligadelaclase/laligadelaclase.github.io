@@ -117,7 +117,7 @@ body {
             </div>
             <div class="flex items-center gap-1 mt-1">
               <span class="text-slate-400 text-[11px] font-bold">CAL</span>
-              <input type="text" id="block-label-input" value="Semana 2 (Lun 7 – Vie 11)"
+              <input type="text" id="block-label-input" value="Semana 3 (Lun 14 – Vie 18)"
                 onchange="handleBlockLabelChange(this.value)"
                 title="Haz clic para cambiar el nombre de la semana o bloque"
                 class="text-[11px] sm:text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/70 focus:bg-white focus:ring-2 focus:ring-indigo-500 rounded-md px-1.5 py-0.5 outline-none transition w-48 sm:w-60" />
@@ -197,7 +197,7 @@ body {
         <button type="button" onclick="openCalendarModal()" id="current-week-pill"
           title="Pulsa para elegir otra semana del mes"
           class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-[11px] font-display font-bold transition cursor-pointer">
-          Semana 2 · Lun 7 – Vie 11
+          Semana 3 · Lun 14 – Vie 18
         </button>
 
         <button type="button" onclick="confirmZeroCurrentWeek()"
@@ -238,7 +238,7 @@ body {
                 Alumno/a (4t)
               </th>
               <th id="active-week-th" colspan="15" class="py-1.5 px-2 border-r-2 border-slate-500 bg-indigo-900/95 text-center align-middle">
-                Semana 2 (Lun 7 – Vie 11)
+                Semana 3 (Lun 14 – Vie 18)
               </th>
               <th rowspan="3" class="weekly-col-extra px-1 py-1.5 bg-amber-600 text-white border-r border-amber-500 text-[10px] leading-tight text-center align-middle">
                 Extra / Racha<br><span class="text-[9px] font-sans font-normal text-amber-100">(−5 / +5)</span>
@@ -680,17 +680,17 @@ body {
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
-const APP_VERSION = "2026.12.12.14";
+const APP_VERSION = "2026.12.12.15";
 const VERSION_STORAGE_KEY = "liga_4t_app_version";
-const STORAGE_KEY = "liga_4t_state_v14";
-const ACTIVE_WEEK_SLOT_STORAGE_KEY = "liga_4t_active_week_slot_v14";
+const STORAGE_KEY = "liga_4t_state_v15";
+const ACTIVE_WEEK_SLOT_STORAGE_KEY = "liga_4t_active_week_slot_v15";
 const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
 const SCHOOL_EMAIL_STORAGE_KEY = "liga_4t_school_email";
 const SCHOOL_EMAIL_DOMAIN = "@pm.csfa.es";
-const DEFAULT_WEEK_SLOT_ID = "2026-12_7_8_9_10_11";
+const DEFAULT_WEEK_SLOT_ID = "2026-12_14_15_16_17_18";
 const DEFAULT_WEEK_MONTH_KEY = "2026-12";
-const DEFAULT_WEEK_DATES = [7, 8, 9, 10, 11];
-const DEFAULT_WEEK_LABEL = "Semana 2";
+const DEFAULT_WEEK_DATES = [14, 15, 16, 17, 18];
+const DEFAULT_WEEK_LABEL = "Semana 3";
 const DAYS_LV = ["Lun", "Mar", "Mié", "Jue", "Vie"];
 const CRITERIA = [
   { key: "deb", short: "Deb.", label: "Deberes", pos: 10, neg: -10 },
@@ -724,7 +724,7 @@ let activeMonthKey = DEFAULT_WEEK_MONTH_KEY;
 let activeManifestUrl = "";
 let privacyMode = false;
 let pendingConfirmAction = null;
-let calendarViewDate = new Date(2026, 11, 7);
+let calendarViewDate = new Date(2026, 11, 14);
 let activeDeviceTab = "daily";
 const DEVICE_TAB_STORAGE_KEY = "liga_4t_active_tab_v1";
 let audioCtx = null;
@@ -1563,6 +1563,9 @@ function loadState() {
   try {
     if (localStorage.getItem(VERSION_STORAGE_KEY) !== APP_VERSION) {
       localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
+      state = getInitialState();
+      saveState();
+      return;
     }
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -1588,7 +1591,6 @@ function loadState() {
           closedMonths: Array.isArray(parsed.closedMonths) ? parsed.closedMonths : []
         };
         loadStudentsForWeek(DEFAULT_WEEK_SLOT_ID, DEFAULT_WEEK_MONTH_KEY, DEFAULT_WEEK_LABEL);
-        recoverSavedPointsFromStorage();
         return;
       }
     }
@@ -1596,7 +1598,6 @@ function loadState() {
     // Usar estado inicial si hay error al leer
   }
   state = getInitialState();
-  recoverSavedPointsFromStorage();
   saveState();
 }
 
@@ -1707,7 +1708,7 @@ function renderWeekHeaders() {
   const rangeStr = (meta && meta.rangeText) || (
     currentWeekDates.some((d) => d !== null)
       ? `Lun ${currentWeekDates[0] ?? "—"} – Vie ${currentWeekDates[4] ?? "—"}`
-      : "Lun 7 – Vie 11"
+      : "Lun 14 – Vie 18"
   );
   const fullHeaderTitle = `${currentWeekLabel} (${rangeStr})`;
 
