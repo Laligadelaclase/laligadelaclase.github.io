@@ -891,14 +891,57 @@ function createZeroWeekDays() {
   return zeroDays;
 }
 
+const PHOTO_WEEK_SCORES_BY_NAME = {
+  "Leonidas": { Mié: { deb: 10, est: 15, ord: -5 } },
+  "Boutayna": { Mié: { deb: 10, est: 15, ord: 5 } },
+  "Damián": { Mié: { deb: 10, est: -15, ord: 5 } },
+  "Leire": { Mié: { deb: 10, est: 15, ord: 5 } },
+  "Aina": { Mié: { deb: 10, est: -15, ord: 5 } },
+  "Andreu": { Mié: { deb: 10, est: -15, ord: 5 } },
+  "Madisson": { Mié: { deb: -10, est: 15, ord: 5 } },
+  "Hamza": { Mié: { deb: 10, est: 15, ord: 5 } },
+  "Eliana": { Mié: { deb: -10, est: -15, ord: 5 } },
+  "Andy": { Mié: { deb: 10, est: 15, ord: -5 } },
+  "Danna": { Mié: { deb: 10, est: 15, ord: 5 } },
+  "Aaron": { Mié: { deb: -10, est: 15, ord: 5 } },
+  "Gael": { Mié: { deb: 10, est: 15, ord: 5 } },
+  "Laia": { Mié: { deb: 10, est: 15, ord: 5 } },
+  "Jeidhel": { Mié: { deb: 10, est: 15, ord: 5 } },
+  "Anahy": { Mié: { deb: 10, est: -15, ord: 5 } },
+  "Kloe": { Mié: { deb: 10, est: -15, ord: 5 } },
+  "Aryan": {},
+  "Marianna": { Mié: { deb: -10, est: 15, ord: 5 } },
+  "Elsa": { Mié: { deb: 0, est: 15, ord: 5 } },
+  "Erick": {},
+  "Dulce": { Mié: { deb: 10, est: 15, ord: 5 } },
+  "Alexis": { Mié: { deb: 10, est: 15, ord: 5 } }
+};
+
+function createPhotoSeedStudents() {
+  return INITIAL_NAMES.map((name, index) => {
+    const days = createZeroWeekDays();
+    const customDays = PHOTO_WEEK_SCORES_BY_NAME[name] || {};
+    Object.keys(customDays).forEach((dayKey) => {
+      if (days[dayKey]) {
+        days[dayKey] = {
+          deb: Number(customDays[dayKey].deb) || 0,
+          est: Number(customDays[dayKey].est) || 0,
+          ord: Number(customDays[dayKey].ord) || 0
+        };
+      }
+    });
+    return {
+      id: "st_4t_" + (index + 1) + "_" + name.toLowerCase().replace(/[^a-z0-9]/g, ""),
+      name,
+      days,
+      extra: 0,
+      prevMonths: 0
+    };
+  });
+}
+
 function createFreshStudents() {
-  return INITIAL_NAMES.map((name, index) => ({
-    id: "st_4t_" + (index + 1) + "_" + name.toLowerCase().replace(/[^a-z0-9]/g, ""),
-    name,
-    days: createZeroWeekDays(),
-    extra: 0,
-    prevMonths: 0
-  }));
+  return createPhotoSeedStudents();
 }
 
 function normalizeEmailInput(rawEmail) {
@@ -1996,11 +2039,11 @@ function renderWeekHeaders() {
 function getCriterionButtonStyle(critKey, val) {
   const num = Number(val) || 0;
   if (num > 0) {
-    if (critKey === "deb") return "bg-emerald-600 text-white border-emerald-700 shadow-2xs";
-    if (critKey === "est") return "bg-sky-600 text-white border-sky-700 shadow-2xs";
-    return "bg-violet-600 text-white border-violet-700 shadow-2xs";
+    return "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700 shadow-2xs";
   }
-  if (num < 0) return "bg-rose-600 text-white border-rose-700 shadow-2xs";
+  if (num < 0) {
+    return "bg-rose-600 hover:bg-rose-700 text-white border-rose-700 shadow-2xs";
+  }
   return "bg-slate-100 hover:bg-slate-200/80 text-slate-500 border-slate-200";
 }
 
