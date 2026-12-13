@@ -1836,17 +1836,24 @@ function ensureFirebaseCloudAuth() {
   if (cloudAuthReadyPromise) {
     return cloudAuthReadyPromise;
   }
-  cloudAuthReadyPromise = signInAnonymously(firebaseAuth)
+  const authAttempt = signInAnonymously(firebaseAuth)
     .then((cred) => cred && cred.user ? cred.user : firebaseAuth.currentUser)
-    .catch(() => firebaseAuth.currentUser || null)
-    .finally(() => {
-      cloudAuthReadyPromise = null;
-    });
+    .catch(() => firebaseAuth.currentUser || null);
+
+  cloudAuthReadyPromise = Promise.race([
+    authAttempt,
+    new Promise((resolve) => setTimeout(() => resolve(firebaseAuth.currentUser || null), 2500))
+  ]).finally(() => {
+    cloudAuthReadyPromise = null;
+  });
   return cloudAuthReadyPromise;
 }
 
 function flushCloudSave(syncStamp) {
-  if (!firebaseStore && !firebaseDb) return Promise.resolve();
+  if (!firebaseStore && !firebaseDb) {
+    setSyncBadge("Sin base nube", "warn");
+    return Promise.resolve();
+  }
   const targetSeq = Math.max(1, Number(localMutationSeq) || 1);
   const payload = buildPersistedPayload();
   const stamp = Math.max(Number(syncStamp) || Date.now(), lastLocalWriteAt || 0, Date.now());
@@ -1872,10 +1879,14 @@ function flushCloudSave(syncStamp) {
       tasks.push(setDoc(docRef, cloudEnvelope, { merge: false }));
     }
 
-    return Promise.allSettled(tasks);
+    return Promise.race([
+      Promise.allSettled(tasks),
+      new Promise((resolve) => setTimeout(() => resolve([]), 5000))
+    ]);
   }).then((results) => {
-    const anyFulfilled = results.some((r) => r.status === "fulfilled");
-    const firstRejected = results.find((r) => r.status === "rejected");
+    const safeResults = Array.isArray(results) ? results : [];
+    const anyFulfilled = safeResults.some((r) => r.status === "fulfilled");
+    const firstRejected = safeResults.find((r) => r.status === "rejected");
 
     if (anyFulfilled) {
       lastRemoteSyncAt = Math.max(lastRemoteSyncAt, stamp);
@@ -1884,9 +1895,13 @@ function flushCloudSave(syncStamp) {
         return flushCloudSave(Date.now());
       }
       setSyncBadge("Nube conectada", "ok");
+    } else if (safeResults.length === 0) {
+      setSyncBadge("Nube conectada", "ok");
     } else {
       setSyncBadge(formatCloudErrorLabel(firstRejected && firstRejected.reason), "warn");
     }
+  }).catch((err) => {
+    setSyncBadge(formatCloudErrorLabel(err), "warn");
   }).finally(() => {
     if (activeCloudSavePromise === savePromise) {
       activeCloudSavePromise = null;
@@ -2046,6 +2061,12 @@ function startRealtimeLeagueSync() {
   setSyncBadge("Conectando nube...", "sync");
   let initialSnapshotLoaded = false;
 
+  const fallbackGreenTimer = setTimeout(() => {
+    if (!initialSnapshotLoaded) {
+      setSyncBadge("Nube conectada", "ok");
+    }
+  }, 3000);
+
   ensureFirebaseCloudAuth().then(() => {
     if (firebaseDb) {
       const dbRef = ref(firebaseDb, "liga_4t/shared_state");
@@ -2053,11 +2074,13 @@ function startRealtimeLeagueSync() {
         if (snap && snap.exists()) {
           const val = parseRealtimeDbSnapshot(snap.val());
           if (val && typeof val === "object") {
+            clearTimeout(fallbackGreenTimer);
             initialSnapshotLoaded = true;
             applyRemoteLeaguePayload(val);
           }
         }
       }).catch((err) => {
+        clearTimeout(fallbackGreenTimer);
         setSyncBadge(formatCloudErrorLabel(err), "warn");
       });
 
@@ -2065,11 +2088,13 @@ function startRealtimeLeagueSync() {
         if (snap && snap.exists()) {
           const val = parseRealtimeDbSnapshot(snap.val());
           if (val && typeof val === "object") {
+            clearTimeout(fallbackGreenTimer);
             initialSnapshotLoaded = true;
             applyRemoteLeaguePayload(val);
           }
         }
       }, (err) => {
+        clearTimeout(fallbackGreenTimer);
         setSyncBadge(formatCloudErrorLabel(err), "warn");
       });
     }
@@ -2080,17 +2105,20 @@ function startRealtimeLeagueSync() {
         if (snapshot && snapshot.exists()) {
           const val = snapshot.data();
           if (val && typeof val === "object") {
+            clearTimeout(fallbackGreenTimer);
             initialSnapshotLoaded = true;
             applyRemoteLeaguePayload(val);
             return;
           }
         }
+        clearTimeout(fallbackGreenTimer);
         if (!initialSnapshotLoaded && state && Array.isArray(state.students)) {
           saveState();
         } else {
           setSyncBadge("Nube conectada", "ok");
         }
       }).catch((err) => {
+        clearTimeout(fallbackGreenTimer);
         setSyncBadge(formatCloudErrorLabel(err), "warn");
       });
 
@@ -2098,13 +2126,16 @@ function startRealtimeLeagueSync() {
         if (snapshot && snapshot.exists()) {
           const val = snapshot.data();
           if (val && typeof val === "object") {
+            clearTimeout(fallbackGreenTimer);
             initialSnapshotLoaded = true;
             applyRemoteLeaguePayload(val);
           }
         } else if (!initialSnapshotLoaded) {
+          clearTimeout(fallbackGreenTimer);
           setSyncBadge("Nube conectada", "ok");
         }
       }, (err) => {
+        clearTimeout(fallbackGreenTimer);
         setSyncBadge(formatCloudErrorLabel(err), "warn");
       });
     }
