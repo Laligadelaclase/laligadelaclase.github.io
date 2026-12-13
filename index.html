@@ -678,11 +678,11 @@ body {
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { getDatabase, ref, get, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-const APP_VERSION = "2026.12.13.20";
+const APP_VERSION = "2026.12.13.21";
 const STORAGE_KEY = "liga_4t_state_v16";
 const ACTIVE_WEEK_SLOT_STORAGE_KEY = "liga_4t_active_week_slot_v16";
 const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
@@ -760,6 +760,7 @@ let activeCloudSavePromise = null;
 let pendingSaveTimer = null;
 let unsubscribeRemoteSync = null;
 let unsubscribeDbSync = null;
+let cloudAuthReadyPromise = null;
 
 function setSyncBadge(statusText, tone = "ok") {
   const labelEl = document.getElementById("sync-status-label");
@@ -1661,6 +1662,38 @@ function getInitialState() {
 
 let state = getInitialState();
 
+function buildPersistedPayload() {
+  syncActiveWeekBucketFromStudents();
+  const cleanWeeksData = {};
+  const rawWeeks = weeksDataStore && typeof weeksDataStore === "object" ? weeksDataStore : {};
+  Object.keys(rawWeeks).forEach((slotKey) => {
+    const bucket = rawWeeks[slotKey];
+    if (bucket && typeof bucket === "object") {
+      cleanWeeksData[slotKey] = createWeekBucket(
+        slotKey,
+        bucket.monthKey,
+        bucket.weekLabel,
+        bucket.students
+      );
+    }
+  });
+
+  const activeStudents = Array.isArray(state && state.students)
+    ? cloneStudentsList(state.students)
+    : createPhotoSeedStudents();
+
+  return {
+    weekLabel: currentWeekLabel || (state && state.weekLabel) || DEFAULT_WEEK_LABEL,
+    weekDates: Array.isArray(currentWeekDates) ? [...currentWeekDates] : [...DEFAULT_WEEK_DATES],
+    weekMonthKey: currentWeekMonthKey || (state && state.weekMonthKey) || DEFAULT_WEEK_MONTH_KEY,
+    activeWeekSlotId: activeWeekSlotId || (state && state.activeWeekSlotId) || DEFAULT_WEEK_SLOT_ID,
+    activeMonthKey: activeMonthKey || (state && state.activeMonthKey) || DEFAULT_WEEK_MONTH_KEY,
+    weeksData: cleanWeeksData,
+    students: activeStudents,
+    closedMonths: Array.isArray(state && state.closedMonths) ? [...state.closedMonths] : []
+  };
+}
+
 function sanitizePlainCloudValue(val, depth = 0, seen = null) {
   if (depth > 8 || val === null || val === undefined) return null;
   const t = typeof val;
@@ -1795,18 +1828,21 @@ function parseRealtimeDbSnapshot(rawVal) {
   return rawVal;
 }
 
-function buildPersistedPayload() {
-  syncActiveWeekBucketFromStudents();
-  return sanitizePlainCloudValue({
-    weekLabel: currentWeekLabel,
-    weekDates: [...currentWeekDates],
-    weekMonthKey: currentWeekMonthKey,
-    activeWeekSlotId,
-    activeMonthKey,
-    weeksData: weeksDataStore,
-    students: cloneStudentsList(state.students),
-    closedMonths: Array.isArray(state.closedMonths) ? state.closedMonths : []
-  });
+function ensureFirebaseCloudAuth() {
+  if (!firebaseAuth) return Promise.resolve(null);
+  if (firebaseAuth.currentUser) {
+    return Promise.resolve(firebaseAuth.currentUser);
+  }
+  if (cloudAuthReadyPromise) {
+    return cloudAuthReadyPromise;
+  }
+  cloudAuthReadyPromise = signInAnonymously(firebaseAuth)
+    .then((cred) => cred && cred.user ? cred.user : firebaseAuth.currentUser)
+    .catch(() => firebaseAuth.currentUser || null)
+    .finally(() => {
+      cloudAuthReadyPromise = null;
+    });
+  return cloudAuthReadyPromise;
 }
 
 function flushCloudSave(syncStamp) {
@@ -1822,25 +1858,24 @@ function flushCloudSave(syncStamp) {
     mutationSeq: targetSeq
   });
 
-  const tasks = [];
+  const savePromise = ensureFirebaseCloudAuth().then(() => {
+    const tasks = [];
 
-  if (firebaseDb) {
-    const dbRef = ref(firebaseDb, "liga_4t/shared_state");
-    const rtdbPayload = buildRealtimeDbPayload(cloudEnvelope);
-    tasks.push(set(dbRef, rtdbPayload));
-  }
+    if (firebaseDb) {
+      const dbRef = ref(firebaseDb, "liga_4t/shared_state");
+      const rtdbPayload = buildRealtimeDbPayload(cloudEnvelope);
+      tasks.push(set(dbRef, rtdbPayload));
+    }
 
-  if (firebaseStore) {
-    const docRef = doc(firebaseStore, "artifacts", "la-classe-de-4t", "public", "data", "liga_4t_state", "shared");
-    tasks.push(setDoc(docRef, cloudEnvelope, { merge: false }));
-  }
+    if (firebaseStore) {
+      const docRef = doc(firebaseStore, "artifacts", "la-classe-de-4t", "public", "data", "liga_4t_state", "shared");
+      tasks.push(setDoc(docRef, cloudEnvelope, { merge: false }));
+    }
 
-  const savePromise = Promise.allSettled(tasks).then((results) => {
+    return Promise.allSettled(tasks);
+  }).then((results) => {
     const anyFulfilled = results.some((r) => r.status === "fulfilled");
     const firstRejected = results.find((r) => r.status === "rejected");
-    const errCode = firstRejected && firstRejected.reason && firstRejected.reason.code
-      ? String(firstRejected.reason.code)
-      : "";
 
     if (anyFulfilled) {
       lastRemoteSyncAt = stamp;
@@ -1912,7 +1947,11 @@ function applyRemoteLeaguePayload(remoteData) {
     return;
   }
 
-  if (lastLocalWriteAt > 0 && (Date.now() - lastLocalWriteAt) < 800 && incomingUpdatedAt < lastLocalWriteAt) {
+  if (incomingUpdatedAt > 0 && lastRemoteSyncAt > 0 && incomingUpdatedAt < lastRemoteSyncAt && (!incomingSeq || incomingSeq < confirmedCloudSeq)) {
+    return;
+  }
+
+  if (lastLocalWriteAt > 0 && (Date.now() - lastLocalWriteAt) < 600 && incomingUpdatedAt < lastLocalWriteAt && (!incomingSeq || incomingSeq <= confirmedCloudSeq)) {
     return;
   }
 
@@ -2010,87 +2049,67 @@ function startRealtimeLeagueSync() {
   setSyncBadge("Conectando nube...", "sync");
   let initialSnapshotLoaded = false;
 
-  if (firebaseDb) {
-    const dbRef = ref(firebaseDb, "liga_4t/shared_state");
-    get(dbRef).then((snap) => {
-      if (snap && snap.exists()) {
-        const val = parseRealtimeDbSnapshot(snap.val());
-        if (val && typeof val === "object") {
-          initialSnapshotLoaded = true;
-          applyRemoteLeaguePayload(val);
+  ensureFirebaseCloudAuth().then(() => {
+    if (firebaseDb) {
+      const dbRef = ref(firebaseDb, "liga_4t/shared_state");
+      get(dbRef).then((snap) => {
+        if (snap && snap.exists()) {
+          const val = parseRealtimeDbSnapshot(snap.val());
+          if (val && typeof val === "object") {
+            initialSnapshotLoaded = true;
+            applyRemoteLeaguePayload(val);
+          }
         }
-      }
-    }).catch((err) => {
-      setSyncBadge(formatCloudErrorLabel(err), "warn");
-    });
+      }).catch((err) => {
+        setSyncBadge(formatCloudErrorLabel(err), "warn");
+      });
 
-    unsubscribeDbSync = onValue(dbRef, (snap) => {
-      if (snap && snap.exists()) {
-        const val = parseRealtimeDbSnapshot(snap.val());
-        if (val && typeof val === "object") {
-          initialSnapshotLoaded = true;
-          applyRemoteLeaguePayload(val);
+      unsubscribeDbSync = onValue(dbRef, (snap) => {
+        if (snap && snap.exists()) {
+          const val = parseRealtimeDbSnapshot(snap.val());
+          if (val && typeof val === "object") {
+            initialSnapshotLoaded = true;
+            applyRemoteLeaguePayload(val);
+          }
         }
-      }
-    }, (err) => {
-      setSyncBadge(formatCloudErrorLabel(err), "warn");
-    });
-  }
+      }, (err) => {
+        setSyncBadge(formatCloudErrorLabel(err), "warn");
+      });
+    }
 
-  if (firebaseStore) {
-    const docRef = doc(firebaseStore, "artifacts", "la-classe-de-4t", "public", "data", "liga_4t_state", "shared");
-    getDoc(docRef).then((snapshot) => {
-      if (snapshot && snapshot.exists()) {
-        const val = snapshot.data();
-        if (val && typeof val === "object") {
-          initialSnapshotLoaded = true;
-          applyRemoteLeaguePayload(val);
-          return;
+    if (firebaseStore) {
+      const docRef = doc(firebaseStore, "artifacts", "la-classe-de-4t", "public", "data", "liga_4t_state", "shared");
+      getDoc(docRef).then((snapshot) => {
+        if (snapshot && snapshot.exists()) {
+          const val = snapshot.data();
+          if (val && typeof val === "object") {
+            initialSnapshotLoaded = true;
+            applyRemoteLeaguePayload(val);
+            return;
+          }
         }
-      }
-      if (!initialSnapshotLoaded && state && Array.isArray(state.students)) {
-        saveState();
-      } else {
-        setSyncBadge("Nube conectada", "ok");
-      }
-    }).catch((err) => {
-      setSyncBadge(formatCloudErrorLabel(err), "warn");
-    });
-
-    unsubscribeRemoteSync = onSnapshot(docRef, (snapshot) => {
-      if (snapshot && snapshot.exists()) {
-        const val = snapshot.data();
-        if (val && typeof val === "object") {
-          initialSnapshotLoaded = true;
-          applyRemoteLeaguePayload(val);
+        if (!initialSnapshotLoaded && state && Array.isArray(state.students)) {
+          saveState();
+        } else {
+          setSyncBadge("Nube conectada", "ok");
         }
-      } else if (!initialSnapshotLoaded) {
-        setSyncBadge("Nube conectada", "ok");
-      }
-    }, (err) => {
-      setSyncBadge(formatCloudErrorLabel(err), "warn");
-    });
-  }
-}
+      }).catch((err) => {
+        setSyncBadge(formatCloudErrorLabel(err), "warn");
+      });
 
-if (firebaseAuth) {
-  onAuthStateChanged(firebaseAuth, (user) => {
-    const email = normalizeEmailInput(user && user.email);
-    if (user && isValidOfficialSchoolEmail(email)) {
-      try {
-        localStorage.setItem(SCHOOL_EMAIL_STORAGE_KEY, email);
-      } catch (err) {
-        // Ignorar error de almacenamiento
-      }
-      updateSchoolEmailBadge();
-      startRealtimeLeagueSync();
-      renderAll();
-    } else if (getSavedSchoolEmail()) {
-      updateSchoolEmailBadge();
-      startRealtimeLeagueSync();
-      renderAll();
-    } else {
-      syncAccessGateLockState();
+      unsubscribeRemoteSync = onSnapshot(docRef, (snapshot) => {
+        if (snapshot && snapshot.exists()) {
+          const val = snapshot.data();
+          if (val && typeof val === "object") {
+            initialSnapshotLoaded = true;
+            applyRemoteLeaguePayload(val);
+          }
+        } else if (!initialSnapshotLoaded) {
+          setSyncBadge("Nube conectada", "ok");
+        }
+      }, (err) => {
+        setSyncBadge(formatCloudErrorLabel(err), "warn");
+      });
     }
   });
 }
