@@ -1254,10 +1254,31 @@ function getAudioContext() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return null;
     if (!audioCtx) audioCtx = new AudioContextClass();
-    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
+      audioCtx.resume().catch(() => {});
+    }
     return audioCtx;
   } catch (err) {
     return null;
+  }
+}
+
+function unlockAppAudio() {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (ctx.state === "suspended" || ctx.state === "interrupted") {
+      ctx.resume().catch(() => {});
+    }
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.02);
+  } catch (err) {
+    // Ignorar error de desbloqueo de audio en app
   }
 }
 
@@ -1265,32 +1286,39 @@ function playFeedbackSound(kind = "tap") {
   try {
     const ctx = getAudioContext();
     if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    if (kind === "positive") {
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(587.33, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
-    } else if (kind === "negative") {
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(311.13, now);
-      osc.frequency.exponentialRampToValueAtTime(220, now + 0.11);
-      gain.gain.setValueAtTime(0.075, now);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.13);
+    const triggerTone = () => {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      if (kind === "positive") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
+      } else if (kind === "negative") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(311.13, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.11);
+        gain.gain.setValueAtTime(0.075, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.13);
+      } else {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(493.88, now + 0.055);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.07);
+      }
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.14);
+    };
+    if (ctx.state === "suspended" || ctx.state === "interrupted") {
+      ctx.resume().then(triggerTone).catch(triggerTone);
     } else {
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(440, now);
-      osc.frequency.exponentialRampToValueAtTime(493.88, now + 0.055);
-      gain.gain.setValueAtTime(0.05, now);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.07);
+      triggerTone();
     }
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.14);
   } catch (err) {
     // Ignorar error de audio
   }
@@ -1920,6 +1948,7 @@ function flushCloudSave(syncStamp) {
   }).catch((err) => {
     setSyncBadge(formatCloudErrorLabel(err), "warn");
   }).finally(() => {
+    isApplyingRemoteSync = false;
     if (activeCloudSavePromise === savePromise) {
       activeCloudSavePromise = null;
     }
@@ -2100,6 +2129,7 @@ function startRealtimeLeagueSync() {
       }
     }, (err) => {
       clearTimeout(fallbackGreenTimer);
+      isApplyingRemoteSync = false;
       setSyncBadge(formatCloudErrorLabel(err), "warn");
     });
   }
@@ -2120,6 +2150,7 @@ function startRealtimeLeagueSync() {
       }
     }, (err) => {
       clearTimeout(fallbackGreenTimer);
+      isApplyingRemoteSync = false;
       setSyncBadge(formatCloudErrorLabel(err), "warn");
     });
   }
@@ -3014,17 +3045,27 @@ function renderMonthlyPodiumAndTable(monthKey) {
   const podiumEl = document.getElementById("monthly-podium");
   if (podiumEl) {
     const topThree = ranked.slice(0, 3);
-    const medals = ["🥇", "🥈", "🥉"];
+    const podiumOrder = [
+      topThree[1] ? { entry: topThree[1], rank: 2, medal: "🥈", stepClass: "bg-slate-200/20 border-slate-300/45 pt-3 pb-2.5 mt-4 sm:mt-6", badgeClass: "bg-slate-200/25 text-slate-100" } : null,
+      topThree[0] ? { entry: topThree[0], rank: 1, medal: "🥇", stepClass: "bg-amber-400/25 border-amber-300/75 pt-4 pb-3.5 shadow-lg ring-1 ring-amber-300/40", badgeClass: "bg-amber-300 text-amber-950" } : null,
+      topThree[2] ? { entry: topThree[2], rank: 3, medal: "🥉", stepClass: "bg-orange-300/15 border-orange-200/40 pt-2.5 pb-2 mt-6 sm:mt-9", badgeClass: "bg-orange-200/25 text-orange-100" } : null
+    ].filter(Boolean);
+
     podiumEl.innerHTML = ranked.length === 0
       ? '<p class="text-xs text-amber-100/80 col-span-3">Aún no hay alumnos registrados.</p>'
-      : topThree.map((entry, rankIdx) => {
-          const isFirst = rankIdx === 0;
+      : podiumOrder.map(({ entry, rank, medal, stepClass, badgeClass }) => {
           return `
-            <div class="rounded-2xl p-2.5 sm:p-3.5 border ${isFirst ? "bg-amber-400/20 border-amber-300/60 md:py-5" : "bg-white/10 border-white/15"} text-center min-w-0">
-              <div class="text-lg sm:text-xl mb-1">${medals[rankIdx] || "🏅"}</div>
-              <div class="text-[11px] font-bold text-amber-100/80">${rankIdx + 1}</div>
-              <div class="font-display text-xs sm:text-sm font-bold truncate">${escapeHtml(formatDisplayName(entry.student.name))}</div>
-              <div class="font-display text-base sm:text-lg font-extrabold text-amber-200 mt-0.5">${formatSignedPoints(entry.total)}</div>
+            <div class="rounded-t-2xl rounded-b-xl px-2 sm:px-3.5 border ${stepClass} text-center min-w-0 flex flex-col items-center justify-end transition-all">
+              <div class="text-lg sm:text-xl leading-none mb-1">${medal}</div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-display font-extrabold ${badgeClass}">
+                ${rank}.º
+              </span>
+              <div class="font-display text-xs sm:text-sm font-bold truncate w-full mt-1">
+                ${escapeHtml(formatDisplayName(entry.student.name))}
+              </div>
+              <div class="font-display text-sm sm:text-lg font-extrabold text-amber-200 mt-0.5">
+                ${formatSignedPoints(entry.total)}
+              </div>
             </div>
           `;
         }).join("");
@@ -3143,17 +3184,27 @@ function renderGeneralView() {
   const podiumEl = document.getElementById("general-podium");
   if (podiumEl) {
     const topThree = ranked.slice(0, 3);
-    const medals = ["🥇", "🥈", "🥉"];
+    const podiumOrder = [
+      topThree[1] ? { entry: topThree[1], rank: 2, medal: "🥈", stepClass: "bg-slate-200/15 border-slate-300/40 pt-3 pb-2.5 md:mt-6", badgeClass: "bg-slate-200/20 text-slate-100" } : null,
+      topThree[0] ? { entry: topThree[0], rank: 1, medal: "🥇", stepClass: "bg-indigo-400/25 border-indigo-300/75 pt-4 pb-3.5 shadow-lg ring-1 ring-indigo-300/40", badgeClass: "bg-amber-300 text-slate-950" } : null,
+      topThree[2] ? { entry: topThree[2], rank: 3, medal: "🥉", stepClass: "bg-purple-300/15 border-purple-200/35 pt-2.5 pb-2 md:mt-9", badgeClass: "bg-purple-200/20 text-purple-100" } : null
+    ].filter(Boolean);
+
     podiumEl.innerHTML = ranked.length === 0
       ? '<p class="text-xs text-purple-200/80 col-span-3">Aún no hay alumnos registrados.</p>'
-      : topThree.map((entry, rankIdx) => {
-          const isFirst = rankIdx === 0;
+      : podiumOrder.map(({ entry, rank, medal, stepClass, badgeClass }) => {
           return `
-            <div class="rounded-2xl p-3.5 border ${isFirst ? "bg-indigo-400/20 border-indigo-300/60 md:py-5" : "bg-white/10 border-white/15"} text-center">
-              <div class="text-xl mb-1">${medals[rankIdx] || "🏅"}</div>
-              <div class="text-[11px] font-bold text-purple-200/80">#${rankIdx + 1}</div>
-              <div class="font-display text-sm font-bold truncate">${escapeHtml(formatDisplayName(entry.student.name))}</div>
-              <div class="font-display text-lg font-extrabold text-indigo-200 mt-0.5">${formatSignedPoints(entry.total)}</div>
+            <div class="rounded-t-2xl rounded-b-xl px-2.5 sm:px-4 border ${stepClass} text-center min-w-0 flex flex-col items-center justify-end transition-all">
+              <div class="text-lg sm:text-xl leading-none mb-1">${medal}</div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-display font-extrabold ${badgeClass}">
+                ${rank}.º
+              </span>
+              <div class="font-display text-xs sm:text-sm font-bold truncate w-full mt-1">
+                ${escapeHtml(formatDisplayName(entry.student.name))}
+              </div>
+              <div class="font-display text-base sm:text-lg font-extrabold text-indigo-200 mt-0.5">
+                ${formatSignedPoints(entry.total)}
+              </div>
             </div>
           `;
         }).join("");
@@ -3260,6 +3311,9 @@ document.addEventListener("visibilitychange", () => {
     }
     return;
   }
+  if (document.visibilityState === "visible") {
+    unlockAppAudio();
+  }
   if (document.visibilityState === "visible" && (firebaseStore || firebaseDb)) {
     setSyncBadge("Actualizando...", "sync");
     const pulls = [];
@@ -3301,6 +3355,11 @@ window.addEventListener("online", () => {
     startRealtimeLeagueSync();
   }
 });
+
+window.addEventListener("focus", unlockAppAudio);
+window.addEventListener("pageshow", unlockAppAudio);
+document.addEventListener("pointerdown", unlockAppAudio, { passive: true });
+document.addEventListener("touchstart", unlockAppAudio, { passive: true });
 
 loadSavedLogo();
 loadState();
