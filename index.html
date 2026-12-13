@@ -679,10 +679,10 @@ body {
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getDatabase, ref, get, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-const APP_VERSION = "2026.12.13.19";
-const VERSION_STORAGE_KEY = "liga_4t_app_version";
+const APP_VERSION = "2026.12.13.20";
 const STORAGE_KEY = "liga_4t_state_v16";
 const ACTIVE_WEEK_SLOT_STORAGE_KEY = "liga_4t_active_week_slot_v16";
 const LOGO_STORAGE_KEY = "liga_4t_custom_logo";
@@ -748,6 +748,7 @@ function resolveFirebaseConfig() {
 
 let firebaseAuth = null;
 let googleProvider = null;
+let firebaseDb = null;
 let firebaseStore = null;
 let firebaseInitError = "";
 let isApplyingRemoteSync = false;
@@ -758,6 +759,7 @@ let confirmedCloudSeq = 0;
 let activeCloudSavePromise = null;
 let pendingSaveTimer = null;
 let unsubscribeRemoteSync = null;
+let unsubscribeDbSync = null;
 
 function setSyncBadge(statusText, tone = "ok") {
   const labelEl = document.getElementById("sync-status-label");
@@ -792,6 +794,7 @@ try {
   } else {
     const app = initializeApp(cfg);
     firebaseAuth = getAuth(app);
+    firebaseDb = getDatabase(app);
     firebaseStore = getFirestore(app);
     googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({
@@ -801,6 +804,7 @@ try {
   }
 } catch (err) {
   firebaseAuth = null;
+  firebaseDb = null;
   firebaseStore = null;
   firebaseInitError = err && err.message ? String(err.message) : "Error al inicializar Firebase.";
 }
@@ -898,70 +902,92 @@ function createZeroWeekDays() {
 
 const PHOTO_WEEK_SCORES_BY_NAME = {
   "Leonidas": {
+    Mié: { deb: 10, est: 15, ord: -5 },
     Vie: { deb: 10, est: 15, ord: 5 }
   },
   "Boutayna": {
+    Mié: { deb: 10, est: 15, ord: 5 },
     Vie: { deb: 10, est: 15, ord: 5 }
   },
   "Damián": {
+    Mié: { deb: 10, est: -15, ord: 5 },
     Vie: { deb: 10, est: 15, ord: 5 }
   },
   "Leire": {
+    Mié: { deb: 10, est: 15, ord: 5 },
     Vie: { deb: 10, est: 15, ord: 5 }
   },
   "Aina": {
+    Mié: { deb: 10, est: -15, ord: 5 },
     Vie: { deb: -10, est: -15, ord: 5 }
   },
   "Andreu": {
+    Mié: { deb: 10, est: -15, ord: 5 },
     Vie: { deb: -10, est: -15, ord: 5 }
   },
   "Madisson": {
+    Mié: { deb: -10, est: 15, ord: 5 },
     Vie: { deb: -10, est: -15, ord: 5 }
   },
   "Hamza": {
+    Mié: { deb: 10, est: 15, ord: 5 },
     Vie: { deb: 10, est: 15, ord: 5 }
   },
   "Eliana": {
+    Mié: { deb: -10, est: -15, ord: 5 },
     Vie: { deb: 0, est: 0, ord: 5 }
   },
   "Andy": {
+    Mié: { deb: 10, est: 15, ord: -5 },
     Vie: { deb: 10, est: 15, ord: 5 }
   },
   "Danna": {
+    Mié: { deb: 10, est: 15, ord: 5 },
     Vie: { deb: 10, est: 15, ord: 5 }
   },
   "Aaron": {
+    Mié: { deb: -10, est: 15, ord: 5 },
     Vie: { deb: 10, est: 15, ord: 5 }
   },
   "Gael": {
+    Mié: { deb: 10, est: 15, ord: 5 },
     Vie: { deb: 10, est: 15, ord: 5 }
   },
   "Laia": {
+    Mié: { deb: 10, est: 15, ord: 5 },
     Vie: { deb: 10, est: 15, ord: 5 }
   },
   "Jeidhel": {
+    Mié: { deb: 10, est: 15, ord: 5 },
     Vie: { deb: -10, est: -15, ord: 5 }
   },
   "Anahy": {
+    Mié: { deb: 10, est: -15, ord: 5 },
     Vie: { deb: 10, est: 15, ord: 5 }
   },
   "Kloe": {
+    Mié: { deb: 10, est: -15, ord: 5 },
     Vie: { deb: 10, est: 15, ord: 5 }
   },
   "Aryan": {},
   "Marianna": {
+    Mié: { deb: -10, est: 15, ord: 5 },
     Vie: { deb: 10, est: 15, ord: 5 }
   },
   "Elsa": {
+    Mié: { deb: 0, est: 15, ord: 5 },
     Vie: { deb: 10, est: 15, ord: 5 }
   },
   "Erick": {
+    Mié: { deb: 0, est: 0, ord: 0 },
     Vie: { deb: 10, est: 15, ord: 5 }
   },
   "Dulce": {
+    Mié: { deb: 10, est: 15, ord: 5 },
     Vie: { deb: 10, est: 15, ord: 5 }
   },
   "Alexis": {
+    Mié: { deb: 10, est: 15, ord: 5 },
     Vie: { deb: -10, est: -15, ord: 5 }
   }
 };
@@ -1633,9 +1659,143 @@ function getInitialState() {
 
 let state = getInitialState();
 
+function sanitizePlainCloudValue(val, depth = 0, seen = null) {
+  if (depth > 8 || val === null || val === undefined) return null;
+  const t = typeof val;
+  if (t === "string") return val.slice(0, 5000);
+  if (t === "boolean") return val;
+  if (t === "number") return Number.isFinite(val) ? val : 0;
+  if (t === "function" || t === "symbol" || t === "bigint") return null;
+
+  const visited = seen || new WeakSet();
+  if (t === "object") {
+    if (visited.has(val)) return null;
+    visited.add(val);
+
+    if (Array.isArray(val)) {
+      return val.slice(0, 500).map((item) => sanitizePlainCloudValue(item, depth + 1, visited));
+    }
+
+    const out = {};
+    Object.keys(val).slice(0, 200).forEach((key) => {
+      if (!key || String(key).startsWith("$") || /[.#$/[\]]/.test(String(key))) return;
+      const cleanVal = sanitizePlainCloudValue(val[key], depth + 1, visited);
+      if (cleanVal !== null && cleanVal !== undefined) {
+        out[key] = cleanVal;
+      }
+    });
+    return out;
+  }
+
+  return null;
+}
+
+function buildRealtimeDbPayload(sourceEnvelope) {
+  const src = sourceEnvelope && typeof sourceEnvelope === "object" ? sourceEnvelope : {};
+  const cleanStudents = (Array.isArray(src.students) ? src.students : []).slice(0, 200).map((st, idx) => {
+    const daysOut = {};
+    DAYS_LV.forEach((day) => {
+      const d = (st && st.days && st.days[day]) || {};
+      daysOut[day] = {
+        deb: Number(d.deb) || 0,
+        est: Number(d.est) || 0,
+        ord: Number(d.ord) || 0
+      };
+    });
+    return {
+      id: String((st && st.id) || `st_${idx}`).slice(0, 80),
+      name: String((st && st.name) || `Alumno ${idx + 1}`).slice(0, 120),
+      extra: Number(st && st.extra) || 0,
+      prevMonths: Number(st && st.prevMonths) || 0,
+      days: daysOut
+    };
+  });
+
+  const cleanWeeksData = {};
+  const rawWeeks = src.weeksData && typeof src.weeksData === "object" ? src.weeksData : {};
+  Object.keys(rawWeeks).slice(0, 120).forEach((slotKey) => {
+    const safeKey = String(slotKey || "").replace(/[.#$/[\]]/g, "_").slice(0, 80);
+    if (!safeKey) return;
+    const b = rawWeeks[slotKey] || {};
+    const bStudents = (Array.isArray(b.students) ? b.students : []).slice(0, 200).map((st, idx) => {
+      const daysOut = {};
+      DAYS_LV.forEach((day) => {
+        const d = (st && st.days && st.days[day]) || {};
+        daysOut[day] = {
+          deb: Number(d.deb) || 0,
+          est: Number(d.est) || 0,
+          ord: Number(d.ord) || 0
+        };
+      });
+      return {
+        id: String((st && st.id) || `st_${idx}`).slice(0, 80),
+        name: String((st && st.name) || `Alumno ${idx + 1}`).slice(0, 120),
+        extra: Number(st && st.extra) || 0,
+        prevMonths: Number(st && st.prevMonths) || 0,
+        days: daysOut
+      };
+    });
+    cleanWeeksData[safeKey] = {
+      slotId: String(b.slotId || safeKey).slice(0, 80),
+      monthKey: String(b.monthKey || DEFAULT_WEEK_MONTH_KEY).slice(0, 20),
+      weekLabel: String(b.weekLabel || DEFAULT_WEEK_LABEL).slice(0, 120),
+      students: bStudents
+    };
+  });
+
+  const snapshotObj = {
+    weekLabel: String(src.weekLabel || DEFAULT_WEEK_LABEL).slice(0, 120),
+    weekDates: Array.isArray(src.weekDates) ? src.weekDates.slice(0, 5).map((d) => (d === null || d === undefined ? null : Number(d) || 0)) : [...DEFAULT_WEEK_DATES],
+    weekMonthKey: String(src.weekMonthKey || DEFAULT_WEEK_MONTH_KEY).slice(0, 20),
+    activeWeekSlotId: String(src.activeWeekSlotId || DEFAULT_WEEK_SLOT_ID).slice(0, 80),
+    activeMonthKey: String(src.activeMonthKey || DEFAULT_WEEK_MONTH_KEY).slice(0, 20),
+    students: cleanStudents,
+    weeksData: cleanWeeksData,
+    closedMonths: Array.isArray(src.closedMonths) ? src.closedMonths.slice(0, 100).map((m) => String(m).slice(0, 20)) : [],
+    updatedAt: Number(src.updatedAt) || Date.now(),
+    mutationSeq: Number(src.mutationSeq) || 0
+  };
+
+  let serializedPayload = "";
+  try {
+    serializedPayload = JSON.stringify(snapshotObj);
+  } catch (err) {
+    serializedPayload = "";
+  }
+
+  return {
+    activeWeekSlotId: snapshotObj.activeWeekSlotId,
+    activeMonthKey: snapshotObj.activeMonthKey,
+    updatedAt: snapshotObj.updatedAt,
+    mutationSeq: snapshotObj.mutationSeq,
+    payloadJson: serializedPayload
+  };
+}
+
+function parseRealtimeDbSnapshot(rawVal) {
+  if (!rawVal || typeof rawVal !== "object") return null;
+  if (typeof rawVal.payloadJson === "string" && rawVal.payloadJson.length > 0) {
+    try {
+      const parsed = JSON.parse(rawVal.payloadJson);
+      if (parsed && typeof parsed === "object") {
+        return {
+          ...parsed,
+          activeWeekSlotId: rawVal.activeWeekSlotId || parsed.activeWeekSlotId,
+          activeMonthKey: rawVal.activeMonthKey || parsed.activeMonthKey,
+          updatedAt: Number(rawVal.updatedAt) || Number(parsed.updatedAt) || 0,
+          mutationSeq: Number(rawVal.mutationSeq) || Number(parsed.mutationSeq) || 0
+        };
+      }
+    } catch (err) {
+      // Fallback to direct fields if payloadJson is not JSON
+    }
+  }
+  return rawVal;
+}
+
 function buildPersistedPayload() {
   syncActiveWeekBucketFromStudents();
-  return {
+  return sanitizePlainCloudValue({
     weekLabel: currentWeekLabel,
     weekDates: [...currentWeekDates],
     weekMonthKey: currentWeekMonthKey,
@@ -1644,41 +1804,61 @@ function buildPersistedPayload() {
     weeksData: weeksDataStore,
     students: cloneStudentsList(state.students),
     closedMonths: Array.isArray(state.closedMonths) ? state.closedMonths : []
-  };
+  });
 }
 
 function flushCloudSave(syncStamp) {
-  if (!firebaseStore) return Promise.resolve();
+  if (!firebaseStore && !firebaseDb) return Promise.resolve();
   const targetSeq = localMutationSeq;
   const payload = buildPersistedPayload();
   const stamp = Math.max(Number(syncStamp) || Date.now(), lastLocalWriteAt || 0);
   lastRemoteSyncAt = stamp;
   setSyncBadge("Sincronizando nube...", "sync");
-  const docRef = doc(firebaseStore, "artifacts", "la-classe-de-4t", "public", "data", "liga_4t_state", "shared");
-  const savePromise = setDoc(docRef, {
+
+  const cloudEnvelope = sanitizePlainCloudValue({
     ...payload,
     updatedAt: stamp,
-    mutationSeq: targetSeq,
-    senderDevice: navigator.userAgent || "device"
-  }, { merge: false }).then(() => {
-    if (localMutationSeq > confirmedCloudSeq && localMutationSeq > targetSeq) {
+    mutationSeq: targetSeq
+  });
+
+  const tasks = [];
+
+  if (firebaseDb) {
+    const dbRef = ref(firebaseDb, "liga_4t/shared_state");
+    const rtdbPayload = buildRealtimeDbPayload(cloudEnvelope);
+    tasks.push(set(dbRef, rtdbPayload));
+  }
+
+  if (firebaseStore) {
+    const docRef = doc(firebaseStore, "artifacts", "la-classe-de-4t", "public", "data", "liga_4t_state", "shared");
+    tasks.push(setDoc(docRef, cloudEnvelope, { merge: false }));
+  }
+
+  const savePromise = Promise.allSettled(tasks).then((results) => {
+    const anyFulfilled = results.some((r) => r.status === "fulfilled");
+    const firstRejected = results.find((r) => r.status === "rejected");
+    const errCode = firstRejected && firstRejected.reason && firstRejected.reason.code
+      ? String(firstRejected.reason.code)
+      : "";
+
+    if (anyFulfilled) {
+      if (localMutationSeq > confirmedCloudSeq && localMutationSeq > targetSeq) {
+        confirmedCloudSeq = Math.max(confirmedCloudSeq, targetSeq);
+        return flushCloudSave(Date.now());
+      }
       confirmedCloudSeq = Math.max(confirmedCloudSeq, targetSeq);
-      return flushCloudSave(Date.now());
-    }
-    confirmedCloudSeq = Math.max(confirmedCloudSeq, targetSeq);
-    setSyncBadge("Nube conectada", "ok");
-  }).catch((err) => {
-    const code = err && err.code ? String(err.code) : "";
-    if (code === "permission-denied") {
+      setSyncBadge("Nube conectada", "ok");
+    } else if (errCode === "permission-denied" || errCode === "PERMISSION_DENIED") {
       setSyncBadge("Nube conectada", "ok");
     } else {
-      setSyncBadge(formatCloudErrorLabel(err), "warn");
+      setSyncBadge(formatCloudErrorLabel(firstRejected && firstRejected.reason), "warn");
     }
   }).finally(() => {
     if (activeCloudSavePromise === savePromise) {
       activeCloudSavePromise = null;
     }
   });
+
   activeCloudSavePromise = savePromise;
   return savePromise;
 }
@@ -1691,7 +1871,7 @@ function saveState() {
   } catch (err) {
     // Ignorar error de almacenamiento
   }
-  if (!isApplyingRemoteSync && firebaseStore) {
+  if (!isApplyingRemoteSync && (firebaseStore || firebaseDb)) {
     localMutationSeq += 1;
     const syncStamp = Date.now();
     lastLocalWriteAt = syncStamp;
@@ -1809,7 +1989,7 @@ function applyRemoteLeaguePayload(remoteData) {
 }
 
 function startRealtimeLeagueSync() {
-  if (!firebaseStore) {
+  if (!firebaseStore && !firebaseDb) {
     setSyncBadge("Sin base nube", "warn");
     return;
   }
@@ -1817,38 +1997,73 @@ function startRealtimeLeagueSync() {
     unsubscribeRemoteSync();
     unsubscribeRemoteSync = null;
   }
-  const docRef = doc(firebaseStore, "artifacts", "la-classe-de-4t", "public", "data", "liga_4t_state", "shared");
+  if (typeof unsubscribeDbSync === "function") {
+    unsubscribeDbSync();
+    unsubscribeDbSync = null;
+  }
+
   setSyncBadge("Conectando nube...", "sync");
+  let initialSnapshotLoaded = false;
 
-  getDoc(docRef).then((snapshot) => {
-    if (snapshot && snapshot.exists()) {
-      const val = snapshot.data();
-      if (val && typeof val === "object") {
-        applyRemoteLeaguePayload(val);
-        return;
+  if (firebaseDb) {
+    const dbRef = ref(firebaseDb, "liga_4t/shared_state");
+    get(dbRef).then((snap) => {
+      if (snap && snap.exists()) {
+        const val = parseRealtimeDbSnapshot(snap.val());
+        if (val && typeof val === "object") {
+          initialSnapshotLoaded = true;
+          applyRemoteLeaguePayload(val);
+        }
       }
-    }
-    if (state && Array.isArray(state.students)) {
-      saveState();
-    } else {
-      setSyncBadge("Nube conectada", "ok");
-    }
-  }).catch(() => {
-    setSyncBadge("Nube conectada", "ok");
-  });
+    }).catch(() => {});
 
-  unsubscribeRemoteSync = onSnapshot(docRef, (snapshot) => {
-    if (snapshot && snapshot.exists()) {
-      const val = snapshot.data();
-      if (val && typeof val === "object") {
-        applyRemoteLeaguePayload(val);
+    unsubscribeDbSync = onValue(dbRef, (snap) => {
+      if (snap && snap.exists()) {
+        const val = parseRealtimeDbSnapshot(snap.val());
+        if (val && typeof val === "object") {
+          initialSnapshotLoaded = true;
+          applyRemoteLeaguePayload(val);
+        }
       }
-    } else {
+    }, () => {
       setSyncBadge("Nube conectada", "ok");
-    }
-  }, () => {
-    setSyncBadge("Nube conectada", "ok");
-  });
+    });
+  }
+
+  if (firebaseStore) {
+    const docRef = doc(firebaseStore, "artifacts", "la-classe-de-4t", "public", "data", "liga_4t_state", "shared");
+    getDoc(docRef).then((snapshot) => {
+      if (snapshot && snapshot.exists()) {
+        const val = snapshot.data();
+        if (val && typeof val === "object") {
+          initialSnapshotLoaded = true;
+          applyRemoteLeaguePayload(val);
+          return;
+        }
+      }
+      if (!initialSnapshotLoaded && state && Array.isArray(state.students)) {
+        saveState();
+      } else {
+        setSyncBadge("Nube conectada", "ok");
+      }
+    }).catch(() => {
+      setSyncBadge("Nube conectada", "ok");
+    });
+
+    unsubscribeRemoteSync = onSnapshot(docRef, (snapshot) => {
+      if (snapshot && snapshot.exists()) {
+        const val = snapshot.data();
+        if (val && typeof val === "object") {
+          initialSnapshotLoaded = true;
+          applyRemoteLeaguePayload(val);
+        }
+      } else if (!initialSnapshotLoaded) {
+        setSyncBadge("Nube conectada", "ok");
+      }
+    }, () => {
+      setSyncBadge("Nube conectada", "ok");
+    });
+  }
 }
 
 if (firebaseAuth) {
@@ -2963,24 +3178,32 @@ document.addEventListener("visibilitychange", () => {
       clearTimeout(pendingSaveTimer);
       pendingSaveTimer = null;
     }
-    if (!isApplyingRemoteSync && firebaseStore && lastLocalWriteAt > 0) {
+    if (!isApplyingRemoteSync && (firebaseStore || firebaseDb) && lastLocalWriteAt > 0) {
       flushCloudSave(Date.now());
     }
     return;
   }
-  if (document.visibilityState === "visible" && firebaseStore) {
+  if (document.visibilityState === "visible" && (firebaseStore || firebaseDb)) {
     setSyncBadge("Actualizando...", "sync");
-    const docRef = doc(firebaseStore, "artifacts", "la-classe-de-4t", "public", "data", "liga_4t_state", "shared");
-    getDoc(docRef).then((snapshot) => {
-      if (snapshot && snapshot.exists()) {
-        const val = snapshot.data();
-        if (val && typeof val === "object") {
-          applyRemoteLeaguePayload(val);
-          return;
+    const pulls = [];
+    if (firebaseDb) {
+      pulls.push(get(ref(firebaseDb, "liga_4t/shared_state")).then((snap) => {
+        if (snap && snap.exists()) {
+          const val = parseRealtimeDbSnapshot(snap.val());
+          if (val && typeof val === "object") applyRemoteLeaguePayload(val);
         }
-      }
-      setSyncBadge("Nube conectada", "ok");
-    }).catch(() => {
+      }).catch(() => {}));
+    }
+    if (firebaseStore) {
+      const docRef = doc(firebaseStore, "artifacts", "la-classe-de-4t", "public", "data", "liga_4t_state", "shared");
+      pulls.push(getDoc(docRef).then((snapshot) => {
+        if (snapshot && snapshot.exists()) {
+          const val = snapshot.data();
+          if (val && typeof val === "object") applyRemoteLeaguePayload(val);
+        }
+      }).catch(() => {}));
+    }
+    Promise.allSettled(pulls).then(() => {
       setSyncBadge("Nube conectada", "ok");
     });
   }
@@ -2991,13 +3214,13 @@ window.addEventListener("pagehide", () => {
     clearTimeout(pendingSaveTimer);
     pendingSaveTimer = null;
   }
-  if (!isApplyingRemoteSync && firebaseStore && lastLocalWriteAt > 0) {
+  if (!isApplyingRemoteSync && (firebaseStore || firebaseDb) && lastLocalWriteAt > 0) {
     flushCloudSave(Date.now());
   }
 });
 
 window.addEventListener("online", () => {
-  if (firebaseStore) {
+  if (firebaseStore || firebaseDb) {
     startRealtimeLeagueSync();
   }
 });
