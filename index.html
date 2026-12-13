@@ -390,10 +390,10 @@ body {
           <p class="text-xs text-amber-100/85">Suma de puntos de las semanas del mes seleccionado (Deb. / Est. / Ord. + Extra)</p>
         </div>
         <span class="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-display font-bold">
-          Meta mensual: 130p
+          Meta mensual: 130
         </span>
       </div>
-      <div id="monthly-podium" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end"></div>
+      <div id="monthly-podium" class="grid grid-cols-3 gap-2 sm:gap-3 items-end"></div>
     </div>
 
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -403,10 +403,10 @@ body {
             <tr class="bg-slate-800 text-white font-display text-xs">
               <th class="py-2.5 px-3 text-center w-16">Pos.</th>
               <th class="py-2.5 px-3">Alumno/a</th>
-              <th class="py-2.5 px-3 text-center">Deb / Est / Ord</th>
-              <th class="py-2.5 px-3">Nivel</th>
-              <th class="py-2.5 px-3 w-40">Progreso (130p)</th>
-              <th class="py-2.5 px-4 text-right">Total Mes</th>
+              <th class="py-2.5 px-3 text-center whitespace-nowrap">Deb / Est / Ord</th>
+              <th class="py-2.5 px-3 text-center">Nivel</th>
+              <th class="py-2.5 px-3 w-40 text-center">Progreso (130)</th>
+              <th class="py-2.5 px-4 text-right whitespace-nowrap">Total Mes</th>
             </tr>
           </thead>
           <tbody id="monthly-ranking-tbody" class="divide-y divide-slate-200"></tbody>
@@ -3020,11 +3020,11 @@ function renderMonthlyPodiumAndTable(monthKey) {
       : topThree.map((entry, rankIdx) => {
           const isFirst = rankIdx === 0;
           return `
-            <div class="rounded-2xl p-3.5 border ${isFirst ? "bg-amber-400/20 border-amber-300/60 md:py-5" : "bg-white/10 border-white/15"} text-center">
-              <div class="text-xl mb-1">${medals[rankIdx] || "🏅"}</div>
-              <div class="text-[11px] font-bold text-amber-100/80">#${rankIdx + 1}</div>
-              <div class="font-display text-sm font-bold truncate">${escapeHtml(formatDisplayName(entry.student.name))}</div>
-              <div class="font-display text-lg font-extrabold text-amber-200 mt-0.5">${formatSignedPoints(entry.total)}</div>
+            <div class="rounded-2xl p-2.5 sm:p-3.5 border ${isFirst ? "bg-amber-400/20 border-amber-300/60 md:py-5" : "bg-white/10 border-white/15"} text-center min-w-0">
+              <div class="text-lg sm:text-xl mb-1">${medals[rankIdx] || "🏅"}</div>
+              <div class="text-[11px] font-bold text-amber-100/80">${rankIdx + 1}</div>
+              <div class="font-display text-xs sm:text-sm font-bold truncate">${escapeHtml(formatDisplayName(entry.student.name))}</div>
+              <div class="font-display text-base sm:text-lg font-extrabold text-amber-200 mt-0.5">${formatSignedPoints(entry.total)}</div>
             </div>
           `;
         }).join("");
@@ -3038,11 +3038,11 @@ function renderMonthlyPodiumAndTable(monthKey) {
     const critSummary = `${formatSignedPoints(entry.breakdown.deb)} / ${formatSignedPoints(entry.breakdown.est)} / ${formatSignedPoints(entry.breakdown.ord)}`;
     return `
       <tr class="hover:bg-amber-50/40 transition-colors">
-        <td class="py-2.5 px-3 text-center font-display font-bold text-slate-700">#${idx + 1}</td>
-        <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(formatDisplayName(entry.student.name))}</td>
-        <td class="py-2.5 px-3 text-center text-xs font-semibold text-slate-600">${escapeHtml(critSummary)}</td>
-        <td class="py-2.5 px-3">
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold ${lvl.badgeClass}">
+        <td class="py-2.5 px-3 text-center font-display font-bold text-slate-700">${idx + 1}</td>
+        <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(formatDisplayName(entry.student.name))}</td>
+        <td class="py-2.5 px-3 text-center text-xs font-semibold text-slate-600 whitespace-nowrap">${escapeHtml(critSummary)}</td>
+        <td class="py-2.5 px-3 text-center whitespace-nowrap">
+          <span class="inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold ${lvl.badgeClass}">
             <span>${lvl.icon}</span>
             <span>${escapeHtml(lvl.name)}</span>
           </span>
@@ -3052,7 +3052,7 @@ function renderMonthlyPodiumAndTable(monthKey) {
             <div class="progress-fill h-full ${lvl.barClass}" style="width: ${pct}%"></div>
           </div>
         </td>
-        <td class="py-2.5 px-4 text-right font-display font-extrabold text-slate-900">${formatSignedPoints(entry.total)}</td>
+        <td class="py-2.5 px-4 text-right font-display font-extrabold text-slate-900 whitespace-nowrap">${formatSignedPoints(entry.total)}</td>
       </tr>
     `;
   }).join("");
