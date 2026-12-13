@@ -1847,9 +1847,9 @@ function ensureFirebaseCloudAuth() {
 
 function flushCloudSave(syncStamp) {
   if (!firebaseStore && !firebaseDb) return Promise.resolve();
-  const targetSeq = localMutationSeq;
+  const targetSeq = Math.max(1, Number(localMutationSeq) || 1);
   const payload = buildPersistedPayload();
-  const stamp = Math.max(Number(syncStamp) || Date.now(), lastLocalWriteAt || 0);
+  const stamp = Math.max(Number(syncStamp) || Date.now(), lastLocalWriteAt || 0, Date.now());
   setSyncBadge("Sincronizando nube...", "sync");
 
   const cloudEnvelope = sanitizePlainCloudValue({
@@ -1878,7 +1878,7 @@ function flushCloudSave(syncStamp) {
     const firstRejected = results.find((r) => r.status === "rejected");
 
     if (anyFulfilled) {
-      lastRemoteSyncAt = stamp;
+      lastRemoteSyncAt = Math.max(lastRemoteSyncAt, stamp);
       confirmedCloudSeq = Math.max(confirmedCloudSeq, targetSeq);
       if (localMutationSeq > confirmedCloudSeq) {
         return flushCloudSave(Date.now());
@@ -1942,23 +1942,18 @@ function applyRemoteLeaguePayload(remoteData) {
     }
   }
 
-  if (incomingUpdatedAt > 0 && incomingUpdatedAt === lastRemoteSyncAt && (!incomingSeq || incomingSeq <= confirmedCloudSeq)) {
-    setSyncBadge("Nube al día", "ok");
+  if (incomingSeq > 0 && incomingSeq < confirmedCloudSeq) {
     return;
   }
 
-  if (incomingUpdatedAt > 0 && lastRemoteSyncAt > 0 && incomingUpdatedAt < lastRemoteSyncAt && (!incomingSeq || incomingSeq < confirmedCloudSeq)) {
-    return;
-  }
-
-  if (lastLocalWriteAt > 0 && (Date.now() - lastLocalWriteAt) < 600 && incomingUpdatedAt < lastLocalWriteAt && (!incomingSeq || incomingSeq <= confirmedCloudSeq)) {
+  if (incomingSeq === 0 && incomingUpdatedAt > 0 && lastRemoteSyncAt > 0 && incomingUpdatedAt < lastRemoteSyncAt) {
     return;
   }
 
   isApplyingRemoteSync = true;
   try {
     if (incomingUpdatedAt > 0) {
-      lastRemoteSyncAt = incomingUpdatedAt;
+      lastRemoteSyncAt = Math.max(lastRemoteSyncAt, incomingUpdatedAt);
     }
     if (incomingSeq > 0) {
       confirmedCloudSeq = Math.max(confirmedCloudSeq, incomingSeq);
@@ -1990,7 +1985,9 @@ function applyRemoteLeaguePayload(remoteData) {
       : ((Array.isArray(remoteData.students) && remoteData.students.length > 0 && hasAnyNonZeroStudentPoints(remoteData.students))
           ? remoteData.students
           : basePhotoRoster);
-    const activeStudentsSeed = mergeStudentPointsIntoTarget(basePhotoRoster, rawBucketStudents);
+    const activeStudentsSeed = activeSlotToOpen === DEFAULT_WEEK_SLOT_ID
+      ? mergeStudentPointsIntoTarget(basePhotoRoster, rawBucketStudents)
+      : cloneStudentsList(rawBucketStudents);
 
     nextWeeksStore[activeSlotToOpen] = createWeekBucket(
       activeSlotToOpen,
