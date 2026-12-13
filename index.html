@@ -1107,6 +1107,8 @@ function completeVerifiedSchoolLogin(email) {
   }
   setSchoolGateFeedback("", "");
   updateSchoolEmailBadge();
+  startRealtimeLeagueSync();
+  renderAll();
   showToast("Cuenta verificada: " + cleanEmail);
 }
 
@@ -1942,11 +1944,13 @@ function applyRemoteLeaguePayload(remoteData) {
       shortTitle: DEFAULT_WEEK_LABEL
     };
     const activeBucket = nextWeeksStore[activeSlotToOpen];
-    const activeStudentsSeed = (activeBucket && Array.isArray(activeBucket.students) && activeBucket.students.length > 0 && hasAnyNonZeroStudentPoints(activeBucket.students))
+    const basePhotoRoster = createPhotoSeedStudents();
+    const rawBucketStudents = (activeBucket && Array.isArray(activeBucket.students) && activeBucket.students.length > 0 && hasAnyNonZeroStudentPoints(activeBucket.students))
       ? activeBucket.students
       : ((Array.isArray(remoteData.students) && remoteData.students.length > 0 && hasAnyNonZeroStudentPoints(remoteData.students))
           ? remoteData.students
-          : createPhotoSeedStudents());
+          : basePhotoRoster);
+    const activeStudentsSeed = mergeStudentPointsIntoTarget(basePhotoRoster, rawBucketStudents);
 
     nextWeeksStore[activeSlotToOpen] = createWeekBucket(
       activeSlotToOpen,
@@ -2077,11 +2081,13 @@ if (firebaseAuth) {
       }
       updateSchoolEmailBadge();
       startRealtimeLeagueSync();
+      renderAll();
     } else if (getSavedSchoolEmail()) {
       updateSchoolEmailBadge();
       startRealtimeLeagueSync();
-    } else if (!user) {
-      clearVerifiedSchoolSession();
+      renderAll();
+    } else {
+      syncAccessGateLockState();
     }
   });
 }
@@ -2159,6 +2165,16 @@ function formatDisplayName(fullName) {
   return clean.slice(0, 2).toUpperCase();
 }
 
+function togglePrivacyMode() {
+  privacyMode = !privacyMode;
+  const labelEl = document.getElementById("privacy-btn-text");
+  if (labelEl) {
+    labelEl.textContent = privacyMode ? "Nombres: Iniciales" : "Nombres: Completos";
+  }
+  renderAll();
+  showToast(privacyMode ? "Modo privacidad activado (2 letras)" : "Mostrando nombres completos");
+}
+
 function getLevelInfo(points) {
   const p = Number(points) || 0;
   if (p >= 130) return { name: "Objetivo 130p+", icon: "🏆", badgeClass: "bg-emerald-100 text-emerald-900 border-emerald-300", barClass: "bg-emerald-500" };
@@ -2193,105 +2209,112 @@ function getStudentMonthBreakdown(studentId, monthKey) {
   slotKeys.forEach((slotKey) => {
     if (seenSlots.has(slotKey)) return;
     seenSlots.add(slotKey);
+    const isCurrentSlot = slotKey === activeWeekSlotId;
     const bucket = weeksDataStore[slotKey];
-    const bucketMonth = (bucket && bucket.monthKey) || (slotKey === activeWeekSlotId ? currentWeekMonthKey : "");
+    const bucketMonth = (bucket && bucket.monthKey) || (findWeekMetaBySlotId(slotKey)?.monthKey) || DEFAULT_WEEK_MONTH_KEY;
     if (bucketMonth !== targetMonth) return;
-    const sourceList = slotKey === activeWeekSlotId && Array.isArray(state.students)
+
+    const list = isCurrentSlot && Array.isArray(state.students)
       ? state.students
-      : ((bucket && bucket.students) || []);
-    const match = sourceList.find((s) => s.id === studentId || s.name === studentId);
-    if (!match) return;
-    extra += Number(match.extra) || 0;
+      : (bucket && Array.isArray(bucket.students) ? bucket.students : []);
+    const matched = list.find((s) => s.id === studentId);
+    if (!matched) return;
+
+    extra += Number(matched.extra) || 0;
     DAYS_LV.forEach((day) => {
-      const d = (match.days && match.days[day]) || {};
-      deb += Number(d.deb) || 0;
-      est += Number(d.est) || 0;
-      ord += Number(d.ord) || 0;
+      const ds = (matched.days && matched.days[day]) || {};
+      deb += Number(ds.deb) || 0;
+      est += Number(ds.est) || 0;
+      ord += Number(ds.ord) || 0;
     });
   });
-  return { deb, est, ord, extra, total: deb + est + ord + extra };
+
+  return {
+    deb,
+    est,
+    ord,
+    extra,
+    total: deb + est + ord + extra
+  };
 }
 
 function getStudentAllTimeTotal(student) {
   if (!student) return 0;
-  let weeksSum = 0;
-  const seenSlots = new Set();
-  const slotKeys = Object.keys(weeksDataStore || {});
-  if (!slotKeys.includes(activeWeekSlotId)) {
-    slotKeys.push(activeWeekSlotId);
-  }
-  slotKeys.forEach((slotKey) => {
-    if (seenSlots.has(slotKey)) return;
-    seenSlots.add(slotKey);
-    const bucket = weeksDataStore[slotKey];
-    const sourceList = slotKey === activeWeekSlotId && Array.isArray(state.students)
-      ? state.students
-      : ((bucket && bucket.students) || []);
-    const match = sourceList.find((s) => s.id === student.id || s.name === student.name);
-    if (match) weeksSum += getStudentWeekPoints(match);
+  const prev = Number(student.prevMonths) || 0;
+  const monthKeys = new Set([activeMonthKey, currentWeekMonthKey]);
+  Object.keys(weeksDataStore || {}).forEach((slotKey) => {
+    const b = weeksDataStore[slotKey];
+    if (b && b.monthKey) monthKeys.add(b.monthKey);
   });
-  return (Number(student.prevMonths) || 0) + weeksSum;
+  let sumMonths = 0;
+  monthKeys.forEach((mKey) => {
+    sumMonths += getStudentMonthBreakdown(student.id, mKey).total;
+  });
+  return prev + sumMonths;
 }
 
 function formatSignedPoints(val) {
   const num = Number(val) || 0;
-  return num > 0 ? `+${num}p` : `${num}p`;
+  if (num > 0) return `+${num}p`;
+  if (num < 0) return `${num}p`;
+  return "0p";
 }
 
 function renderWeekHeaders() {
+  const rangeSummary = Array.isArray(currentWeekDates) && currentWeekDates.some((d) => d !== null && d !== undefined)
+    ? `${DAYS_LV[0]} ${currentWeekDates[0] ?? "—"} – ${DAYS_LV[4]} ${currentWeekDates[4] ?? "—"}`
+    : "Lun – Vie";
+  const fullWeekTitle = `${currentWeekLabel} (${rangeSummary})`;
+
+  const blockInput = document.getElementById("block-label-input");
+  if (blockInput && document.activeElement !== blockInput) {
+    blockInput.value = fullWeekTitle;
+  }
+
   const activeWeekTh = document.getElementById("active-week-th");
+  if (activeWeekTh) activeWeekTh.textContent = fullWeekTitle;
+
+  const weekPill = document.getElementById("current-week-pill");
+  if (weekPill) weekPill.textContent = `${currentWeekLabel} · ${rangeSummary}`;
+
+  const calBtnText = document.getElementById("calendar-btn-text");
+  if (calBtnText) calBtnText.textContent = `${currentWeekLabel} (${rangeSummary})`;
+
   const dayRow = document.getElementById("day-headers-row");
   const critRow = document.getElementById("criteria-subheaders-row");
-  const blockInput = document.getElementById("block-label-input");
-  const currentWeekPill = document.getElementById("current-week-pill");
-  const calendarBtnText = document.getElementById("calendar-btn-text");
+  if (!dayRow || !critRow) return;
 
-  const meta = findWeekMetaBySlotId(activeWeekSlotId);
-  const rangeStr = (meta && meta.rangeText) || (
-    currentWeekDates.some((d) => d !== null)
-      ? `Lun ${currentWeekDates[0] ?? "—"} – Vie ${currentWeekDates[4] ?? "—"}`
-      : "Lun 7 – Vie 11"
-  );
-  const fullHeaderTitle = `${currentWeekLabel} (${rangeStr})`;
-
-  if (activeWeekTh) activeWeekTh.textContent = fullHeaderTitle;
-  if (currentWeekPill) currentWeekPill.textContent = `${currentWeekLabel} · ${rangeStr}`;
-  if (calendarBtnText) calendarBtnText.textContent = `${currentWeekLabel} (${rangeStr})`;
-  if (blockInput && document.activeElement !== blockInput) blockInput.value = fullHeaderTitle;
-
-  const dayBgClasses = [
+  const dayHeaderColors = [
     "bg-indigo-800 text-white",
     "bg-blue-800 text-white",
-    "bg-sky-800 text-white",
-    "bg-teal-800 text-white",
-    "bg-emerald-800 text-white"
+    "bg-indigo-900 text-white",
+    "bg-blue-900 text-white",
+    "bg-slate-800 text-white"
   ];
+  const critHeaderColors = {
+    deb: "bg-emerald-700 text-white",
+    est: "bg-sky-700 text-white",
+    ord: "bg-violet-700 text-white"
+  };
 
-  if (dayRow) {
-    dayRow.innerHTML = DAYS_LV.map((day, idx) => {
-      const dateNum = Array.isArray(currentWeekDates) ? currentWeekDates[idx] : null;
-      const dateLabel = dateNum !== null && dateNum !== undefined ? ` ${dateNum}` : "";
-      const borderClass = idx === DAYS_LV.length - 1 ? "border-r-2 border-slate-500" : "border-r border-white/20";
-      return `<th colspan="3" class="py-1 px-1 ${dayBgClasses[idx]} ${borderClass} text-center align-middle">${day}${dateLabel}</th>`;
-    }).join("");
-  }
+  dayRow.innerHTML = DAYS_LV.map((day, idx) => {
+    const dayNum = Array.isArray(currentWeekDates) ? currentWeekDates[idx] : null;
+    const dayTitle = dayNum !== null && dayNum !== undefined ? `${day} ${dayNum}` : day;
+    const borderRight = idx === DAYS_LV.length - 1 ? "border-r-2 border-slate-500" : "border-r border-slate-600";
+    return `<th colspan="3" class="py-1 px-1 ${dayHeaderColors[idx % dayHeaderColors.length]} ${borderRight} text-center">${escapeHtml(dayTitle)}</th>`;
+  }).join("");
 
-  if (critRow) {
-    const subCells = [];
-    DAYS_LV.forEach((day, dIdx) => {
-      CRITERIA.forEach((crit, cIdx) => {
-        const isLastOfDay = cIdx === CRITERIA.length - 1;
-        const borderClass = isLastOfDay
-          ? (dIdx === DAYS_LV.length - 1 ? "border-r-2 border-slate-500" : "border-r border-slate-300")
-          : "border-r border-slate-200";
-        const colorClass = crit.key === "deb"
-          ? "bg-emerald-50 text-emerald-900"
-          : (crit.key === "est" ? "bg-sky-50 text-sky-900" : "bg-violet-50 text-violet-900");
-        subCells.push(`<th class="py-1 px-0.5 ${colorClass} ${borderClass} text-[10px] font-bold text-center align-middle">${crit.short}</th>`);
-      });
+  const critCells = [];
+  DAYS_LV.forEach((day, dIdx) => {
+    CRITERIA.forEach((crit, cIdx) => {
+      const isLastOfDay = cIdx === CRITERIA.length - 1;
+      const borderRight = isLastOfDay
+        ? (dIdx === DAYS_LV.length - 1 ? "border-r-2 border-slate-500" : "border-r border-slate-600")
+        : "border-r border-slate-700/60";
+      critCells.push(`<th class="py-1 px-0.5 ${critHeaderColors[crit.key] || "bg-slate-700 text-white"} ${borderRight} text-center">${crit.short}</th>`);
     });
-    critRow.innerHTML = subCells.join("");
-  }
+  });
+  critRow.innerHTML = critCells.join("");
 }
 
 function getCriterionButtonStyle(critKey, val) {
@@ -2645,12 +2668,11 @@ function renderMonthlyView() {
           </span>
         </td>
         <td class="py-2.5 px-3">
-          <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+          <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden border border-slate-200">
             <div class="progress-fill h-full ${lvl.barClass}" style="width: ${pct}%"></div>
           </div>
-          <div class="text-[10px] text-slate-500 mt-0.5">${pct}% de 130p</div>
         </td>
-        <td class="py-2.5 px-4 text-right font-display font-extrabold text-sm ${r.monthTotal >= 0 ? "text-emerald-700" : "text-rose-700"}">
+        <td class="py-2.5 px-4 text-right font-display font-extrabold ${r.monthTotal >= 0 ? "text-emerald-700" : "text-rose-700"}">
           ${formatSignedPoints(r.monthTotal)}
         </td>
       </tr>
@@ -2660,15 +2682,20 @@ function renderMonthlyView() {
 
 function renderGeneralView() {
   const students = Array.isArray(state.students) ? state.students : [];
-  const rows = students.map((st) => ({
-    ...st,
-    monthPts: getStudentMonthBreakdown(st.id, activeMonthKey).total,
-    prevPts: Number(st.prevMonths) || 0,
-    generalPts: getStudentAllTimeTotal(st)
-  })).sort((a, b) => b.generalPts - a.generalPts || a.name.localeCompare(b.name, "es"));
+  const rows = students.map((st) => {
+    const currentMonthPts = getStudentMonthBreakdown(st.id, activeMonthKey).total;
+    const prevMonthsPts = Number(st.prevMonths) || 0;
+    const totalGeneral = prevMonthsPts + currentMonthPts;
+    return {
+      ...st,
+      prevMonthsPts,
+      currentMonthPts,
+      totalGeneral
+    };
+  }).sort((a, b) => b.totalGeneral - a.totalGeneral || a.name.localeCompare(b.name, "es"));
 
   const podiumEl = document.getElementById("general-podium");
-  if (podiumEl) podiumEl.innerHTML = buildPodiumHtml(rows, (r) => r.generalPts);
+  if (podiumEl) podiumEl.innerHTML = buildPodiumHtml(rows, (r) => r.totalGeneral);
 
   const tbody = document.getElementById("general-ranking-tbody");
   if (!tbody) return;
@@ -2679,7 +2706,7 @@ function renderGeneralView() {
 
   tbody.innerHTML = rows.map((r, idx) => {
     const pos = idx + 1;
-    const lvl = getLevelInfo(r.generalPts);
+    const lvl = getLevelInfo(r.totalGeneral);
     return `
       <tr class="hover:bg-slate-50/80">
         <td class="py-2.5 px-3 text-center font-display font-bold text-slate-700">${pos}</td>
@@ -2690,34 +2717,14 @@ function renderGeneralView() {
             <span>${escapeHtml(lvl.name)}</span>
           </span>
         </td>
-        <td class="py-2.5 px-3 text-center font-semibold text-slate-600">${formatSignedPoints(r.prevPts)}</td>
-        <td class="py-2.5 px-3 text-center font-semibold text-indigo-700">${formatSignedPoints(r.monthPts)}</td>
-        <td class="py-2.5 px-4 text-right font-display font-extrabold text-sm ${r.generalPts >= 0 ? "text-purple-800" : "text-rose-700"}">
-          ${formatSignedPoints(r.generalPts)}
+        <td class="py-2.5 px-3 text-center font-semibold text-slate-600">${formatSignedPoints(r.prevMonthsPts)}</td>
+        <td class="py-2.5 px-3 text-center font-semibold text-indigo-700">${formatSignedPoints(r.currentMonthPts)}</td>
+        <td class="py-2.5 px-4 text-right font-display font-extrabold ${r.totalGeneral >= 0 ? "text-emerald-700" : "text-rose-700"}">
+          ${formatSignedPoints(r.totalGeneral)}
         </td>
       </tr>
     `;
   }).join("");
-}
-
-function togglePrivacyMode() {
-  privacyMode = !privacyMode;
-  const btnText = document.getElementById("privacy-btn-text");
-  if (btnText) btnText.textContent = privacyMode ? "Nombres: Iniciales" : "Nombres: Completos";
-  renderAll();
-}
-
-function openCalendarModal() {
-  const [yStr, mStr] = (currentWeekMonthKey || DEFAULT_WEEK_MONTH_KEY).split("-");
-  calendarViewDate = new Date(parseInt(yStr, 10) || 2026, (parseInt(mStr, 10) || 12) - 1, 1);
-  const menuEl = document.getElementById("calendar-month-menu");
-  if (menuEl) menuEl.classList.add("hidden");
-  renderCalendarModal();
-  const modal = document.getElementById("calendar-modal");
-  if (modal) {
-    modal.classList.remove("hidden");
-    modal.classList.add("flex");
-  }
 }
 
 function closeCalendarModal() {
@@ -2727,6 +2734,19 @@ function closeCalendarModal() {
   if (modal) {
     modal.classList.add("hidden");
     modal.classList.remove("flex");
+  }
+}
+
+function openCalendarModal() {
+  const [yStr, mStr] = String(currentWeekMonthKey || DEFAULT_WEEK_MONTH_KEY).split("-");
+  const y = parseInt(yStr, 10) || 2026;
+  const mIdx = (parseInt(mStr, 10) || 12) - 1;
+  calendarViewDate = new Date(y, mIdx, 1);
+  renderCalendarModal();
+  const modal = document.getElementById("calendar-modal");
+  if (modal) {
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
   }
 }
 
@@ -3227,7 +3247,9 @@ window.addEventListener("online", () => {
 
 loadSavedLogo();
 loadState();
-startRealtimeLeagueSync();
+if (getSavedSchoolEmail()) {
+  startRealtimeLeagueSync();
+}
 activeDeviceTab = "daily";
 try {
   localStorage.setItem(DEVICE_TAB_STORAGE_KEY, "daily");
