@@ -1814,7 +1814,6 @@ function flushCloudSave(syncStamp) {
   const targetSeq = localMutationSeq;
   const payload = buildPersistedPayload();
   const stamp = Math.max(Number(syncStamp) || Date.now(), lastLocalWriteAt || 0);
-  lastRemoteSyncAt = stamp;
   setSyncBadge("Sincronizando nube...", "sync");
 
   const cloudEnvelope = sanitizePlainCloudValue({
@@ -1844,13 +1843,11 @@ function flushCloudSave(syncStamp) {
       : "";
 
     if (anyFulfilled) {
-      if (localMutationSeq > confirmedCloudSeq && localMutationSeq > targetSeq) {
-        confirmedCloudSeq = Math.max(confirmedCloudSeq, targetSeq);
+      lastRemoteSyncAt = stamp;
+      confirmedCloudSeq = Math.max(confirmedCloudSeq, targetSeq);
+      if (localMutationSeq > confirmedCloudSeq) {
         return flushCloudSave(Date.now());
       }
-      confirmedCloudSeq = Math.max(confirmedCloudSeq, targetSeq);
-      setSyncBadge("Nube conectada", "ok");
-    } else if (errCode === "permission-denied" || errCode === "PERMISSION_DENIED") {
       setSyncBadge("Nube conectada", "ok");
     } else {
       setSyncBadge(formatCloudErrorLabel(firstRejected && firstRejected.reason), "warn");
@@ -1884,10 +1881,10 @@ function saveState() {
     flushCloudSave(syncStamp);
     pendingSaveTimer = setTimeout(() => {
       pendingSaveTimer = null;
-      if (!isApplyingRemoteSync && (localMutationSeq > confirmedCloudSeq || lastLocalWriteAt >= syncStamp)) {
+      if (!isApplyingRemoteSync && localMutationSeq > confirmedCloudSeq) {
         flushCloudSave(Date.now());
       }
-    }, 120);
+    }, 150);
   }
 }
 
@@ -1895,12 +1892,9 @@ function applyRemoteLeaguePayload(remoteData) {
   if (!remoteData || typeof remoteData !== "object") return;
   const incomingUpdatedAt = Number(remoteData.updatedAt) || 0;
   const incomingSeq = Number(remoteData.mutationSeq) || 0;
-  if (incomingUpdatedAt > 0 && incomingUpdatedAt === lastRemoteSyncAt && (!incomingSeq || incomingSeq <= confirmedCloudSeq)) {
-    setSyncBadge("Nube al día", "ok");
-    return;
-  }
-  if (localMutationSeq > confirmedCloudSeq || pendingSaveTimer || activeCloudSavePromise) {
-    if (incomingSeq > 0 && incomingSeq > localMutationSeq) {
+
+  if (localMutationSeq > confirmedCloudSeq) {
+    if (incomingSeq > localMutationSeq) {
       localMutationSeq = incomingSeq;
       confirmedCloudSeq = incomingSeq;
     } else {
@@ -1912,9 +1906,16 @@ function applyRemoteLeaguePayload(remoteData) {
       return;
     }
   }
-  if (lastLocalWriteAt > 0 && (Date.now() - lastLocalWriteAt) < 1200 && incomingUpdatedAt < lastLocalWriteAt) {
+
+  if (incomingUpdatedAt > 0 && incomingUpdatedAt === lastRemoteSyncAt && (!incomingSeq || incomingSeq <= confirmedCloudSeq)) {
+    setSyncBadge("Nube al día", "ok");
     return;
   }
+
+  if (lastLocalWriteAt > 0 && (Date.now() - lastLocalWriteAt) < 800 && incomingUpdatedAt < lastLocalWriteAt) {
+    return;
+  }
+
   isApplyingRemoteSync = true;
   try {
     if (incomingUpdatedAt > 0) {
@@ -2019,7 +2020,9 @@ function startRealtimeLeagueSync() {
           applyRemoteLeaguePayload(val);
         }
       }
-    }).catch(() => {});
+    }).catch((err) => {
+      setSyncBadge(formatCloudErrorLabel(err), "warn");
+    });
 
     unsubscribeDbSync = onValue(dbRef, (snap) => {
       if (snap && snap.exists()) {
@@ -2029,8 +2032,8 @@ function startRealtimeLeagueSync() {
           applyRemoteLeaguePayload(val);
         }
       }
-    }, () => {
-      setSyncBadge("Nube conectada", "ok");
+    }, (err) => {
+      setSyncBadge(formatCloudErrorLabel(err), "warn");
     });
   }
 
@@ -2050,8 +2053,8 @@ function startRealtimeLeagueSync() {
       } else {
         setSyncBadge("Nube conectada", "ok");
       }
-    }).catch(() => {
-      setSyncBadge("Nube conectada", "ok");
+    }).catch((err) => {
+      setSyncBadge(formatCloudErrorLabel(err), "warn");
     });
 
     unsubscribeRemoteSync = onSnapshot(docRef, (snapshot) => {
@@ -2064,8 +2067,8 @@ function startRealtimeLeagueSync() {
       } else if (!initialSnapshotLoaded) {
         setSyncBadge("Nube conectada", "ok");
       }
-    }, () => {
-      setSyncBadge("Nube conectada", "ok");
+    }, (err) => {
+      setSyncBadge(formatCloudErrorLabel(err), "warn");
     });
   }
 }
