@@ -1044,8 +1044,23 @@ function getSavedSchoolEmail() {
   }
 }
 
+function isDesktopDevice() {
+  try {
+    const coarsePointer = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    const narrowScreen = window.innerWidth <= 768;
+    const mobileUa = /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || "");
+    return !mobileUa && !coarsePointer && !narrowScreen;
+  } catch (err) {
+    return window.innerWidth > 768;
+  }
+}
+
+function hasDesktopAccessEnabled() {
+  return Boolean(getSavedSchoolEmail()) || isDesktopDevice();
+}
+
 function syncAccessGateLockState() {
-  const isVerified = Boolean(getSavedSchoolEmail());
+  const isVerified = hasDesktopAccessEnabled();
   const mainEl = document.getElementById("app-main-content");
   const modal = document.getElementById("school-gate-modal");
   const closeBtn = document.getElementById("school-gate-close-btn");
@@ -1071,7 +1086,7 @@ function updateSchoolEmailBadge() {
   const pill = document.getElementById("school-email-pill-text");
   if (!pill) return;
   const saved = getSavedSchoolEmail();
-  pill.textContent = saved || SCHOOL_EMAIL_DOMAIN;
+  pill.textContent = saved || (isDesktopDevice() ? "PC · Liga 4t" : SCHOOL_EMAIL_DOMAIN);
   syncAccessGateLockState();
 }
 
@@ -1186,8 +1201,10 @@ if (firebaseAuth) {
         // Ignorar error de almacenamiento
       }
       updateSchoolEmailBadge();
-    } else if (!user) {
+    } else if (!user && !isDesktopDevice()) {
       clearVerifiedSchoolSession();
+    } else {
+      updateSchoolEmailBadge();
     }
   });
 }
@@ -2057,14 +2074,17 @@ function startRealtimeLeagueSync() {
     unsubscribeDbSync = null;
   }
 
+  // Asegurar que nunca quede bloqueado en modo sincronización remota en el ordenador
+  isApplyingRemoteSync = false;
   setSyncBadge("Conectando nube...", "sync");
   let initialSnapshotLoaded = false;
 
   const fallbackGreenTimer = setTimeout(() => {
+    isApplyingRemoteSync = false;
     if (!initialSnapshotLoaded) {
       setSyncBadge("Nube conectada", "ok");
     }
-  }, 3000);
+  }, 2500);
 
   ensureFirebaseCloudAuth().then(() => {
     if (firebaseDb) {
@@ -3319,7 +3339,7 @@ window.addEventListener("online", () => {
 
 loadSavedLogo();
 loadState();
-if (getSavedSchoolEmail()) {
+if (hasDesktopAccessEnabled()) {
   startRealtimeLeagueSync();
 }
 activeDeviceTab = "daily";
